@@ -77,9 +77,17 @@ export default function AdminSupportChatClient({
 
   useEffect(() => {
     scrollToBottom()
-    const last = initialMessages.at(-1)
-    if (last?.sender_id === buyerId) void markRead()
-  }, [buyerId, initialMessages, markRead, scrollToBottom])
+  }, [initialMessages, scrollToBottom])
+
+  // Mark read once per opened thread, even if the last message is an admin
+  // reply. Keyed by chat ID (not the initialMessages array identity), because
+  // the action revalidates this page and would otherwise re-trigger itself.
+  const markedOnOpenRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (markedOnOpenRef.current === chatId) return
+    markedOnOpenRef.current = chatId
+    void markRead()
+  }, [chatId, markRead])
 
   useEffect(() => {
     const channel = supabase

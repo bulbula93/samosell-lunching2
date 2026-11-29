@@ -37,6 +37,19 @@ function compactText(value: string, max = 180) {
   return normalized.length <= max ? normalized : `${normalized.slice(0, Math.max(0, max - 1)).trimEnd()}…`
 }
 
+// Clears only the signed-in admin's own chat notifications for this thread.
+// mark_chat_notifications_read enforces participation itself, so admins who
+// are not the support account owner simply get a no-op.
+async function clearOwnSupportChatNotifications(
+  supabase: Awaited<ReturnType<typeof requireAdminUser>>["supabase"],
+  chatId: string,
+) {
+  const { error } = await supabase.rpc("mark_chat_notifications_read", { p_chat_id: chatId })
+  if (error) {
+    console.error("[admin-support] mark chat notifications read failed", error.message)
+  }
+}
+
 export async function sendAdminSupportMessageAction(input: {
   chatId: string
   body: string
@@ -86,6 +99,9 @@ export async function sendAdminSupportMessageAction(input: {
     console.error("[admin-support] user notification failed", notificationError.message)
   }
 
+  // Replying means the admin has seen the thread.
+  await clearOwnSupportChatNotifications(supabase, input.chatId)
+
   revalidatePath("/admin")
   revalidatePath("/admin/support/chats")
   revalidatePath(`/admin/support/chats/${input.chatId}`)
@@ -113,6 +129,8 @@ export async function markAdminSupportChatReadAction(chatId: string) {
   })
 
   if (error || data !== true) return { ok: false as const }
+
+  await clearOwnSupportChatNotifications(supabase, chatId)
 
   revalidatePath("/admin")
   revalidatePath("/admin/support/chats")
