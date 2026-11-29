@@ -35,7 +35,7 @@ describe("admin support chat inbox", () => {
   })
 
   it("routes all support conversations into one admin inbox", () => {
-    expect(inbox).toContain('.eq("chat_type", "support")')
+    expect(inbox).toContain('rpc("admin_support_inbox"')
     expect(inbox).toContain("პასუხს ელოდება")
     expect(thread).toContain("AdminSupportChatClient")
     expect(actions).toContain("SamoSell Help:")
