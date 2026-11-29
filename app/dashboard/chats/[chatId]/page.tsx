@@ -48,11 +48,18 @@ export default async function ChatThreadPage({
 
   const typedThread = thread as ChatThread
 
-  const { error: readError } = await supabase.rpc("mark_chat_read", {
-    p_chat_id: chatId,
-  })
+  // Opening a thread clears both its read cursor and its chat notifications,
+  // even when the latest message is the viewer's own reply. Otherwise the
+  // header badge can stay stuck on notifications that arrived before a reply.
+  const [{ error: readError }, { error: notificationReadError }] = await Promise.all([
+    supabase.rpc("mark_chat_read", { p_chat_id: chatId }),
+    supabase.rpc("mark_chat_notifications_read", { p_chat_id: chatId }),
+  ])
   if (readError) {
     console.error("Chat read state update failed.", { chatId })
+  }
+  if (notificationReadError) {
+    console.error("Chat notification read state update failed.", { chatId })
   }
 
   const [messagesResult, listingStateResult, offersResult, blockResult] = await Promise.all([

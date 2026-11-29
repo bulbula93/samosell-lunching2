@@ -77,9 +77,10 @@ export default function AdminSupportChatClient({
 
   useEffect(() => {
     scrollToBottom()
-    const last = initialMessages.at(-1)
-    if (last?.sender_id === buyerId) void markRead()
-  }, [buyerId, initialMessages, markRead, scrollToBottom])
+    // Always mark on open: if the last message is an admin reply, older
+    // customer-message notifications must still be cleared.
+    if (initialMessages.length > 0) void markRead()
+  }, [initialMessages, markRead, scrollToBottom])
 
   useEffect(() => {
     const channel = supabase
