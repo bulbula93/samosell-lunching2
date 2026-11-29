@@ -1,4 +1,4 @@
-import { previewFetchOptions } from "@/lib/preview-read-only"
+import { supabaseFetchOptions } from "@/lib/supabase/auth-refresh-fetch"
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { getSafeAuthRedirectPath } from "@/lib/auth-redirect"
@@ -49,7 +49,7 @@ export async function updateSession(request: NextRequest) {
 
   const env = getPublicEnv()
   const supabase = createServerClient(env.supabaseUrl, env.supabasePublishableKey, {
-    ...previewFetchOptions(),
+    ...supabaseFetchOptions(),
     cookies: {
       getAll() { return request.cookies.getAll() },
       setAll(cookiesToSet) {

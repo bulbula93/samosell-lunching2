@@ -1,8 +1,8 @@
-import { previewFetchOptions } from "@/lib/preview-read-only"
+import { supabaseFetchOptions } from "@/lib/supabase/auth-refresh-fetch"
 import { createBrowserClient } from "@supabase/ssr"
 import { getPublicEnv } from "@/lib/env"
 
 export function createClient() {
   const env = getPublicEnv()
-  return createBrowserClient(env.supabaseUrl, env.supabasePublishableKey, previewFetchOptions())
+  return createBrowserClient(env.supabaseUrl, env.supabasePublishableKey, supabaseFetchOptions())
 }
