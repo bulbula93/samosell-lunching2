@@ -27,6 +27,48 @@ type HomePersonalizationContextValue = HomePersonalizationPayload & {
 
 // The header must never stay on its loading skeleton because the database is slow.
 const PERSONALIZATION_TIMEOUT_MS = 8000
+const GUEST_RETRY_DELAY_MS = 3000
+const HEADER_CACHE_KEY = "samosell:header-user:v1"
+
+function readCachedHeaderUser(userId: string): MarketplaceUserState | null {
+  try {
+    const raw = window.localStorage.getItem(HEADER_CACHE_KEY)
+    if (!raw) return null
+    const cached = JSON.parse(raw) as Partial<MarketplaceUserState>
+    if (cached.userId !== userId || typeof cached.profileLabel !== "string") return null
+    return {
+      ...guestMarketplaceUserState,
+      userId,
+      signedIn: true,
+      profileLabel: cached.profileLabel,
+      profileImage: typeof cached.profileImage === "string" ? cached.profileImage : null,
+      isAdmin: cached.isAdmin === true,
+    }
+  } catch {
+    return null
+  }
+}
+
+function writeCachedHeaderUser(userState: MarketplaceUserState) {
+  try {
+    window.localStorage.setItem(HEADER_CACHE_KEY, JSON.stringify({
+      userId: userState.userId,
+      profileLabel: userState.profileLabel,
+      profileImage: userState.profileImage,
+      isAdmin: userState.isAdmin,
+    }))
+  } catch {
+    // Storage unavailable (private mode): the header still works, just not instantly.
+  }
+}
+
+function clearCachedHeaderUser() {
+  try {
+    window.localStorage.removeItem(HEADER_CACHE_KEY)
+  } catch {
+    // ignore
+  }
+}
 
 const HomePersonalizationContext = createContext<HomePersonalizationContextValue | null>(null)
 
@@ -46,45 +88,40 @@ export function HomePersonalizationProvider({ children }: { children: React.Reac
     let request: AbortController | null = null
     const reset = () => setPayload({ userState: guestMarketplaceUserState, favoriteIds: [], storyRail: null })
 
-    // Show the signed-in header straight from the locally stored session so it
-    // never waits on the database; the API response below then fills in the
-    // profile photo, admin flag and unread counts.
-    async function applyLocalSession(current: number) {
+    // Read the signed-in user id from the locally stored session (no network).
+    async function localSessionUserId(): Promise<string | null> {
       try {
         const result = await supabase.auth.getSession?.()
-        const user = result?.data?.session?.user
-        if (!user || !active || current !== generation) return
-        const metadata = (user.user_metadata ?? {}) as Record<string, unknown>
-        const label = [metadata.full_name, metadata.name, metadata.user_name].find(
-          (value): value is string => typeof value === "string" && value.trim().length > 0,
-        )
-        const avatar = [metadata.avatar_url, metadata.picture].find(
-          (value): value is string => typeof value === "string" && value.startsWith("https://"),
-        )
-        setPayload((previous) => previous.userState.userId === user.id ? previous : {
-          userState: {
-            ...guestMarketplaceUserState,
-            userId: user.id,
-            signedIn: true,
-            profileLabel: label ?? guestMarketplaceUserState.profileLabel,
-            profileImage: avatar ?? null,
-          },
-          favoriteIds: [],
-          storyRail: null,
-        })
-        setLoaded(true)
+        const id = result?.data?.session?.user?.id
+        return typeof id === "string" ? id : null
       } catch {
-        // No readable local session: wait for the API response.
+        return null
       }
     }
 
-    async function loadPersonalization() {
+    // While the API is loading, show the signed-in header from the last
+    // SamoSell profile this browser saw for the same account. We never show
+    // the OAuth provider's name/photo here: it can differ from the SamoSell
+    // profile and made the header flip between two different names.
+    async function applyProvisionalHeader(current: number) {
+      const userId = await localSessionUserId()
+      if (!userId || !active || current !== generation) return
+      const cached = readCachedHeaderUser(userId)
+      setPayload((previous) => previous.userState.userId === userId ? previous : {
+        userState: cached ?? { ...guestMarketplaceUserState, userId, signedIn: true },
+        favoriteIds: [],
+        storyRail: null,
+      })
+      setLoaded(true)
+    }
+
+    async function loadPersonalization(attempt = 0) {
       const current = ++generation
       request?.abort()
       const controller = new AbortController()
       request = controller
       const timeout = window.setTimeout(() => controller.abort(), PERSONALIZATION_TIMEOUT_MS)
-      void applyLocalSession(current)
+      void applyProvisionalHeader(current)
       try {
         const response = await fetch("/api/home-personalization", {
           cache: "no-store",
@@ -95,7 +132,28 @@ export function HomePersonalizationProvider({ children }: { children: React.Reac
 
         if (!response.ok) return
         const data = (await response.json()) as HomePersonalizationPayload
-        if (active && current === generation) setPayload(data)
+        if (!active || current !== generation) return
+        if (data.userState?.signedIn && data.userState.userId) {
+          writeCachedHeaderUser(data.userState)
+          setPayload(data)
+          return
+        }
+        // The server answered "guest" although this browser holds a session
+        // (e.g. its cookie was mid-refresh). Keep the signed-in header and ask
+        // once more instead of downgrading it.
+        const sessionUserId = await localSessionUserId()
+        if (!active || current !== generation) return
+        if (sessionUserId) {
+          if (attempt < 1) {
+            if (refreshTimer !== null) window.clearTimeout(refreshTimer)
+            refreshTimer = window.setTimeout(() => {
+              if (active) void loadPersonalization(attempt + 1)
+            }, GUEST_RETRY_DELAY_MS)
+          }
+          return
+        }
+        clearCachedHeaderUser()
+        setPayload(data)
       } catch {
         // Keep the public/guest shell usable when personalization is unavailable.
       } finally {
@@ -117,6 +175,7 @@ export function HomePersonalizationProvider({ children }: { children: React.Reac
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
+        clearCachedHeaderUser()
         generation++
         request?.abort()
         if (refreshTimer !== null) window.clearTimeout(refreshTimer)
@@ -125,15 +184,18 @@ export function HomePersonalizationProvider({ children }: { children: React.Reac
         return
       }
 
-      if (
-        event === "SIGNED_IN"
-        || event === "TOKEN_REFRESHED"
-        || event === "USER_UPDATED"
-      ) {
+      if (event === "SIGNED_IN") {
         generation++
         request?.abort()
         reset()
         setLoaded(false)
+        schedulePersonalizationRefresh()
+        return
+      }
+
+      // Same account, new token or profile edit: refresh quietly without
+      // blanking the header.
+      if (event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
         schedulePersonalizationRefresh()
       }
     })
