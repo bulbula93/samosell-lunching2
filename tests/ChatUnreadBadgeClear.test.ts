@@ -30,6 +30,12 @@ describe("chat unread badge is cleared when a thread is seen", () => {
     expect(adminClient).not.toContain("if (last?.sender_id === buyerId) void markRead()")
   })
 
+  it("marks an admin support thread read once per chat, not on every revalidation", () => {
+    expect(adminClient).toContain("markedOnOpenRef.current === chatId")
+    const openEffect = adminClient.slice(adminClient.indexOf("const markedOnOpenRef"))
+    expect(openEffect.slice(0, openEffect.indexOf("}, [chatId, markRead])"))).not.toContain("initialMessages")
+  })
+
   it("never clears notifications with the service-role client", () => {
     const helper = adminActions.slice(
       adminActions.indexOf("async function clearOwnSupportChatNotifications"),
