@@ -10,7 +10,7 @@ describe("Catalog timeout resilience", () => {
   it("shows an explicit retry state when the main listing query fails", () => {
     expect(source).toContain('role="alert"')
     expect(source).toContain("განცხადებები დროებით ვერ ჩაიტვირთა")
-    expect(source).toContain('href={currentPath}')
+    expect(source).toContain('href={href(currentPath)}')
     expect(source).toContain("queryError ? (")
     expect(source).not.toContain('throw new Error("catalog_data_failed")')
   })

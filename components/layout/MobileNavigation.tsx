@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react"
 import SignOutButton from "@/components/dashboard/SignOutButton"
 import MarketplaceSearch from "@/components/layout/MarketplaceSearch"
 import { ka } from "@/lib/i18n/ka"
+import { useI18n } from "@/components/i18n/LocaleProvider"
+import LanguageSwitcher from "@/components/i18n/LanguageSwitcher"
 
 export type MarketplaceNavItem = {
   label: string
@@ -28,6 +30,7 @@ export default function MobileNavigation({
   items: MarketplaceNavItem[]
   userState: MarketplaceUserState
 }) {
+  const { t, href: lh } = useI18n()
   const [open, setOpen] = useState(false)
   const dialogRef = useRef<HTMLDivElement | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -91,7 +94,7 @@ export default function MobileNavigation({
       <button
         ref={triggerRef}
         type="button"
-        aria-label={ka.nav.menu}
+        aria-label={t(ka.nav.menu)}
         aria-expanded={open}
         aria-controls="mobile-marketplace-menu"
         onClick={() => setOpen(true)}
@@ -109,7 +112,7 @@ export default function MobileNavigation({
         <div className="fixed inset-0 z-[80]">
           <button
             type="button"
-            aria-label={ka.nav.closeMenu}
+            aria-label={t(ka.nav.closeMenu)}
             className="absolute inset-0 bg-text/40 backdrop-blur-[2px]"
             onClick={() => setOpen(false)}
           />
@@ -118,18 +121,18 @@ export default function MobileNavigation({
             id="mobile-marketplace-menu"
             role="dialog"
             aria-modal="true"
-            aria-label="მობილური ნავიგაცია"
+            aria-label={t("მობილური ნავიგაცია")}
             className="absolute inset-y-0 right-0 flex h-[100dvh] w-[min(92vw,390px)] flex-col overflow-y-auto overscroll-contain bg-bg shadow-[-24px_0_60px_rgba(7,63,59,0.18)]"
           >
             <div className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-bg/95 px-5 py-4 backdrop-blur">
-              <Link href="/" onClick={() => setOpen(false)} className="font-logo text-2xl font-black tracking-[-0.04em] text-brand">
+              <Link href={lh("/")} onClick={() => setOpen(false)} className="font-logo text-2xl font-black tracking-[-0.04em] text-brand">
                 {ka.brand}
               </Link>
               <button
                 ref={closeButtonRef}
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label={ka.nav.closeMenu}
+                aria-label={t(ka.nav.closeMenu)}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-2xl text-text"
               >
                 ×
@@ -140,20 +143,24 @@ export default function MobileNavigation({
               <MarketplaceSearch compact id="mobile-menu-marketplace-search" />
             </div>
 
-            <nav aria-label="მობილური კატეგორიები" className="p-3">
+            <div className="px-5 pt-3">
+              <LanguageSwitcher />
+            </div>
+
+            <nav aria-label={t("მობილური კატეგორიები")} className="p-3">
               <Link
-                href="/catalog"
+                href={lh("/catalog")}
                 onClick={() => setOpen(false)}
                 className="flex min-h-12 items-center rounded-xl px-4 text-base font-bold text-text transition hover:bg-brand-soft"
               >
-                {ka.nav.catalog}
+                {t(ka.nav.catalog)}
               </Link>
               {items.map((item) => {
                 const isPerfume = item.href === "/catalog/perfume"
                 return (
                   <Link
                     key={`${item.label}-${item.href}`}
-                    href={item.href}
+                    href={lh(item.href)}
                     onClick={() => setOpen(false)}
                     className={`flex min-h-12 items-center rounded-xl px-4 text-base font-medium transition ${
                       isPerfume
@@ -171,9 +178,9 @@ export default function MobileNavigation({
                             <path d="M6.2 15.7c-1.7 1.1-2.5 2.2-2.2 3.1.4 1.1 2.6 1.2 5 .2 2.5-1 4-2.5 3.6-3.5-.3-.8-1.6-1-3.2-.7" />
                           </svg>
                         </span>
-                        <span>{item.label}</span>
+                        <span>{t(item.label)}</span>
                       </span>
-                    ) : item.label}
+                    ) : t(item.label)}
                   </Link>
                 )
               })}
@@ -183,62 +190,62 @@ export default function MobileNavigation({
               className="mt-auto space-y-3 border-t border-line p-5"
               style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
             >
-              <Link prefetch={false} href="/dashboard/listings/new" onClick={() => setOpen(false)} className="ui-btn-primary w-full">
-                {ka.nav.sell}
+              <Link prefetch={false} href={lh("/dashboard/listings/new")} onClick={() => setOpen(false)} className="ui-btn-primary w-full">
+                {t(ka.nav.sell)}
               </Link>
               {userState.signedIn ? (
                 <div className="grid grid-cols-2 gap-3">
                   <Link
                     prefetch={false}
-                    href="/dashboard/listings"
+                    href={lh("/dashboard/listings")}
                     onClick={() => setOpen(false)}
                     className="ui-btn-secondary col-span-2 justify-center"
                   >
-                    ჩემი განცხადებები
+                    {t("ჩემი განცხადებები")}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/notifications" onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2 justify-between">
-                    <span>შეტყობინებები</span>
+                  <Link prefetch={false} href={lh("/dashboard/notifications")} onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2 justify-between">
+                    <span>{t("შეტყობინებები")}</span>
                     {userState.unreadNotifications > 0 ? (
                       <span className="rounded-full bg-brand px-2 py-1 text-xs font-black text-white">
                         {userState.unreadNotifications > 99 ? "99+" : userState.unreadNotifications}
                       </span>
                     ) : null}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/saved-searches" onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2">
-                    შენახული ძებნები
+                  <Link prefetch={false} href={lh("/dashboard/saved-searches")} onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2">
+                    {t("შენახული ძებნები")}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/chats" onClick={() => setOpen(false)} className="ui-btn-secondary">
-                    {ka.nav.messages}
+                  <Link prefetch={false} href={lh("/dashboard/chats")} onClick={() => setOpen(false)} className="ui-btn-secondary">
+                    {t(ka.nav.messages)}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/favorites" onClick={() => setOpen(false)} className="ui-btn-secondary">
-                    {ka.nav.favorites}
+                  <Link prefetch={false} href={lh("/dashboard/favorites")} onClick={() => setOpen(false)} className="ui-btn-secondary">
+                    {t(ka.nav.favorites)}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/orders" onClick={() => setOpen(false)} className="ui-btn-secondary">
-                    შეკვეთები
+                  <Link prefetch={false} href={lh("/dashboard/orders")} onClick={() => setOpen(false)} className="ui-btn-secondary">
+                    {t("შეკვეთები")}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/profile" onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2">
+                  <Link prefetch={false} href={lh("/dashboard/profile")} onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2">
                     {userState.profileLabel}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/billing" onClick={() => setOpen(false)} className="ui-btn-secondary">
-                    VIP განთავსება
+                  <Link prefetch={false} href={lh("/dashboard/billing")} onClick={() => setOpen(false)} className="ui-btn-secondary">
+                    {t("VIP განთავსება")}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/reports" onClick={() => setOpen(false)} className="ui-btn-secondary">
-                    რეპორტები
+                  <Link prefetch={false} href={lh("/dashboard/reports")} onClick={() => setOpen(false)} className="ui-btn-secondary">
+                    {t("რეპორტები")}
                   </Link>
                   {userState.isAdmin ? (
-                    <Link prefetch={false} href="/admin" onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2">
-                      ადმინისტრირება
+                    <Link prefetch={false} href={lh("/admin")} onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2">
+                      {t("ადმინისტრირება")}
                     </Link>
                   ) : null}
                   <SignOutButton className="ui-btn-secondary col-span-2 w-full" />
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
-                  <Link href="/login" onClick={() => setOpen(false)} className="ui-btn-secondary">
-                    {ka.nav.login}
+                  <Link href={lh("/login")} onClick={() => setOpen(false)} className="ui-btn-secondary">
+                    {t(ka.nav.login)}
                   </Link>
-                  <Link href="/register" onClick={() => setOpen(false)} className="ui-btn-secondary">
-                    {ka.nav.register}
+                  <Link href={lh("/register")} onClick={() => setOpen(false)} className="ui-btn-secondary">
+                    {t(ka.nav.register)}
                   </Link>
                 </div>
               )}

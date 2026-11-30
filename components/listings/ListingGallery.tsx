@@ -13,6 +13,7 @@ import SmartImage from "@/components/shared/SmartImage"
 import { ka } from "@/lib/i18n/ka"
 import { getSafeImageSource } from "@/lib/media"
 import type { ListingImage } from "@/types/marketplace"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 type ListingGalleryProps = {
   title: string
@@ -45,6 +46,7 @@ export default function ListingGallery({
   images,
   photoAction = null,
 }: ListingGalleryProps) {
+  const { t } = useI18n()
   const galleryItems = useMemo(
     () => buildGalleryItems(coverImageUrl, images),
     [coverImageUrl, images],
@@ -104,14 +106,14 @@ export default function ListingGallery({
   }
 
   return (
-    <section aria-label={ka.listingDetail.imageRegion} className="min-w-0">
+    <section aria-label={t(ka.listingDetail.imageRegion)} className="min-w-0">
       <div className="ui-card relative aspect-[4/5] select-none overflow-hidden bg-surface-alt sm:aspect-square">
         {galleryItems.length === 0 ? (
           <SmartImage
             src={null}
             alt={title}
             wrapperClassName="h-full w-full"
-            fallbackLabel={ka.product.imageUnavailable}
+            fallbackLabel={t(ka.product.imageUnavailable)}
           />
         ) : (
           <div
@@ -130,12 +132,12 @@ export default function ListingGallery({
                 >
                   <SmartImage
                     src={item.image_url}
-                    alt={`${title} — ${ka.listingDetail.imageCount} ${index + 1}`}
+                    alt={`${title} — ${t(ka.listingDetail.imageCount)} ${index + 1}`}
                     wrapperClassName="h-full w-full"
                     // Blurred backdrops are costly while scrolling: only the visible photo and its neighbours get one.
                     fit="contain"
                     backdrop={near}
-                    fallbackLabel={ka.product.imageUnavailable}
+                    fallbackLabel={t(ka.product.imageUnavailable)}
                     // First photo loads first; the neighbours start loading before the swipe reaches them.
                     loading={index === 0 || near ? "eager" : "lazy"}
                     sizes="(max-width: 1023px) 100vw, (max-width: 1439px) 58vw, 720px"
@@ -151,7 +153,7 @@ export default function ListingGallery({
             <button
               type="button"
               onClick={() => selectImage(activeIndex - 1)}
-              aria-label={ka.listingDetail.previousImage}
+              aria-label={t(ka.listingDetail.previousImage)}
               className="absolute left-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white/95 text-xl font-bold text-text shadow-lg transition hover:bg-brand hover:text-white sm:inline-flex"
             >
               <span aria-hidden="true">‹</span>
@@ -159,7 +161,7 @@ export default function ListingGallery({
             <button
               type="button"
               onClick={() => selectImage(activeIndex + 1)}
-              aria-label={ka.listingDetail.nextImage}
+              aria-label={t(ka.listingDetail.nextImage)}
               className="absolute right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white/95 text-xl font-bold text-text shadow-lg transition hover:bg-brand hover:text-white sm:inline-flex"
             >
               <span aria-hidden="true">›</span>
@@ -204,11 +206,11 @@ export default function ListingGallery({
       {galleryItems.length > 1 ? (
         <>
           <p className="mt-2 text-center text-[11px] font-semibold text-text-soft sm:hidden">
-            ფოტოების სანახავად გადაუსვი მარცხნივ ან მარჯვნივ
+            {t("ფოტოების სანახავად გადაუსვი მარცხნივ ან მარჯვნივ")}
           </p>
           <div
             role="tablist"
-            aria-label={ka.listingDetail.imageRegion}
+            aria-label={t(ka.listingDetail.imageRegion)}
             className="mt-3 hidden gap-3 overflow-x-auto pb-2 sm:flex"
           >
             {galleryItems.map((image, index) => {
@@ -222,7 +224,7 @@ export default function ListingGallery({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  aria-label={`${ka.listingDetail.imageCount} ${index + 1}`}
+                  aria-label={`${t(ka.listingDetail.imageCount)} ${index + 1}`}
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => selectImage(index)}
                   onKeyDown={(event) => handleThumbnailKeyDown(event, index)}
@@ -235,7 +237,7 @@ export default function ListingGallery({
                 >
                   <SmartImage
                     src={image.image_url}
-                    alt={`${title} — ${ka.listingDetail.imageCount} ${index + 1}`}
+                    alt={`${title} — ${t(ka.listingDetail.imageCount)} ${index + 1}`}
                     wrapperClassName="h-full w-full"
                     className="object-cover"
                     fallbackLabel=""

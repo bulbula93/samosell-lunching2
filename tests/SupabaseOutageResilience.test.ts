@@ -15,7 +15,8 @@ describe("Supabase outage resilience", () => {
   })
 
   it("keeps the homepage header inside the private client personalization provider", () => {
-    const page = source("app", "page.tsx")
+    // Shared by / and /ru.
+    const page = source("app", "home-view.tsx")
     expect(page).toContain('import HomeSiteHeader from "@/components/home/HomeSiteHeader"')
     expect(page.indexOf("<HomePersonalizationProvider>")).toBeLessThan(page.indexOf("<HomeSiteHeader"))
     expect(page).not.toContain("<SiteHeader />")

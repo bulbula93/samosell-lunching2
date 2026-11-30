@@ -3,6 +3,7 @@ import ReviewList from "@/components/reviews/ReviewList"
 import ReviewSummary from "@/components/reviews/ReviewSummary"
 import { reviewCopy, reviewFeedbackMessage } from "@/lib/reviews"
 import type { PublicSellerReview, SellerReviewSummary } from "@/types/review"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export default function ListingReviewsSection({
   listingId,
@@ -21,6 +22,7 @@ export default function ListingReviewsSection({
   viewerId?: string | null
   feedbackCode?: string
 }) {
+  const { t } = getServerI18n()
   const existingReview = reviews.find((review) => review.reviewerId === viewerId) ?? null
   const feedback = reviewFeedbackMessage(feedbackCode)
   const feedbackIsError = Boolean(feedbackCode && feedbackCode !== "saved")
@@ -35,7 +37,7 @@ export default function ListingReviewsSection({
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">SAMOSELL</p>
             <h2 id="listing-reviews-heading" className="mt-2 text-2xl font-black text-text">
-              {reviewCopy.heading}
+              {t(reviewCopy.heading)}
             </h2>
           </div>
           <ReviewSummary summary={summary} />
@@ -51,7 +53,7 @@ export default function ListingReviewsSection({
                 : "border-emerald-200 bg-emerald-50 text-emerald-800"
             }`}
           >
-            {feedback}
+            {t(feedback)}
           </p>
         ) : null}
 
@@ -71,7 +73,7 @@ export default function ListingReviewsSection({
           </div>
         ) : (
           <p className="mt-6 rounded-xl border border-dashed border-line bg-surface-alt px-5 py-6 text-sm text-text-soft">
-            {reviewCopy.listingEmpty}
+            {t(reviewCopy.listingEmpty)}
           </p>
         )}
       </div>

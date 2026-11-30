@@ -5,6 +5,7 @@ import { buildCatalogMetadata, resolveCatalogSeo, type CatalogPageParams } from 
 import { createPublicServerClient } from "@/lib/supabase/public-server"
 import { withQueryTimeout } from "@/lib/supabase/query-timeout"
 import { PAGE_SIZE } from "@/lib/catalog-page"
+import type { Locale } from "@/lib/i18n/config"
 
 const getCategoryCount = unstable_cache(async (category: string) => {
   const client = createPublicServerClient()
@@ -34,24 +35,24 @@ function reportSeoMetadata(params: CatalogPageParams, result: ReturnType<typeof 
   })
 }
 
-export async function buildServerCatalogMetadata(params: CatalogPageParams = {}) {
+export async function buildServerCatalogMetadata(params: CatalogPageParams = {}, locale: Locale = "ka") {
   const { filters, page } = resolveCatalogState(params)
   if (page > 1 && resolveCatalogSeo(params).indexable) {
     try {
       const count = await getCategoryCount(filters.category)
       if ((page - 1) * PAGE_SIZE >= count) {
-        const metadata = buildCatalogMetadata({ ...params, pagination_empty: "1" })
+        const metadata = buildCatalogMetadata({ ...params, pagination_empty: "1" }, locale)
         reportSeoMetadata(params, metadata, "pagination_empty")
         return metadata
       }
     } catch {
       // Avoid indexing an unverified pagination URL during an upstream outage.
-      const metadata = buildCatalogMetadata({ ...params, pagination_unverified: "1" })
+      const metadata = buildCatalogMetadata({ ...params, pagination_unverified: "1" }, locale)
       reportSeoMetadata(params, metadata, "pagination_unverified")
       return metadata
     }
   }
-  const metadata = buildCatalogMetadata(params)
+  const metadata = buildCatalogMetadata(params, locale)
   reportSeoMetadata(params, metadata, "normal")
   return metadata
 }

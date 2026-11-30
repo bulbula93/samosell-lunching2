@@ -1,4 +1,5 @@
 import type { SellerTrustSignal } from "@/lib/seller-trust"
+import { getServerI18n } from "@/lib/i18n/server"
 
 type SellerTrustBadgesProps = {
   signals: SellerTrustSignal[]
@@ -37,10 +38,11 @@ export default function SellerTrustBadges({
   compact = false,
   className = "",
 }: SellerTrustBadgesProps) {
+  const { t } = getServerI18n()
   if (signals.length === 0) return null
 
   return (
-    <div className={`flex flex-wrap gap-2 ${className}`} aria-label="გამყიდველის ნდობის სიგნალები">
+    <div className={`flex flex-wrap gap-2 ${className}`} aria-label={t("გამყიდველის ნდობის სიგნალები")}>
       {signals.map((signal) => (
         <span
           key={signal.key}

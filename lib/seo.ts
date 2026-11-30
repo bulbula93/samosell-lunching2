@@ -1,5 +1,8 @@
 import { SITE_DESCRIPTION_KA, SITE_NAME } from "@/lib/site"
 import type { CatalogListing } from "@/types/marketplace"
+import { LOCALE_TAGS, localizeHref, type Locale } from "@/lib/i18n/config"
+import { CATEGORY_SEO_RU } from "@/lib/i18n/category-seo-ru"
+import { RU_MESSAGES } from "@/lib/i18n/ru-messages"
 
 export const GOOGLE_SITE_VERIFICATION = "uQuez09mPR--nX75FjQfxC1lHoSPZ4Kp19VP2rdNhf0"
 export const SITE_URL = "https://samosell.ge"
@@ -188,10 +191,30 @@ export const CATEGORY_SEO = {
   },
 } as const satisfies Record<string, CategorySeoEntry>
 
-export function getCategorySeo(category?: string) {
-  return INDEXABLE_CATALOG_CATEGORIES.some((item) => item.value === category)
-    ? CATEGORY_SEO[category as keyof typeof CATEGORY_SEO]
-    : null
+export function getCategorySeo(category?: string, locale: Locale = "ka"): CategorySeoEntry | null {
+  if (!INDEXABLE_CATALOG_CATEGORIES.some((item) => item.value === category)) return null
+  const key = category as keyof typeof CATEGORY_SEO
+  return locale === "ru" ? CATEGORY_SEO_RU[key] : CATEGORY_SEO[key]
+}
+
+const INLANGUAGE: Record<Locale, string> = { ka: "ka-GE", ru: "ru-GE" }
+
+/** Georgian label -> label in `locale` (Georgian source text is the key). */
+function label(text: string, locale: Locale) {
+  return locale === "ru" ? (RU_MESSAGES[text] ?? text) : text
+}
+
+/**
+ * canonical + hreflang for a page that exists in every locale. `path` is the
+ * Georgian (unprefixed) path, optionally with a query string.
+ */
+export function buildLanguageAlternates(path: string, locale: Locale = "ka") {
+  const ka = absoluteUrl(localizeHref(path, "ka"))
+  const ru = absoluteUrl(localizeHref(path, "ru"))
+  return {
+    canonical: locale === "ru" ? ru : ka,
+    languages: { [LOCALE_TAGS.ka]: ka, [LOCALE_TAGS.ru]: ru, "x-default": ka },
+  }
 }
 
 export function getSiteUrl() {
@@ -210,8 +233,10 @@ export function stripHtml(value?: string | null) {
 const SHORT_META_DESCRIPTION_THRESHOLD = 90
 const SHORT_META_DESCRIPTION_SUFFIX =
   "დამატებითი დეტალები, ფოტოები და სხვა აქტიური შეთავაზებები ნახე SamoSell-ზე."
+const SHORT_META_DESCRIPTION_SUFFIX_RU =
+  "Подробности, фото и другие актуальные предложения — на SamoSell."
 
-export function truncateDescription(value?: string | null, maxLength = 160) {
+export function truncateDescription(value?: string | null, maxLength = 160, locale: Locale = "ka") {
   const safe = stripHtml(value)
   if (!safe) return ""
 
@@ -219,26 +244,37 @@ export function truncateDescription(value?: string | null, maxLength = 160) {
     maxLength <= 180 && safe.length < SHORT_META_DESCRIPTION_THRESHOLD
   const punctuation = /[.!?…]$/.test(safe) ? "" : "."
   const enriched = shouldEnrichForMeta
-    ? `${safe}${punctuation} ${SHORT_META_DESCRIPTION_SUFFIX}`
+    ? `${safe}${punctuation} ${locale === "ru" ? SHORT_META_DESCRIPTION_SUFFIX_RU : SHORT_META_DESCRIPTION_SUFFIX}`
     : safe
 
   if (enriched.length <= maxLength) return enriched
   return `${enriched.slice(0, maxLength - 1).trim()}…`
 }
 
-export function buildCatalogTitle(page = 1, categoryLabel = "") {
+export function buildCatalogTitle(page = 1, categoryLabel = "", locale: Locale = "ka") {
+  if (locale === "ru") {
+    const base = categoryLabel
+      ? `${label(categoryLabel, locale)} — каталог`
+      : "Каталог одежды б/у и новой в Грузии"
+    return page > 1 ? `${base} — страница ${page}` : base
+  }
   const base = categoryLabel
     ? `${categoryLabel} — კატალოგი`
     : "მეორადი ტანსაცმლის კატალოგი საქართველოში"
   return page > 1 ? `${base} — გვერდი ${page}` : base
 }
 
-export function buildCatalogDescription(filters: string[] = []) {
+export const SITE_DESCRIPTION_RU =
+  "SamoSell — покупайте и продавайте новую, б/у и винтажную одежду по всей Грузии."
+
+export function buildCatalogDescription(filters: string[] = [], locale: Locale = "ka") {
   // SamoSell is a Georgian-language marketplace; an English description here
   // competed with every Georgian category page in the SERP snippet.
-  const base = SITE_DESCRIPTION_KA
+  const base = locale === "ru" ? SITE_DESCRIPTION_RU : SITE_DESCRIPTION_KA
   if (filters.length === 0) return base
-  return `${base} აქტიური ფილტრები: ${filters.join(", ")}.`
+  return locale === "ru"
+    ? `${base} Активные фильтры: ${filters.map((item) => label(item, locale)).join(", ")}.`
+    : `${base} აქტიური ფილტრები: ${filters.join(", ")}.`
 }
 
 export function buildCatalogCanonicalPath({
@@ -283,6 +319,7 @@ export function buildCatalogStructuredData({
   categoryLabel,
   page = 1,
   listings,
+  locale = "ka",
 }: {
   canonicalPath: string
   title: string
@@ -290,22 +327,24 @@ export function buildCatalogStructuredData({
   categoryLabel?: string
   page?: number
   listings: CatalogListing[]
+  locale?: Locale
 }) {
-  const pageUrl = absoluteUrl(canonicalPath)
+  const href = (path: string) => absoluteUrl(localizeHref(path, locale))
+  const pageUrl = href(canonicalPath)
   const itemListId = `${pageUrl}#item-list`
   const collectionId = `${pageUrl}#collection`
   const breadcrumbItems: Array<Record<string, unknown>> = [
     {
       "@type": "ListItem",
       position: 1,
-      name: "მთავარი",
-      item: absoluteUrl("/"),
+      name: label("მთავარი", locale),
+      item: href("/"),
     },
     {
       "@type": "ListItem",
       position: 2,
-      name: "კატალოგი",
-      item: absoluteUrl("/catalog"),
+      name: label("კატალოგი", locale),
+      item: href("/catalog"),
     },
   ]
 
@@ -313,8 +352,8 @@ export function buildCatalogStructuredData({
     breadcrumbItems.push({
       "@type": "ListItem",
       position: 3,
-      name: categoryLabel,
-      item: absoluteUrl(
+      name: label(categoryLabel, locale),
+      item: href(
         catalogCategoryHref(
           INDEXABLE_CATALOG_CATEGORIES.find((item) => item.label === categoryLabel)?.value,
         ),
@@ -326,7 +365,7 @@ export function buildCatalogStructuredData({
     breadcrumbItems.push({
       "@type": "ListItem",
       position: breadcrumbItems.length + 1,
-      name: `გვერდი ${page}`,
+      name: locale === "ru" ? `Страница ${page}` : `გვერდი ${page}`,
       item: pageUrl,
     })
   }
@@ -334,7 +373,7 @@ export function buildCatalogStructuredData({
   const listItems = listings.map((listing, index) => ({
     "@type": "ListItem",
     position: (page - 1) * 24 + index + 1,
-    url: absoluteUrl(`/listing/${listing.slug}`),
+    url: href(`/listing/${listing.slug}`),
     name: listing.title,
     ...(listing.cover_image_url
       ? {
@@ -354,14 +393,16 @@ export function buildCatalogStructuredData({
         url: pageUrl,
         name: title,
         description,
-        inLanguage: "ka-GE",
+        inLanguage: INLANGUAGE[locale],
         isPartOf: { "@id": `${getSiteUrl()}/#website` },
         mainEntity: { "@id": itemListId },
       },
       {
         "@type": "ItemList",
         "@id": itemListId,
-        name: categoryLabel ? `${categoryLabel} — SamoSell` : "SamoSell კატალოგი",
+        name: categoryLabel
+          ? `${label(categoryLabel, locale)} — SamoSell`
+          : locale === "ru" ? "Каталог SamoSell" : "SamoSell კატალოგი",
         numberOfItems: listItems.length,
         itemListOrder: "https://schema.org/ItemListOrderDescending",
         itemListElement: listItems,
@@ -383,7 +424,7 @@ export function serializeJsonLd(value: unknown) {
     .replace(/\u2029/g, "\\u2029")
 }
 
-export function buildHomeStructuredData() {
+export function buildHomeStructuredData(locale: Locale = "ka") {
   const siteUrl = getSiteUrl()
 
   return {
@@ -401,7 +442,7 @@ export function buildHomeStructuredData() {
         "@id": `${siteUrl}/#website`,
         name: SITE_NAME,
         url: siteUrl,
-        inLanguage: "ka-GE",
+        inLanguage: INLANGUAGE[locale],
         publisher: { "@id": `${siteUrl}/#organization` },
         // Declares the internal search results page to search engines so a
         // sitelinks search box can be offered for brand queries.
@@ -409,7 +450,7 @@ export function buildHomeStructuredData() {
           "@type": "SearchAction",
           target: {
             "@type": "EntryPoint",
-            urlTemplate: `${siteUrl}/catalog?q={search_term_string}`,
+            urlTemplate: `${siteUrl}${locale === "ru" ? "/ru" : ""}/catalog?q={search_term_string}`,
           },
           "query-input": "required name=search_term_string",
         },
@@ -427,8 +468,10 @@ function schemaCondition(condition: string) {
 export function buildListingStructuredData(
   listing: CatalogListing,
   imageUrls: string[] = [],
+  locale: Locale = "ka",
 ) {
-  const listingUrl = absoluteUrl(`/listing/${listing.slug}`)
+  const href = (path: string) => absoluteUrl(localizeHref(path, locale))
+  const listingUrl = href(`/listing/${listing.slug}`)
   const images = Array.from(
     new Set(
       [listing.cover_image_url, ...imageUrls]
@@ -477,14 +520,14 @@ export function buildListingStructuredData(
           {
             "@type": "ListItem",
             position: 1,
-            name: "მთავარი",
-            item: absoluteUrl("/"),
+            name: label("მთავარი", locale),
+            item: href("/"),
           },
           {
             "@type": "ListItem",
             position: 2,
-            name: "კატალოგი",
-            item: absoluteUrl("/catalog"),
+            name: label("კატალოგი", locale),
+            item: href("/catalog"),
           },
           {
             "@type": "ListItem",

@@ -4,6 +4,7 @@ import { useId, useMemo, useState, type ReactNode } from "react"
 import { getCatalogItemOptionsForSection } from "@/lib/catalog-taxonomy"
 import { getCatalogSizeLabels } from "@/lib/marketplace-options"
 import { PERFUME_BRAND_NAMES } from "@/lib/perfume-brands"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 export type CatalogFilterValues = {
   q: string
@@ -101,6 +102,7 @@ function PillGroup({
   tone?: "green" | "orange"
   compact?: boolean
 }) {
+  const { t } = useI18n()
   return (
     <div>
       <input type="hidden" name={name} value={value} />
@@ -121,7 +123,7 @@ function PillGroup({
                   : "border-[#e2e9e6] bg-white text-text-soft hover:-translate-y-0.5 hover:border-brand/20 hover:text-brand"
               }`}
             >
-              {option.label}
+              {t(option.label)}
             </button>
           )
         })}
@@ -199,13 +201,14 @@ function PlayfulSelect({
   options: readonly PlayfulOption[]
   icon: SelectIconKind
 }) {
+  const { t } = useI18n()
   const labelId = useId()
   const valueId = useId()
   const selected = options.find((option) => option.value === value) ?? options[0]
 
   return (
     <div className="min-w-0">
-      <span id={labelId}><FilterLabel>{label}</FilterLabel></span>
+      <span id={labelId}><FilterLabel>{t(label)}</FilterLabel></span>
       <input type="hidden" name={name} value={value} />
 
       <details className="group relative" onKeyDown={(event) => {
@@ -219,7 +222,7 @@ function PlayfulSelect({
           <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#edf8f4] text-brand lg:h-7 lg:w-7">
             <SelectIcon kind={icon} />
           </span>
-          <span id={valueId} className="min-w-0 flex-1 truncate">{selected?.label ?? "აირჩიე"}</span>
+          <span id={valueId} className="min-w-0 flex-1 truncate">{t(selected?.label ?? "აირჩიე")}</span>
           <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0 transition group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="m5 7 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -245,7 +248,7 @@ function PlayfulSelect({
                     : "text-text-soft hover:bg-[#fff7ef] hover:text-[#b75217]"
                 }`}
               >
-                <span className="truncate">{option.label}</span>
+                <span className="truncate">{t(option.label)}</span>
                 {active ? <span aria-hidden="true" className="ml-3 text-brand">✓</span> : null}
               </button>
             )
@@ -276,6 +279,7 @@ export default function CatalogFilterFields({
   mobile?: boolean
   hideSort?: boolean
 }) {
+  const { t } = useI18n()
   const selectedCategory = values.category
   const [selectedItemType, setSelectedItemType] = useState(values.item_type)
   const [selectedSize, setSelectedSize] = useState(values.size)
@@ -431,7 +435,7 @@ export default function CatalogFilterFields({
 
         <div className="grid gap-4 rounded-[22px] border border-[#e3ece8] bg-[#fbfdfc] p-4 lg:p-3 xl:grid-cols-2">
           <div>
-            <FilterLabel>ვისთვისაა</FilterLabel>
+            <FilterLabel>{t("ვისთვისაა")}</FilterLabel>
             <PillGroup
               name="gender"
               value={selectedGenderFilter}
@@ -441,7 +445,7 @@ export default function CatalogFilterFields({
           </div>
 
           <div>
-            <FilterLabel>კონცენტრაცია</FilterLabel>
+            <FilterLabel>{t("კონცენტრაცია")}</FilterLabel>
             <PillGroup
               name="item_type"
               value={selectedItemType}
@@ -453,7 +457,7 @@ export default function CatalogFilterFields({
         </div>
 
         <div className="rounded-[22px] border border-[#f1dfcf] bg-[#fffaf5] p-4 lg:p-3">
-          <FilterLabel>მოცულობა</FilterLabel>
+          <FilterLabel>{t("მოცულობა")}</FilterLabel>
           <PillGroup
             name="size"
             value={selectedSize}
@@ -495,7 +499,7 @@ export default function CatalogFilterFields({
         </div>
 
         <div>
-          <FilterLabel>მდგომარეობა</FilterLabel>
+          <FilterLabel>{t("მდგომარეობა")}</FilterLabel>
           <PillGroup
             name="condition"
             value={selectedConditionFilter}
@@ -535,7 +539,7 @@ export default function CatalogFilterFields({
 
       {selectedCategory === "footwear" ? (
         <div className="rounded-[22px] border border-[#e3ece8] bg-[#fbfdfc] p-4 lg:p-3">
-          <FilterLabel>ვისთვისაა</FilterLabel>
+          <FilterLabel>{t("ვისთვისაა")}</FilterLabel>
           <PillGroup
             name="gender"
             value={selectedGenderFilter}
@@ -615,7 +619,7 @@ export default function CatalogFilterFields({
 
       <div className={mobile ? "grid gap-4" : "grid items-end gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.85fr)]"}>
         <div>
-          <FilterLabel>მდგომარეობა</FilterLabel>
+          <FilterLabel>{t("მდგომარეობა")}</FilterLabel>
           <PillGroup
             name="condition"
             value={selectedConditionFilter}
@@ -641,6 +645,7 @@ function PriceAndVip({
   values: CatalogFilterValues
   mobile: boolean
 }) {
+  const { t } = useI18n()
   return (
     <div
       className={
@@ -650,7 +655,7 @@ function PriceAndVip({
       }
     >
       <label className="block min-w-0">
-        <FilterLabel>მინ. ფასი (₾)</FilterLabel>
+        <FilterLabel>{t("მინ. ფასი (₾)")}</FilterLabel>
         <input
           name="min_price"
           type="number"
@@ -664,7 +669,7 @@ function PriceAndVip({
       </label>
 
       <label className="block min-w-0">
-        <FilterLabel>მაქს. ფასი (₾)</FilterLabel>
+        <FilterLabel>{t("მაქს. ფასი (₾)")}</FilterLabel>
         <input
           name="max_price"
           type="number"
@@ -672,7 +677,7 @@ function PriceAndVip({
           min="0"
           step="1"
           defaultValue={values.max_price}
-          placeholder="ნებისმიერი"
+          placeholder={t("ნებისმიერი")}
           className="ui-input rounded-2xl border-[#dfe8e4] bg-white"
         />
       </label>
@@ -685,7 +690,7 @@ function PriceAndVip({
           defaultChecked={values.sale_type === "gift"}
           className="h-5 w-5 accent-[#f06f16]"
         />
-        ჩუქება
+        {t("ჩუქება")}
       </label>
 
       <label className="flex min-h-12 items-center gap-3 self-end rounded-2xl border border-[#e3ece8] bg-white px-4 text-sm font-semibold text-brand shadow-[0_5px_16px_rgba(7,63,59,0.05)]">
@@ -696,7 +701,7 @@ function PriceAndVip({
           defaultChecked={values.vip === "1"}
           className="h-5 w-5 accent-brand"
         />
-        მხოლოდ VIP
+        {t("მხოლოდ VIP")}
       </label>
     </div>
   )

@@ -4,6 +4,8 @@ import Link from "next/link"
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
 import type { MarketplaceUserState } from "@/components/layout/MobileNavigation"
+import { useI18n } from "@/components/i18n/LocaleProvider"
+import { stripLocalePrefix } from "@/lib/i18n/config"
 
 type NavKey = "home" | "catalog" | "sell" | "messages" | "profile"
 
@@ -32,13 +34,14 @@ export function hidesMobileBottomNavigation(pathname: string) {
 }
 
 export default function MobileBottomNavigation({ userState }: { userState: MarketplaceUserState }) {
-  const pathname = usePathname() ?? ""
+  const { t, href: lh } = useI18n()
+  const pathname = stripLocalePrefix(usePathname() ?? "")
   const hideForChatThread = pathname.startsWith("/dashboard/chats/")
   // Pages with their own bottom action bar (contact seller, wizard navigation) give the
   // nav's ~87px back to that bar instead of stacking two fixed bars on a phone.
   const hideForOwnActionBar = hidesMobileBottomNavigation(pathname)
   const hidden = hideForChatThread || hideForOwnActionBar
-  const sellHref = userState.signedIn ? "/dashboard/listings/new" : "/login?next=%2Fdashboard%2Flistings%2Fnew"
+  const sellHref = lh(userState.signedIn ? "/dashboard/listings/new" : "/login?next=%2Fdashboard%2Flistings%2Fnew")
   const messagesHref = userState.signedIn ? "/dashboard/chats" : "/login"
   const profileHref = userState.signedIn ? "/dashboard/profile" : "/login"
   const unreadChats = userState.unreadChats ?? 0
@@ -82,33 +85,33 @@ export default function MobileBottomNavigation({ userState }: { userState: Marke
   return (
     <nav
       id="mobile-bottom-navigation"
-      aria-label="მობილური სწრაფი ნავიგაცია"
+      aria-label={t("მობილური სწრაფი ნავიგაცია")}
       className="fixed inset-x-0 bottom-0 z-[70] border-t border-line bg-white/95 px-2 pt-1 shadow-[0_-10px_30px_rgba(7,63,59,0.09)] backdrop-blur md:hidden"
       style={{ paddingBottom: "max(0.35rem, env(safe-area-inset-bottom))" }}
     >
       <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
-        <Link href="/" data-mobile-nav-item aria-current={active("home") ? "page" : undefined} className={itemClass("home")}>
+        <Link href={lh("/")} data-mobile-nav-item aria-current={active("home") ? "page" : undefined} className={itemClass("home")}>
           <Icon name="home" />
-          <span data-mobile-nav-label>მთავარი</span>
+          <span data-mobile-nav-label>{t("მთავარი")}</span>
         </Link>
 
-        <Link href="/catalog" data-mobile-nav-item aria-current={active("catalog") ? "page" : undefined} className={itemClass("catalog")}>
+        <Link href={lh("/catalog")} data-mobile-nav-item aria-current={active("catalog") ? "page" : undefined} className={itemClass("catalog")}>
           <Icon name="catalog" />
-          <span data-mobile-nav-label>კატალოგი</span>
+          <span data-mobile-nav-label>{t("კატალოგი")}</span>
         </Link>
 
         <Link
           href={sellHref}
           prefetch={false}
           aria-current={active("sell") ? "page" : undefined}
-          aria-label="განცხადების დამატება"
+          aria-label={t("განცხადების დამატება")}
           data-mobile-sell
           className="relative -top-2 flex min-h-16 flex-col items-center justify-start gap-1 text-[11px] font-black text-brand"
         >
           <span data-mobile-sell-icon className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-brand shadow-[0_8px_24px_rgba(255,122,0,0.22)] ring-4 ring-white">
             <Icon name="sell" />
           </span>
-          <span data-mobile-nav-label>გაყიდე</span>
+          <span data-mobile-nav-label>{t("გაყიდე")}</span>
         </Link>
 
         <Link href={messagesHref} prefetch={userState.signedIn ? false : undefined} data-mobile-nav-item aria-current={active("messages") ? "page" : undefined} className={itemClass("messages")}>
@@ -120,12 +123,12 @@ export default function MobileBottomNavigation({ userState }: { userState: Marke
               </span>
             ) : null}
           </span>
-          <span data-mobile-nav-label>ჩათი</span>
+          <span data-mobile-nav-label>{t("ჩათი")}</span>
         </Link>
 
         <Link href={profileHref} prefetch={userState.signedIn ? false : undefined} data-mobile-nav-item aria-current={active("profile") ? "page" : undefined} className={itemClass("profile")}>
           <Icon name="profile" />
-          <span data-mobile-nav-label>პროფილი</span>
+          <span data-mobile-nav-label>{t("პროფილი")}</span>
         </Link>
       </div>
     </nav>

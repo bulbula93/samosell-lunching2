@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createInstagramStoryFile, triggerFileDownload } from "@/lib/share/story-image"
 import { buildListingSharePost } from "@/lib/share-post"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 type ShareStatus =
   | "idle"
@@ -85,6 +86,7 @@ export default function ListingSocialShare({
   priceText,
   className = "",
 }: ListingSocialShareProps) {
+  const { t } = useI18n()
   const [status, setStatus] = useState<ShareStatus>("idle")
   const storyFileRef = useRef<{ key: string; file: File } | null>(null)
   const storyFilePromiseRef = useRef<{ key: string; promise: Promise<File> } | null>(null)
@@ -196,7 +198,7 @@ export default function ListingSocialShare({
           const sharePromise = navigator.share({
             files: [cachedFile],
             title: `${title} — SamoSell`,
-            text: "Instagram-ში აირჩიე Story. Link sticker-ისთვის პროდუქტის ბმულიც დაკოპირებულია.",
+            text: t("Instagram-ში აირჩიე Story. Link sticker-ისთვის პროდუქტის ბმულიც დაკოპირებულია."),
           })
           await sharePromise
           await clipboardPromise
@@ -227,8 +229,8 @@ export default function ListingSocialShare({
             files: [file],
             title: `${title} — SamoSell`,
             text: copied
-              ? "Instagram-ში აირჩიე Story. პროდუქტის ბმული უკვე დაკოპირებულია — ჩასვი Link sticker-ში."
-              : "Instagram-ში აირჩიე Story.",
+              ? t("Instagram-ში აირჩიე Story. პროდუქტის ბმული უკვე დაკოპირებულია — ჩასვი Link sticker-ში.")
+              : t("Instagram-ში აირჩიე Story."),
           })
           setStatus("storyReady")
           resetStatus()
@@ -254,23 +256,23 @@ export default function ListingSocialShare({
 
   const statusMessage =
     status === "copied"
-      ? "ბმული დაკოპირდა"
+      ? t("ბმული დაკოპირდა")
       : status === "shared"
-        ? "გაზიარებულია"
+        ? t("გაზიარებულია")
         : status === "storyPreparing"
-          ? "Instagram Story-ის სურათი მზადდება…"
+          ? t("Instagram Story-ის სურათი მზადდება…")
           : status === "storyReady"
-            ? "სთორის სურათი მზადაა. Link sticker-ისთვის ბმული დაკოპირებულია."
+            ? t("სთორის სურათი მზადაა. Link sticker-ისთვის ბმული დაკოპირებულია.")
             : status === "storyDownloaded"
-              ? "სთორის სურათი ჩამოიტვირთა. Link sticker-ისთვის ბმული შეგიძლია დააკოპირო."
+              ? t("სთორის სურათი ჩამოიტვირთა. Link sticker-ისთვის ბმული შეგიძლია დააკოპირო.")
               : status === "error"
-                ? "გაზიარება ვერ შესრულდა"
+                ? t("გაზიარება ვერ შესრულდა")
                 : ""
 
   return (
-    <section aria-label="გაზიარება" className={`rounded-2xl border border-line bg-white p-3 sm:p-4 ${className}`}>
+    <section aria-label={t("გაზიარება")} className={`rounded-2xl border border-line bg-white p-3 sm:p-4 ${className}`}>
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-black text-text">გააზიარე</h3>
+        <h3 className="text-sm font-black text-text">{t("გააზიარე")}</h3>
         {statusMessage ? (
           <span className="text-xs font-semibold text-brand" role="status" aria-live="polite">
             {statusMessage}
@@ -287,7 +289,7 @@ export default function ListingSocialShare({
           onClick={shareInstagramStory}
           disabled={status === "storyPreparing"}
           className={itemClass}
-          aria-label="Instagram Story-ზე გაზიარება"
+          aria-label={t("Instagram Story-ზე გაზიარება")}
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[linear-gradient(135deg,#f58529,#dd2a7b,#8134af)] text-white shadow-sm transition group-hover:scale-105">
             <InstagramIcon />
@@ -300,7 +302,7 @@ export default function ListingSocialShare({
           target="_blank"
           rel="noopener noreferrer"
           className={itemClass}
-          aria-label="Facebook-ზე გაზიარება"
+          aria-label={t("Facebook-ზე გაზიარება")}
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1877F2] text-white shadow-sm transition group-hover:scale-105">
             <FacebookIcon />
@@ -313,7 +315,7 @@ export default function ListingSocialShare({
           target="_blank"
           rel="noopener noreferrer"
           className={itemClass}
-          aria-label="WhatsApp-ში გაზიარება"
+          aria-label={t("WhatsApp-ში გაზიარება")}
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition group-hover:scale-105">
             <WhatsAppIcon />
@@ -326,7 +328,7 @@ export default function ListingSocialShare({
           target="_blank"
           rel="noopener noreferrer"
           className={itemClass}
-          aria-label="Telegram-ში გაზიარება"
+          aria-label={t("Telegram-ში გაზიარება")}
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#229ED9] text-white shadow-sm transition group-hover:scale-105">
             <TelegramIcon />
@@ -338,24 +340,24 @@ export default function ListingSocialShare({
           type="button"
           onClick={copyPost}
           className={itemClass}
-          aria-label="განცხადების ტექსტის კოპირება ჯგუფისთვის"
+          aria-label={t("განცხადების ტექსტის კოპირება ჯგუფისთვის")}
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface-alt text-text shadow-sm transition group-hover:scale-105 group-hover:border-brand/30">
             <LinkIcon />
           </span>
-          <span className="text-[10px] font-bold leading-4 text-text-soft sm:text-xs">პოსტი</span>
+          <span className="text-[10px] font-bold leading-4 text-text-soft sm:text-xs">{t("პოსტი")}</span>
         </button>
 
         <button
           type="button"
           onClick={shareNative}
           className={itemClass}
-          aria-label="სხვა აპში გაზიარება"
+          aria-label={t("სხვა აპში გაზიარება")}
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface-alt text-text shadow-sm transition group-hover:scale-105 group-hover:border-brand/30">
             <ShareMoreIcon />
           </span>
-          <span className="text-[10px] font-bold leading-4 text-text-soft sm:text-xs">სხვა</span>
+          <span className="text-[10px] font-bold leading-4 text-text-soft sm:text-xs">{t("სხვა")}</span>
         </button>
       </div>
     </section>

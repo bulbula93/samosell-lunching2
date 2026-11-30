@@ -84,6 +84,7 @@ export async function adminListingAction(formData: FormData) {
 
   invalidatePublicMarketplace()
   revalidatePath("/")
+  revalidatePath("/ru")
   revalidatePath("/catalog")
   revalidatePath("/admin")
   revalidatePath("/admin/listings")
@@ -125,6 +126,7 @@ export async function adminReclassifyListingAction(formData: FormData) {
 
   invalidatePublicMarketplace()
   revalidatePath("/")
+  revalidatePath("/ru")
   revalidatePath("/catalog")
   revalidatePath("/admin/listings")
   revalidatePath("/admin/audit")
@@ -160,6 +162,7 @@ export async function adminUserAction(formData: FormData) {
 
   invalidatePublicMarketplace()
   revalidatePath("/")
+  revalidatePath("/ru")
   revalidatePath("/catalog")
   revalidatePath("/admin")
   revalidatePath("/admin/users")

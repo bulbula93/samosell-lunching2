@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { PERFUME_BRANDS } from "@/lib/perfume-brands"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 function BrandLogo({ name, domain }: { name: string; domain: string }) {
   const [failed, setFailed] = useState(false)
@@ -27,6 +28,7 @@ function BrandLogo({ name, domain }: { name: string; domain: string }) {
 }
 
 export default function PerfumeBrandCarousel() {
+  const { t } = useI18n()
   const viewportRef = useRef<HTMLDivElement>(null)
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const fractionalScrollRef = useRef(0)
@@ -88,9 +90,9 @@ export default function PerfumeBrandCarousel() {
     <section aria-labelledby="perfume-brands-heading" className="mt-6 overflow-hidden rounded-[30px] border border-[#eadfd7] bg-[#fffaf6] p-5 shadow-[0_12px_34px_rgba(7,63,59,0.05)] sm:p-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <div className="text-xs font-black uppercase tracking-[0.14em] text-[#d86a1f]">პარფიუმერია</div>
+          <div className="text-xs font-black uppercase tracking-[0.14em] text-[#d86a1f]">{t("პარფიუმერია")}</div>
           <h2 id="perfume-brands-heading" className="mt-1 text-xl font-black tracking-[-0.03em] text-brand sm:text-2xl">
-            პოპულარული პარფიუმერიის ბრენდები
+            {t("პოპულარული პარფიუმერიის ბრენდები")}
           </h2>
         </div>
       </div>

@@ -3,10 +3,12 @@ import ReviewStars from "@/components/reviews/ReviewStars"
 import Avatar from "@/components/shared/Avatar"
 import { formatReviewDate } from "@/lib/reviews"
 import type { PublicSellerReview } from "@/types/review"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export default function ReviewList({ reviews }: { reviews: PublicSellerReview[] }) {
+  const { t } = getServerI18n()
   return (
-    <ul className="grid gap-4" aria-label="მყიდველების შეფასებები">
+    <ul className="grid gap-4" aria-label={t("მყიდველების შეფასებები")}>
       {reviews.map((review) => {
         const reviewer = (
           <div className="flex min-w-0 items-center gap-3">
@@ -38,7 +40,7 @@ export default function ReviewList({ reviews }: { reviews: PublicSellerReview[] 
               ) : reviewer}
               <ReviewStars
                 score={review.score}
-                label={`${review.score} ვარსკვლავი 5-დან`}
+                label={t("{score} ვარსკვლავი 5-დან", { score: review.score })}
               />
             </div>
             {review.comment ? (

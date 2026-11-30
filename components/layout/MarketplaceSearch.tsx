@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { ka } from "@/lib/i18n/ka"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 import {
   getMarketplaceSearchSuggestions,
   type MarketplaceSearchSuggestion,
@@ -70,6 +71,7 @@ export default function MarketplaceSearch({
   compact?: boolean
   id?: string
 }) {
+  const { t, href: lh } = useI18n()
   const generatedId = useId()
   const inputId = id || (compact ? `mobile-marketplace-search-${generatedId}` : `marketplace-search-${generatedId}`)
   const rootRef = useRef<HTMLFormElement | null>(null)
@@ -118,7 +120,7 @@ export default function MarketplaceSearch({
   return (
     <form
       ref={rootRef}
-      action="/catalog"
+      action={lh("/catalog")}
       role="search"
       className="relative z-[70] w-full min-w-0 max-w-full"
       onBlur={(event) => {
@@ -157,7 +159,7 @@ export default function MarketplaceSearch({
       }}
     >
       <label htmlFor={inputId} className="sr-only">
-        {ka.nav.searchPlaceholder}
+        {t(ka.nav.searchPlaceholder)}
       </label>
 
       <div className="relative flex min-w-0 items-center gap-2 rounded-full border border-[#e3e8e5] bg-[#f3f5f4] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition focus-within:border-accent focus-within:bg-white focus-within:ring-2 focus-within:ring-accent/30">
@@ -174,7 +176,7 @@ export default function MarketplaceSearch({
             setQuery(event.target.value)
             setOpen(true)
           }}
-          placeholder={ka.nav.searchPlaceholder}
+          placeholder={t(ka.nav.searchPlaceholder)}
           className="h-11 w-0 min-w-0 flex-1 rounded-full bg-transparent pl-10 pr-1 text-[16px] text-text placeholder:text-text-soft/80 md:text-sm [&::-webkit-search-cancel-button]:appearance-none"
           aria-controls={showPanel ? `${inputId}-suggestions` : undefined}
           aria-describedby={showPanel ? `${inputId}-help` : undefined}
@@ -183,7 +185,7 @@ export default function MarketplaceSearch({
         {hasQuery ? (
           <button
             type="button"
-            aria-label="საძიებო ტექსტის გასუფთავება"
+            aria-label={t("საძიებო ტექსტის გასუფთავება")}
             onClick={() => {
               setQuery("")
               rootRef.current?.querySelector<HTMLInputElement>('input[name="q"]')?.focus()
@@ -199,7 +201,7 @@ export default function MarketplaceSearch({
           className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-accent px-4 text-sm font-black text-brand transition hover:bg-accent-hover hover:text-white"
           style={{ outlineOffset: "-3px" }}
         >
-          {ka.nav.search}
+          {t(ka.nav.search)}
         </button>
       </div>
 
@@ -209,27 +211,27 @@ export default function MarketplaceSearch({
           data-search-suggestions
           className="absolute inset-x-0 top-[calc(100%+8px)] overflow-hidden rounded-[1.35rem] border border-line bg-white shadow-[0_22px_54px_rgba(7,63,59,0.16)]"
         >
-          <p id={`${inputId}-help`} className="sr-only">მინიშნებებზე გადასასვლელად გამოიყენე ზედა და ქვედა ისრები. Enter ხსნის არჩევანს, Escape ხურავს მინიშნებებს.</p>
+          <p id={`${inputId}-help`} className="sr-only">{t("მინიშნებებზე გადასასვლელად გამოიყენე ზედა და ქვედა ისრები. Enter ხსნის არჩევანს, Escape ხურავს მინიშნებებს.")}</p>
           <div className="max-h-[min(68vh,420px)] overflow-y-auto p-2">
             {!hasQuery && recentSearches.length > 0 ? (
               <section className="pb-2">
                 <div className="flex items-center justify-between px-2 pb-1 pt-1">
                   <p className="text-[11px] font-black uppercase tracking-[0.13em] text-text-soft">
-                    ბოლო ძიებები
+                    {t("ბოლო ძიებები")}
                   </p>
                   <button
                     type="button"
                     onClick={clearRecentSearches}
                     className="min-h-9 rounded-lg px-2 text-xs font-semibold text-brand transition hover:bg-brand-soft"
                   >
-                    გასუფთავება
+                    {t("გასუფთავება")}
                   </button>
                 </div>
                 <div className="space-y-0.5">
                   {recentSearches.map((item) => (
                     <Link
                       key={item}
-                      href={`/catalog?q=${encodeURIComponent(item)}`}
+                      href={lh(`/catalog?q=${encodeURIComponent(item)}`)}
                       onClick={() => {
                         rememberSearch(item)
                         setOpen(false)
@@ -246,7 +248,7 @@ export default function MarketplaceSearch({
 
             {hasQuery ? (
               <Link
-                href={`/catalog?q=${encodeURIComponent(normalizeRecentSearch(query))}`}
+                href={lh(`/catalog?q=${encodeURIComponent(normalizeRecentSearch(query))}`)}
                 onClick={() => {
                   rememberSearch(query)
                   setOpen(false)
@@ -254,7 +256,7 @@ export default function MarketplaceSearch({
                 className="mb-2 flex min-h-12 items-center gap-3 rounded-xl bg-brand-soft/55 px-3 text-sm font-black text-brand transition hover:bg-brand-soft"
               >
                 <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-white">⌕</span>
-                <span className="min-w-0 flex-1 truncate">მოძებნე „{normalizeRecentSearch(query)}“</span>
+                <span className="min-w-0 flex-1 truncate">{t("მოძებნე „{query}“", { query: normalizeRecentSearch(query) })}</span>
                 <span aria-hidden="true">→</span>
               </Link>
             ) : null}
@@ -262,21 +264,21 @@ export default function MarketplaceSearch({
             {suggestions.length > 0 ? (
               <section>
                 <p className="px-2 pb-1 pt-1 text-[11px] font-black uppercase tracking-[0.13em] text-text-soft">
-                  {hasQuery ? "შესაძლო დამთხვევები" : "პოპულარული არჩევანი"}
+                  {hasQuery ? t("შესაძლო დამთხვევები") : t("პოპულარული არჩევანი")}
                 </p>
                 <div className="space-y-0.5">
                   {suggestions.map((item) => (
                     <Link
                       key={`${item.kind}:${item.label}`}
-                      href={item.href}
+                      href={lh(item.href)}
                       onClick={() => setOpen(false)}
                       className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left transition hover:bg-brand-soft/55"
                     >
                       <SuggestionIcon kind={item.kind} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-black text-text">{item.label}</span>
+                        <span className="block truncate text-sm font-black text-text">{t(item.label)}</span>
                         <span className="mt-0.5 block text-[11px] font-semibold text-text-soft">
-                          {item.kind === "brand" ? "ბრენდი" : "კატეგორია"}
+                          {item.kind === "brand" ? t("ბრენდი") : t("კატეგორია")}
                         </span>
                       </span>
                       <span aria-hidden="true" className="text-sm text-text-soft">→</span>
@@ -286,9 +288,9 @@ export default function MarketplaceSearch({
               </section>
             ) : hasQuery ? (
               <div className="px-4 py-5 text-center">
-                <p className="text-sm font-bold text-text">მსგავსი ბრენდი ან კატეგორია ვერ მოიძებნა</p>
+                <p className="text-sm font-bold text-text">{t("მსგავსი ბრენდი ან კატეგორია ვერ მოიძებნა")}</p>
                 <p className="mt-1 text-xs leading-5 text-text-soft">
-                  სცადე ნივთის სახელით ძიება ან შეცვალე საძიებო სიტყვა.
+                  {t("სცადე ნივთის სახელით ძიება ან შეცვალე საძიებო სიტყვა.")}
                 </p>
               </div>
             ) : null}

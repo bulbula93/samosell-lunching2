@@ -25,6 +25,7 @@ import {
 import { getSellerTrustSignals } from "@/lib/seller-trust"
 import type { CatalogListing } from "@/types/marketplace"
 import type { SellerReviewSummary } from "@/types/review"
+import { getServerI18n } from "@/lib/i18n/server"
 
 type ListingOverviewCardProps = {
   listing: CatalogListing
@@ -64,8 +65,9 @@ function statusClasses(status?: string | null) {
 }
 
 function getStatusMessage(status?: string | null) {
-  if (status === "reserved") return ka.listingDetail.reservedMessage
-  if (status === "sold") return ka.listingDetail.soldMessage
+  const { t } = getServerI18n()
+  if (status === "reserved") return t(ka.listingDetail.reservedMessage)
+  if (status === "sold") return t(ka.listingDetail.soldMessage)
   return ""
 }
 
@@ -73,10 +75,11 @@ const SECTION_CATEGORY_SLUGS = new Set(["women", "men", "kids"])
 
 /** Size, condition and city are what buyers check first — shown as chips right under the price. */
 function buildQuickFacts(listing: CatalogListing) {
+  const { t } = getServerI18n()
   return [
-    listing.size_label ? `${ka.listingDetail.size}: ${listing.size_label}` : null,
-    listing.condition ? conditionLabel(listing.condition) : null,
-    listing.city ? `📍 ${listing.city}` : null,
+    listing.size_label ? `${t(ka.listingDetail.size)}: ${listing.size_label}` : null,
+    listing.condition ? t(conditionLabel(listing.condition)) : null,
+    listing.city ? `📍 ${t(listing.city)}` : null,
   ].filter((fact): fact is string => Boolean(fact))
 }
 
@@ -86,22 +89,23 @@ export function isLongDescription(text: string) {
 }
 
 function buildDetailItems(listing: CatalogListing) {
+  const { t } = getServerI18n()
   const details: Array<DetailItem | null> = [
     listing.category_name
-      ? { label: ka.listingDetail.category, value: listing.category_name }
+      ? { label: t(ka.listingDetail.category), value: t(listing.category_name) }
       : null,
     listing.brand_name
-      ? { label: ka.listingDetail.brand, value: listing.brand_name }
+      ? { label: t(ka.listingDetail.brand), value: listing.brand_name }
       : null,
     listing.color
-      ? { label: ka.listingDetail.color, value: listing.color }
+      ? { label: t(ka.listingDetail.color), value: t(listing.color) }
       : null,
     listing.material
-      ? { label: ka.listingDetail.material, value: listing.material }
+      ? { label: t(ka.listingDetail.material), value: t(listing.material) }
       : null,
     // "კატეგორია: ქალებისთვის" already says who it is for — only show gender when it adds information.
     listing.gender && !SECTION_CATEGORY_SLUGS.has(listing.category_slug ?? "")
-      ? { label: ka.listingDetail.section, value: genderLabel(listing.gender) }
+      ? { label: t(ka.listingDetail.section), value: t(genderLabel(listing.gender)) }
       : null,
   ]
 
@@ -133,6 +137,7 @@ export default function ListingOverviewCard({
   sellerStoryOwner = null,
   currentUserId = null,
 }: ListingOverviewCardProps) {
+  const { locale, t, href: lh } = getServerI18n()
   const isActive = listing.status === "active"
   const statusMessage = getStatusMessage(listing.status)
   const details = buildDetailItems(listing)
@@ -142,13 +147,14 @@ export default function ListingOverviewCard({
   const sellerProfileHref = sellerProfile?.username
     ? `/seller/${encodeURIComponent(sellerProfile.username)}`
     : null
-  const listingReturnPath = searchId
+  const listingReturnPath = lh(searchId
     ? `/listing/${listing.slug}?search_id=${encodeURIComponent(searchId)}`
-    : `/listing/${listing.slug}`
+    : `/listing/${listing.slug}`)
   const sellerTrustSignals = sellerProfile
     ? getSellerTrustSignals({
         profile: sellerProfile,
         reviewSummary: sellerReviewSummary,
+        t,
       }).filter((signal) => !["reviews", "verified", "phone", "tenure"].includes(signal.key))
     : []
   const messagingUnavailable =
@@ -167,7 +173,7 @@ export default function ListingOverviewCard({
         <span
           className={`inline-flex min-h-8 items-center rounded-full border px-3 py-1.5 text-xs font-bold ${statusClasses(listing.status)}`}
         >
-          {listingDetailStatusLabel(listing.status)}
+          {t(listingDetailStatusLabel(listing.status))}
         </span>
         {listing.is_vip && isActive ? (
           <span className="ui-pill-vip">VIP</span>
@@ -187,10 +193,10 @@ export default function ListingOverviewCard({
           {listing.title}
         </h1>
         <p className="mt-3 text-[1.75rem] font-black tracking-tight text-text sm:mt-4 sm:text-4xl">
-          {listingPriceLabel(listing.price, listing.currency, listing.sale_type)}
+          {t(listingPriceLabel(listing.price, listing.currency, listing.sale_type))}
         </p>
         {quickFacts.length > 0 ? (
-          <ul aria-label="მთავარი ინფორმაცია" className="mt-3 flex flex-wrap gap-2">
+          <ul aria-label={t("მთავარი ინფორმაცია")} className="mt-3 flex flex-wrap gap-2">
             {quickFacts.map((fact) => (
               <li key={fact} className="inline-flex min-h-8 items-center rounded-full border border-line bg-surface-alt px-3 py-1 text-sm font-semibold text-text">
                 {fact}
@@ -213,11 +219,11 @@ export default function ListingOverviewCard({
           would only repeat it. From md up the button lives inside this card. */}
       <section aria-labelledby="listing-contact-heading" className="md:mt-5 md:rounded-2xl md:border md:border-brand/15 md:bg-brand-soft/25 md:p-4">
         <h2 id="listing-contact-heading" className="sr-only md:not-sr-only md:text-base md:font-black md:text-text">
-          {isOwner ? "მართე განცხადება" : isActive ? "დაუკავშირდი გამყიდველს" : "ნახე სხვა ნივთები"}
+          {isOwner ? t("მართე განცხადება") : isActive ? t("დაუკავშირდი გამყიდველს") : t("ნახე სხვა ნივთები")}
         </h2>
         {!isOwner ? (
           <p className="mt-2 hidden text-sm text-text-soft md:block">
-            გამყიდველი: {sellerProfileHref ? <Link href={sellerProfileHref} className="font-semibold text-brand underline underline-offset-4">{sellerLabel}</Link> : <span className="font-semibold text-text">{sellerLabel}</span>}
+            {t("გამყიდველი")}: {sellerProfileHref ? <Link href={sellerProfileHref} className="font-semibold text-brand underline underline-offset-4">{sellerLabel}</Link> : <span className="font-semibold text-text">{sellerLabel}</span>}
           </p>
         ) : null}
         <div className="md:mt-3">
@@ -232,7 +238,7 @@ export default function ListingOverviewCard({
             currency={listing.currency}
             saleType={listing.sale_type}
             isActive={isActive}
-            availabilityLabel={listingDetailStatusLabel(listing.status)}
+            availabilityLabel={t(listingDetailStatusLabel(listing.status))}
             isOwner={isOwner}
             isAuthenticated={isAuthenticated}
             canChat={canChat}
@@ -241,17 +247,17 @@ export default function ListingOverviewCard({
           />
         </div>
         {!isOwner && isActive && !messagingUnavailable ? (
-          <p className="mt-3 hidden text-xs leading-6 text-text-soft md:block">ნივთის მიღებისა და გადახდის პირობები უშუალოდ გამყიდველთან შეათანხმე.</p>
+          <p className="mt-3 hidden text-xs leading-6 text-text-soft md:block">{t("ნივთის მიღებისა და გადახდის პირობები უშუალოდ გამყიდველთან შეათანხმე.")}</p>
         ) : null}
         {messagingUnavailable ? (
-          <p role="status" className="mt-4 rounded-xl border border-line bg-surface-alt px-4 py-3 text-sm leading-6 text-text-soft md:mt-3 md:border-0 md:bg-transparent md:p-0">{ka.listingDetail.messageUnavailable}</p>
+          <p role="status" className="mt-4 rounded-xl border border-line bg-surface-alt px-4 py-3 text-sm leading-6 text-text-soft md:mt-3 md:border-0 md:bg-transparent md:p-0">{t(ka.listingDetail.messageUnavailable)}</p>
         ) : null}
       </section>
 
       {description ? (
         <section aria-labelledby="listing-description-heading" className="mt-5 md:mt-6" data-testid="listing-description">
           <h2 id="listing-description-heading" className="text-lg font-black text-text">
-            {ka.listingDetail.description}
+            {t(ka.listingDetail.description)}
           </h2>
           <div className="mt-2 rounded-[4px_18px_18px_18px] border-[1.5px] border-[#d5dcda] bg-white px-4 py-3.5 shadow-[0_2px_10px_rgba(7,63,59,0.06)]">
             {descriptionIsLong ? <input id="listing-description-toggle" type="checkbox" className="peer sr-only" /> : null}
@@ -260,7 +266,7 @@ export default function ListingOverviewCard({
             </p>
             {descriptionIsLong ? (
               <label htmlFor="listing-description-toggle" className="mt-1 inline-flex min-h-10 cursor-pointer items-center text-sm font-bold text-brand underline underline-offset-4 peer-checked:hidden">
-                სრულად წაკითხვა
+                {t("სრულად წაკითხვა")}
               </label>
             ) : null}
           </div>
@@ -272,18 +278,18 @@ export default function ListingOverviewCard({
               sellerAvatarSrc={sellerAvatarSrc}
               listingTitle={listing.title}
               listingImageSrc={listing.cover_image_url}
-              priceLabel={listingPriceLabel(listing.price, listing.currency, listing.sale_type)}
+              priceLabel={t(listingPriceLabel(listing.price, listing.currency, listing.sale_type))}
               presentation="responsive"
               className="ui-btn-secondary mt-3 hidden min-h-12 w-full px-4 text-center md:inline-flex"
-              label="კითხვა გამყიდველს"
+              label={t("კითხვა გამყიდველს")}
             />
           ) : null}
           {isActive && !isOwner && !isAuthenticated ? (
             <Link
-              href={`/login?next=${encodeURIComponent(listingReturnPath)}`}
+              href={lh(`/login?next=${encodeURIComponent(listingReturnPath)}`)}
               className="ui-btn-secondary mt-3 hidden min-h-12 w-full px-4 text-center md:inline-flex"
             >
-              კითხვა გამყიდველს
+              {t("კითხვა გამყიდველს")}
             </Link>
           ) : null}
         </section>
@@ -292,7 +298,7 @@ export default function ListingOverviewCard({
       {details.length > 0 ? (
         <section aria-labelledby="listing-details-heading" className="mt-6 border-t border-line pt-5">
           <h2 id="listing-details-heading" className="text-lg font-black text-text">
-            {ka.listingDetail.details}
+            {t(ka.listingDetail.details)}
           </h2>
           <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-3">
             {details.map((item) => (
@@ -311,29 +317,29 @@ export default function ListingOverviewCard({
       <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-xs text-text-soft">
         {listing.public_id ? (
           <span>
-            ნივთის ID: <strong className="font-black text-text">{listing.public_id}</strong>
+            {t("ნივთის ID:")} <strong className="font-black text-text">{listing.public_id}</strong>
           </span>
         ) : null}
         {listing.published_at ? (
           <span>
-            {ka.listingDetail.published}: {formatPublishedDate(listing.published_at)}
+            {t(ka.listingDetail.published)}: {formatPublishedDate(listing.published_at, locale)}
           </span>
         ) : null}
         {(listing.views_count ?? 0) > 0 ? (
           <span>
-            {listing.views_count} {ka.listingDetail.views}
+            {listing.views_count} {t(ka.listingDetail.views)}
           </span>
         ) : null}
         {(listing.favorites_count ?? 0) > 0 ? (
           <span>
-            {listing.favorites_count} {ka.listingDetail.favorites}
+            {listing.favorites_count} {t(ka.listingDetail.favorites)}
           </span>
         ) : null}
       </div>
 
       <section aria-labelledby="listing-seller-heading" className="mt-7 border-t border-line pt-6">
         <h2 id="listing-seller-heading" className="text-lg font-black text-text">
-          {ka.listingDetail.seller}
+          {t(ka.listingDetail.seller)}
         </h2>
 
         <div className="mt-4 flex min-w-0 items-center gap-3">
@@ -343,7 +349,7 @@ export default function ListingOverviewCard({
             ) : sellerProfileHref ? (
               <Link
                 href={sellerProfileHref}
-                aria-label={`${sellerLabel} — ${ka.listingDetail.viewProfile}`}
+                aria-label={`${sellerLabel} — ${t(ka.listingDetail.viewProfile)}`}
                 className="shrink-0 rounded-full"
               >
                 <Avatar
@@ -385,11 +391,11 @@ export default function ListingOverviewCard({
               )}
               {(sellerProfile?.is_seller_verified || listing.seller_is_verified) ? (
                 <span
-                  title="დადასტურებული გამყიდველი"
+                  title={t("დადასტურებული გამყიდველი")}
                   className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand/20 bg-brand-soft px-2 py-1 text-[10px] font-black text-brand"
                 >
                   <span aria-hidden="true" className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-brand text-[9px] text-white">✓</span>
-                  დადასტურებული
+                  {t("დადასტურებული")}
                 </span>
               ) : null}
             </div>
@@ -401,10 +407,10 @@ export default function ListingOverviewCard({
                     href={`${sellerProfileHref}#seller-listings`}
                     className="rounded-sm font-semibold text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                   >
-                    {sellerActiveListingsCount} {ka.listingDetail.activeListings} →
+                    {sellerActiveListingsCount} {t(ka.listingDetail.activeListings)} →
                   </Link>
                 ) : (
-                  <span>{sellerActiveListingsCount} {ka.listingDetail.activeListings}</span>
+                  <span>{sellerActiveListingsCount} {t(ka.listingDetail.activeListings)}</span>
                 )
               ) : null}
             </div>
@@ -433,7 +439,7 @@ export default function ListingOverviewCard({
         ) : null}
       </section>
 
-      <section aria-label="ნივთის მოქმედებები" className="mt-7 border-t border-line pt-6">
+      <section aria-label={t("ნივთის მოქმედებები")} className="mt-7 border-t border-line pt-6">
         <div className="grid gap-3 sm:grid-cols-2">
           {/* Phones get the heart on the photo instead; the labelled button stays on larger screens. */}
           {isActive && !isOwner ? (
@@ -454,13 +460,13 @@ export default function ListingOverviewCard({
             title={listing.title}
             text={buildListingShareCaption({
               title: listing.title,
-              priceText: listingPriceLabel(listing.price, listing.currency, listing.sale_type),
+              priceText: t(listingPriceLabel(listing.price, listing.currency, listing.sale_type)),
               sizeLabel: listing.size_label,
-              conditionText: listing.condition ? conditionLabel(listing.condition) : null,
-              city: listing.city,
+              conditionText: listing.condition ? t(conditionLabel(listing.condition)) : null,
+              city: listing.city ? t(listing.city) : listing.city,
             })}
             imageUrl={listing.cover_image_url}
-            priceText={listingPriceLabel(listing.price, listing.currency, listing.sale_type)}
+            priceText={t(listingPriceLabel(listing.price, listing.currency, listing.sale_type))}
             className="sm:col-span-2"
           />
 

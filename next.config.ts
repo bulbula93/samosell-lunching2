@@ -44,6 +44,16 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: SECURITY_HEADERS,
       },
+      // Russian pages share the root layout's <html lang="ka">; this header tells
+      // Bing/Yandex the document language without making the layout dynamic.
+      {
+        source: "/ru",
+        headers: [{ key: "Content-Language", value: "ru" }],
+      },
+      {
+        source: "/ru/:path*",
+        headers: [{ key: "Content-Language", value: "ru" }],
+      },
     ];
   },
   turbopack: {

@@ -2,6 +2,7 @@ import Link from "next/link"
 import MarketplaceProductCard from "@/components/listings/MarketplaceProductCard"
 import { ka } from "@/lib/i18n/ka"
 import type { CatalogListing } from "@/types/marketplace"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export default function SimilarListingsSection({
   listingSlug,
@@ -12,6 +13,7 @@ export default function SimilarListingsSection({
   similarItems: CatalogListing[]
   favoriteIds: string[]
 }) {
+  const { t, href: lh } = getServerI18n()
   if (similarItems.length === 0) return null
 
   const visibleItems = similarItems.slice(0, 8)
@@ -24,19 +26,19 @@ export default function SimilarListingsSection({
       <div className="ui-container py-12 sm:py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="ui-eyebrow">რელევანტური არჩევანი</p>
+            <p className="ui-eyebrow">{t("რელევანტური არჩევანი")}</p>
             <h2
               id="similar-listings-heading"
               className="mt-2 text-2xl font-black text-text sm:text-3xl"
             >
-              {ka.listingDetail.similar}
+              {t(ka.listingDetail.similar)}
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-text-soft">
-              {ka.listingDetail.similarDescription}
+              {t(ka.listingDetail.similarDescription)}
             </p>
           </div>
-          <Link href="/catalog" className="ui-btn-secondary">
-            {ka.home.viewAll}
+          <Link href={lh("/catalog")} className="ui-btn-secondary">
+            {t(ka.home.viewAll)}
           </Link>
         </div>
 

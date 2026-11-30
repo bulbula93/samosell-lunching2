@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import SmartImage from "@/components/shared/SmartImage"
 import { listingPriceLabel } from "@/lib/listings"
 import type { CatalogListing } from "@/types/marketplace"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 const ROTATION_INTERVAL_MS = 5_000
 
@@ -21,6 +22,7 @@ type HeroListingCarouselProps = {
 type VisualPosition = "far-left" | "left" | "center" | "right" | "far-right"
 
 export default function HeroListingCarousel({ items: initialItems }: HeroListingCarouselProps) {
+  const { t, href: lh } = useI18n()
   const now = useExpiryClock(initialItems.flatMap((item) => [item.vip_until, item.promoted_until, item.featured_until]))
   const items = initialItems.filter((item) => now === null || [item.vip_until, item.promoted_until, item.featured_until].every((end) => Date.parse(end ?? "") > now))
   const [activeIndex, setActiveIndex] = useState(0)
@@ -51,7 +53,7 @@ export default function HeroListingCarousel({ items: initialItems }: HeroListing
 
   const normalizedActiveIndex = items.length > 0 ? activeIndex % items.length : 0
   const activeItem = items[normalizedActiveIndex] ?? items[0]
-  const label = "VIP MAX განცხადებები"
+  const label = t("VIP MAX განცხადებები")
   const badge = "VIP MAX"
 
   function showPrevious() {
@@ -124,8 +126,8 @@ export default function HeroListingCarousel({ items: initialItems }: HeroListing
     return (
       <Link
         key={item.id}
-        href={`/listing/${item.slug}`}
-        aria-label={`${badge} განცხადება: ${item.title}`}
+        href={lh(`/listing/${item.slug}`)}
+        aria-label={t("{badge} განცხადება: {title}", { badge, title: item.title })}
         aria-hidden={!isCenter && !isSide ? true : undefined}
         tabIndex={!isCenter && !isSide ? -1 : undefined}
         style={positionStyles(position)}
@@ -140,7 +142,7 @@ export default function HeroListingCarousel({ items: initialItems }: HeroListing
           alt={item.title}
           wrapperClassName="h-full w-full"
           className={`h-full w-full object-cover transition duration-500 group-hover/card:scale-[1.035] ${isCenter ? "" : "saturate-[0.9]"}`}
-          fallbackLabel={`${item.title} — ფოტო არ არის`}
+          fallbackLabel={`${item.title} — ${t("ფოტო არ არის")}`}
           loading={isCenter ? "eager" : "lazy"}
           sizes={isCenter ? "(max-width: 639px) 92vw, (max-width: 1279px) 58vw, 520px" : "(max-width: 1279px) 40vw, 340px"}
         />
@@ -148,7 +150,7 @@ export default function HeroListingCarousel({ items: initialItems }: HeroListing
         <div className={`absolute flex flex-wrap gap-1.5 ${isCenter ? "left-5 top-5" : "left-4 top-4"}`}>
           {isGift ? (
             <span className={`rounded-full border border-[#ffd5b2]/80 bg-[#fff7ed]/95 font-black text-[#d85f0e] shadow-sm backdrop-blur ${isCenter ? "px-3 py-2 text-[11px]" : "px-2.5 py-1.5 text-[10px]"}`}>
-              🎁 ჩუქება
+              {t("🎁 ჩუქება")}
             </span>
           ) : null}
           <span className={`rounded-full border border-[#f6d98e]/60 bg-[#102f2b]/90 font-black tracking-[0.14em] text-[#f6d98e] shadow-sm backdrop-blur ${isCenter ? "px-4 py-2 text-[11px]" : "px-3 py-1.5 text-[10px]"}`}>
@@ -166,7 +168,7 @@ export default function HeroListingCarousel({ items: initialItems }: HeroListing
             {isGift ? "🎁 " : ""}{listingPriceLabel(item.price, item.currency, item.sale_type)}
           </p>
           <span className={`mt-4 inline-flex items-center gap-2 rounded-xl bg-[#f6d98e] font-black text-[#073f3b] shadow-sm transition group-hover/card:bg-white ${isCenter ? "px-4 py-2.5 text-sm" : "px-3 py-2 text-xs"}`}>
-            ნახე განცხადება <span aria-hidden="true">→</span>
+            {t("ნახე განცხადება")} <span aria-hidden="true">→</span>
           </span>
         </div>
       </Link>
@@ -178,7 +180,7 @@ export default function HeroListingCarousel({ items: initialItems }: HeroListing
   return (
     <div
       role="region"
-      aria-roledescription="კარუსელი"
+      aria-roledescription={t("კარუსელი")}
       aria-label={label}
       tabIndex={0}
       onKeyDown={(event) => {
@@ -202,7 +204,7 @@ export default function HeroListingCarousel({ items: initialItems }: HeroListing
       className="relative h-full w-full overflow-visible focus-visible:outline-none"
       style={{ perspective: "1200px" }}
     >
-      <p className="sr-only" aria-live="polite">აქტიური VIP MAX განცხადება: {activeItem.title}</p>
+      <p className="sr-only" aria-live="polite">{t("აქტიური VIP MAX განცხადება:")} {activeItem.title}</p>
 
       <div className="relative h-full w-full [transform-style:preserve-3d]">
         {items.map((item, index) => renderCard(item, index))}
@@ -213,7 +215,7 @@ export default function HeroListingCarousel({ items: initialItems }: HeroListing
           <button
             type="button"
             onClick={showPrevious}
-            aria-label="წინა განცხადება"
+            aria-label={t("წინა განცხადება")}
             className="absolute left-2 top-1/2 z-40 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[#073f3b]/10 bg-white/95 text-2xl text-[#073f3b] shadow-lg backdrop-blur transition duration-200 hover:scale-105 hover:bg-[#f6d98e] sm:left-[18%] lg:left-[17%]"
           >
             <span aria-hidden="true">‹</span>
@@ -221,19 +223,19 @@ export default function HeroListingCarousel({ items: initialItems }: HeroListing
           <button
             type="button"
             onClick={showNext}
-            aria-label="შემდეგი განცხადება"
+            aria-label={t("შემდეგი განცხადება")}
             className="absolute right-2 top-1/2 z-40 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[#073f3b]/10 bg-white/95 text-2xl text-[#073f3b] shadow-lg backdrop-blur transition duration-200 hover:scale-105 hover:bg-[#f6d98e] sm:right-[18%] lg:right-[17%]"
           >
             <span aria-hidden="true">›</span>
           </button>
 
-          <div className="absolute -bottom-8 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2" aria-label="განცხადების არჩევა">
+          <div className="absolute -bottom-8 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2" aria-label={t("განცხადების არჩევა")}>
             {items.map((item, index) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setActiveIndex(index)}
-                aria-label={`${index + 1}-ე განცხადების ჩვენება`}
+                aria-label={t("{n}-ე განცხადების ჩვენება", { n: index + 1 })}
                 aria-current={index === normalizedActiveIndex ? "true" : undefined}
                 className={`h-2.5 rounded-full border border-brand/30 transition-all duration-300 ${index === normalizedActiveIndex ? "w-7 bg-brand" : "w-2.5 bg-brand/20 hover:bg-brand/45"}`}
               />
@@ -243,7 +245,7 @@ export default function HeroListingCarousel({ items: initialItems }: HeroListing
           <button
             type="button"
             onClick={() => setPausedByUser((current) => !current)}
-            aria-label={pausedByUser ? "ავტომატური მონაცვლეობის გაგრძელება" : "ავტომატური მონაცვლეობის შეჩერება"}
+            aria-label={pausedByUser ? t("ავტომატური მონაცვლეობის გაგრძელება") : t("ავტომატური მონაცვლეობის შეჩერება")}
             aria-pressed={pausedByUser}
             className="absolute -bottom-10 right-0 z-40 inline-flex h-8 min-w-8 items-center justify-center rounded-full border border-brand/15 bg-white/85 px-2 text-[11px] font-bold text-brand shadow-sm backdrop-blur transition hover:bg-white"
           >

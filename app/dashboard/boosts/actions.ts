@@ -575,6 +575,7 @@ export async function claimFirstFreeVipAction(formData: FormData) {
 
   invalidatePublicMarketplace()
   revalidatePath("/")
+  revalidatePath("/ru")
   revalidatePath("/catalog")
   revalidatePath("/dashboard/listings")
   revalidatePath(nextPath)

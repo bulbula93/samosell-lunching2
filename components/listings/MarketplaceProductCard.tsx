@@ -4,6 +4,7 @@ import FavoriteToggleForm from "@/components/favorites/FavoriteToggleForm"
 import Avatar from "@/components/shared/Avatar"
 import SmartImage from "@/components/shared/SmartImage"
 import { ka } from "@/lib/i18n/ka"
+import { getServerI18n } from "@/lib/i18n/server"
 import { conditionLabel, listingPriceLabel } from "@/lib/listings"
 import { searchListingHref } from "@/lib/search-analytics"
 import type { CatalogListing } from "@/types/marketplace"
@@ -68,20 +69,21 @@ export default function MarketplaceProductCard({
   searchId = null,
   imageLoading = "lazy",
 }: MarketplaceProductCardProps) {
+  const { t, href } = getServerI18n()
   const unavailable = item.status === "reserved" || item.status === "sold"
-  const statusBadge = statusLabel(item.status)
-  const promotionBadge = !statusBadge ? promotionLabel(item) : ""
-  const sellerLabel = item.seller_full_name || item.seller_username || "გამყიდველი"
+  const statusBadge = t(statusLabel(item.status))
+  const promotionBadge = !statusBadge ? t(promotionLabel(item)) : ""
+  const sellerLabel = item.seller_full_name || item.seller_username || t("გამყიდველი")
   const sellerAvatar = item.seller_type === "store"
     ? item.seller_store_logo_url || item.seller_avatar_url
     : item.seller_avatar_url
   const sellerHref = item.seller_username
     ? `/seller/${encodeURIComponent(item.seller_username)}`
     : null
-  const listingHref = searchListingHref(item.slug, searchId)
-  const priceLabel = listingPriceLabel(item.price, item.currency, item.sale_type)
+  const listingHref = href(searchListingHref(item.slug, searchId))
+  const priceLabel = t(listingPriceLabel(item.price, item.currency, item.sale_type))
   const isGift = item.sale_type === "gift"
-  const locationLabel = item.city || ka.product.locationUnknown
+  const locationLabel = t(item.city || ka.product.locationUnknown)
   const sizeLabel = item.size_label?.trim() || ""
 
   const sellerIdentity = (
@@ -97,8 +99,8 @@ export default function MarketplaceProductCard({
       <span className="min-w-0 flex-1 truncate font-bold text-text">{sellerLabel}</span>
       {item.seller_is_verified ? (
         <span
-          title="დადასტურებული გამყიდველი"
-          aria-label="დადასტურებული გამყიდველი"
+          title={t("დადასტურებული გამყიდველი")}
+          aria-label={t("დადასტურებული გამყიდველი")}
           className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-[10px] font-black text-white"
         >
           ✓
@@ -128,7 +130,7 @@ export default function MarketplaceProductCard({
           fit="auto"
           frameAspect={4 / 5}
           backdrop
-          fallbackLabel={ka.product.imageUnavailable}
+          fallbackLabel={t(ka.product.imageUnavailable)}
           loading={imageLoading}
           sizes="(max-width: 480px) 50vw, (max-width: 768px) 33vw, (max-width: 1280px) 25vw, 20vw"
         />
@@ -137,7 +139,7 @@ export default function MarketplaceProductCard({
           <div className="pointer-events-none absolute left-2 top-2 z-20 flex max-w-[calc(100%-3.5rem)] flex-wrap gap-1.5 sm:left-2.5 sm:top-2.5">
             {isGift ? (
               <span className="inline-flex min-h-7 items-center rounded-full border border-[#ffd5b2] bg-[#fff7ed]/95 px-2.5 py-1 text-[11px] font-black text-[#d85f0e] shadow-sm backdrop-blur">
-                🎁 ჩუქება
+                🎁 {t("ჩუქება")}
               </span>
             ) : null}
             {statusBadge || promotionBadge ? (
@@ -183,11 +185,11 @@ export default function MarketplaceProductCard({
         <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1 text-xs font-medium text-text-soft sm:gap-1.5" data-card-meta>
           {sizeLabel ? (
             <span className="max-w-full rounded-full bg-brand-soft px-2 py-0.5 font-bold text-brand sm:px-2.5 sm:py-1" data-card-size>
-              ზომა {sizeLabel}
+              {t("ზომა")} {sizeLabel}
             </span>
           ) : null}
           <span className="max-w-full rounded-full bg-surface-alt px-2 py-0.5 sm:px-2.5 sm:py-1">
-            {conditionLabel(item.condition)}
+            {t(conditionLabel(item.condition))}
           </span>
           <span className="flex max-w-full items-center gap-1 rounded-full bg-surface-alt px-2 py-0.5 sm:px-2.5 sm:py-1">
             <LocationIcon />
@@ -200,7 +202,7 @@ export default function MarketplaceProductCard({
             <Link
               href={sellerHref}
               prefetch={false}
-              aria-label={`${sellerLabel} — გამყიდველის გვერდი`}
+              aria-label={`${sellerLabel} — ${t("გამყიდველის გვერდი")}`}
               className="group/seller relative z-20 -mx-1 flex min-w-0 items-center gap-2 rounded-xl px-1.5 py-1 text-xs text-text-soft transition hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
             >
               {sellerIdentity}

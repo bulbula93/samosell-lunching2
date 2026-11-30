@@ -1,12 +1,6 @@
 import type { Metadata } from "next"
-import { Suspense } from "react"
-import HomePageContent from "@/components/home/HomePageContent"
-import { HomePersonalizationProvider } from "@/components/home/HomePersonalizationProvider"
-import HomeSiteHeader from "@/components/home/HomeSiteHeader"
-import { getMarketplaceNavigationItems } from "@/components/layout/SiteHeader"
-import { getActiveAdRotation } from "@/lib/ad-data"
-import { getPublicHomePageData } from "@/lib/home-page"
-import { absoluteUrl, buildHomeStructuredData, serializeJsonLd } from "@/lib/seo"
+import HomeView from "./home-view"
+import { absoluteUrl, buildLanguageAlternates } from "@/lib/seo"
 import { SITE_NAME } from "@/lib/site"
 
 // Was 60s: every regeneration costs ~0.3s of CPU, so a busy homepage re-rendered up to
@@ -22,12 +16,14 @@ const HOME_DESCRIPTION = "იყიდე და გაყიდე ახალ
 export const metadata: Metadata = {
   title: HOME_TITLE,
   description: HOME_DESCRIPTION,
-  alternates: { canonical: "/" },
+  alternates: buildLanguageAlternates("/", "ka"),
   openGraph: {
     title: `${SITE_NAME} — ახალი და მეორადი ტანსაცმელი ონლაინ`,
     description: HOME_DESCRIPTION,
     url: absoluteUrl("/"),
     type: "website",
+    locale: "ka_GE",
+    alternateLocale: ["ru_GE"],
     images: [{ url: absoluteUrl("/og-cover.png") }],
   },
   twitter: {
@@ -38,27 +34,6 @@ export const metadata: Metadata = {
   },
 }
 
-export default async function Home() {
-  // Fail regeneration on a catalog outage: ISR retains the last good page.
-  const [data, heroAds, navigation] = await Promise.all([
-    getPublicHomePageData(),
-    getActiveAdRotation(["home_hero_left", "home_hero_right"]),
-    getMarketplaceNavigationItems(),
-  ])
-  const structuredData = buildHomeStructuredData()
-
-  return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
-      />
-      <HomePersonalizationProvider>
-        <Suspense fallback={<div className="h-[72px] border-b border-line bg-white" aria-hidden="true" />}><HomeSiteHeader items={navigation} /></Suspense>
-        <main className="min-h-screen bg-bg text-text">
-          <HomePageContent data={data} heroAds={heroAds} />
-        </main>
-      </HomePersonalizationProvider>
-    </>
-  )
+export default function Home() {
+  return <HomeView locale="ka" />
 }

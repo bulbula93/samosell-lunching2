@@ -116,6 +116,7 @@ export async function publishStoryAction(input: PublishStoryInput) {
     })
     if (error || !data) throw error ?? new Error("story_create_failed")
     revalidatePath("/")
+    revalidatePath("/ru")
     if (context.user.user_metadata?.username) revalidatePath(`/seller/${context.user.user_metadata.username}`)
     return { ok: true as const, storyId: String(data) }
   } catch (error) {
@@ -131,6 +132,7 @@ export async function setFollowAction(followingId: string, followed: boolean) {
   const { data, error } = await context.supabase.rpc("set_user_followed", { p_following_id: followingId, p_followed: followed })
   if (error) return { ok: false as const, message: storyErrorMessage(error.message) }
   revalidatePath("/")
+  revalidatePath("/ru")
   return { ok: true as const, followed: Boolean(data) }
 }
 
@@ -140,6 +142,7 @@ export async function deleteStoryAction(storyId: string) {
   const { data, error } = await context.supabase.rpc("delete_own_story", { p_story_id: storyId })
   if (error || !data) return { ok: false as const, message: storyErrorMessage(error?.message) }
   revalidatePath("/")
+  revalidatePath("/ru")
   return { ok: true as const }
 }
 
@@ -150,6 +153,7 @@ export async function setStoryMuteAction(userId: string, muted: boolean) {
   const { error } = await context.supabase.rpc("set_story_muted", { p_muted_user_id: userId, p_muted: muted })
   if (error) return { ok: false as const, message: storyErrorMessage(error.message) }
   revalidatePath("/")
+  revalidatePath("/ru")
   return { ok: true as const }
 }
 
@@ -210,5 +214,6 @@ export async function blockStoryOwnerAction(userId: string) {
   const { error } = await context.supabase.rpc("set_user_blocked", { p_blocked_id: userId, p_blocked: true })
   if (error) return { ok: false as const, message: storyErrorMessage(error.message) }
   revalidatePath("/")
+  revalidatePath("/ru")
   return { ok: true as const }
 }

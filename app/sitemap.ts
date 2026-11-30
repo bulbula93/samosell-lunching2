@@ -5,6 +5,21 @@ import { getSiteUrl } from "@/lib/seo"
 import { createPublicServerClient } from "@/lib/supabase/public-server"
 import { withQueryTimeout } from "@/lib/supabase/query-timeout"
 import lastKnownGood from "@/lib/seo-sitemap-snapshot.json"
+import { localizeHref } from "@/lib/i18n/config"
+
+type SitemapEntry = MetadataRoute.Sitemap[number]
+
+/**
+ * A page that exists in Georgian and Russian: emit both URLs, each listing the
+ * full hreflang set, so search engines pair the versions instead of treating
+ * them as duplicates. `path` is the Georgian path.
+ */
+function bilingual(siteUrl: string, path: string, entry: Omit<SitemapEntry, "url">): MetadataRoute.Sitemap {
+  const ka = `${siteUrl}${localizeHref(path, "ka")}`
+  const ru = `${siteUrl}${localizeHref(path, "ru")}`
+  const alternates = { languages: { ka, ru, "x-default": ka } }
+  return [{ ...entry, url: ka, alternates }, { ...entry, url: ru, alternates }]
+}
 
 // Never freeze the sitemap at build time. Cache only the validated DB inventory;
 // Next keeps the previous cached value if its background refresh throws.
@@ -57,8 +72,7 @@ function validDate(value: string | null | undefined): Date | undefined {
 function inventoryEntries(siteUrl: string, inventory: SitemapInventory): MetadataRoute.Sitemap {
   const listingEntries: MetadataRoute.Sitemap = inventory.listings
     .filter((row): row is ListingEntry & { slug: string } => Boolean(row.slug))
-    .map((row) => ({
-      url: `${siteUrl}/listing/${encodeURIComponent(row.slug)}`,
+    .flatMap((row) => bilingual(siteUrl, `/listing/${encodeURIComponent(row.slug)}`, {
       ...(validDate(row.updated_at) ? { lastModified: validDate(row.updated_at) } : {}),
       changeFrequency: "daily" as const,
       priority: 0.8,
@@ -87,8 +101,8 @@ function inventoryEntries(siteUrl: string, inventory: SitemapInventory): Metadat
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl()
   const routes: MetadataRoute.Sitemap = [
-    { url: `${siteUrl}/`, changeFrequency: "daily", priority: 1 },
-    { url: `${siteUrl}/catalog`, changeFrequency: "hourly", priority: 0.9 },
+    ...bilingual(siteUrl, "/", { changeFrequency: "daily", priority: 1 }),
+    ...bilingual(siteUrl, "/catalog", { changeFrequency: "hourly", priority: 0.9 }),
     // Commercial entry points. These are the pages seller acquisition and the
     // homepage CTA land on, so they must not be discoverable only via links.
     { url: `${siteUrl}/sell`, changeFrequency: "weekly", priority: 0.9 },
@@ -105,8 +119,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/payment-terms`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${siteUrl}/refund-policy`, changeFrequency: "yearly", priority: 0.3 },
     // These canonical pages exist independently of the count-query health.
-    ...INDEXABLE_CATALOG_CATEGORIES.map((category) => ({
-      url: `${siteUrl}${catalogCategoryHref(category.value)}`,
+    ...INDEXABLE_CATALOG_CATEGORIES.flatMap((category) => bilingual(siteUrl, catalogCategoryHref(category.value), {
       changeFrequency: "daily" as const,
       priority: 0.7,
     })),

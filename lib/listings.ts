@@ -147,9 +147,9 @@ export function listingPriceLabel(
   return saleType === "gift" ? "ჩუქება" : formatPrice(value, currency)
 }
 
-export function formatPublishedDate(value?: string | null) {
+export function formatPublishedDate(value?: string | null, locale: "ka" | "ru" = "ka") {
   if (!value) return "—"
-  return new Intl.DateTimeFormat("ka-GE", {
+  return new Intl.DateTimeFormat(locale === "ru" ? "ru-RU" : "ka-GE", {
     day: "numeric",
     month: "long",
     year: "numeric",
