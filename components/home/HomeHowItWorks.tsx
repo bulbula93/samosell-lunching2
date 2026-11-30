@@ -1,4 +1,5 @@
 import { ka } from "@/lib/i18n/ka"
+import { getServerI18n } from "@/lib/i18n/server"
 
 const steps = [
   { title: "ატვირთე", text: "დაამატე რეალური ფოტოები, აღწერა და სასურველი ფასი", tone: "orange" },
@@ -46,6 +47,7 @@ function StepIcon({ index }: { index: number }) {
 }
 
 export default function HomeHowItWorks() {
+  const { t } = getServerI18n()
   return (
     <section className="relative overflow-hidden bg-[#eef6f3] py-7 sm:py-16">
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-56 w-[38rem] -translate-x-1/2 rounded-full bg-white/80 blur-3xl" />
@@ -56,13 +58,13 @@ export default function HomeHowItWorks() {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full bg-[#e7f5f0] px-3 py-1.5 text-xs font-black uppercase tracking-[0.14em] text-brand">
                 <span aria-hidden="true">✦</span>
-                მარტივი პროცესი
+                {t("მარტივი პროცესი")}
               </div>
               <h2
-                aria-label={ka.home.howItWorks}
+                aria-label={t(ka.home.howItWorks)}
                 className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-2xl font-black tracking-[-0.045em] text-brand sm:text-4xl"
               >
-                <span>როგორ მუშაობს</span>
+                <span>{t("როგორ მუშაობს")}</span>
                 <img
                   src="/brand/samosell-header-logo.svg"
                   alt="Samo$ell"
@@ -72,17 +74,17 @@ export default function HomeHowItWorks() {
                 />
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-text-soft sm:mt-3 sm:text-base">
-                ოთხი მარტივი ნაბიჯი — განცხადების ატვირთვიდან შეთანხმებამდე.
+                {t("ოთხი მარტივი ნაბიჯი — განცხადების ატვირთვიდან შეთანხმებამდე.")}
               </p>
             </div>
 
             <div className="hidden items-center gap-2 text-xs font-bold text-text-soft lg:flex">
               <span className="h-2 w-2 rounded-full bg-brand" />
-              სწრაფი
+              {t("სწრაფი")}
               <span className="h-2 w-2 rounded-full bg-accent" />
-              მარტივი
+              {t("მარტივი")}
               <span className="h-2 w-2 rounded-full bg-[#f0c779]" />
-              პირდაპირი
+              {t("პირდაპირი")}
             </div>
           </div>
 
@@ -110,8 +112,8 @@ export default function HomeHowItWorks() {
                     </div>
                   </div>
 
-                  <h3 className="mt-3 text-base font-black leading-tight tracking-[-0.02em] text-brand sm:mt-5 sm:text-lg">{step.title}</h3>
-                  <p className="mt-1.5 text-[13px] leading-5 text-text-soft sm:mt-2 sm:text-sm sm:leading-6">{step.text}</p>
+                  <h3 className="mt-3 text-base font-black leading-tight tracking-[-0.02em] text-brand sm:mt-5 sm:text-lg">{t(step.title)}</h3>
+                  <p className="mt-1.5 text-[13px] leading-5 text-text-soft sm:mt-2 sm:text-sm sm:leading-6">{t(step.text)}</p>
 
                   <div
                     aria-hidden="true"

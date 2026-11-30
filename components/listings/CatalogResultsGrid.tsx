@@ -2,6 +2,7 @@ import Link from "next/link"
 import MarketplaceProductCard from "@/components/listings/MarketplaceProductCard"
 import CatalogEngagementObserver from "@/components/listings/CatalogEngagementObserver"
 import { ka } from "@/lib/i18n/ka"
+import { getServerI18n } from "@/lib/i18n/server"
 import type { CatalogListing } from "@/types/marketplace"
 
 export default function CatalogResultsGrid({
@@ -15,13 +16,14 @@ export default function CatalogResultsGrid({
   favoriteIds: string[]
   searchId?: string | null
 }) {
+  const { t, href } = getServerI18n()
   if (listings.length === 0) {
     return (
       <div role="status" className="ui-card border-dashed px-6 py-14 text-center sm:py-20">
         <div aria-hidden="true" className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-2xl text-brand">⌕</div>
-        <h2 className="mt-5 text-2xl font-black text-text">{ka.catalog.emptyTitle}</h2>
-        <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-text-soft">{ka.catalog.emptyDescription}</p>
-        <Link href="/catalog" className="ui-btn-primary mt-7">{ka.catalog.clear}</Link>
+        <h2 className="mt-5 text-2xl font-black text-text">{t(ka.catalog.emptyTitle)}</h2>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-text-soft">{t(ka.catalog.emptyDescription)}</p>
+        <Link href={href("/catalog")} className="ui-btn-primary mt-7">{t(ka.catalog.clear)}</Link>
       </div>
     )
   }

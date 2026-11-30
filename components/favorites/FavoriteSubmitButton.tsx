@@ -2,6 +2,7 @@
 
 import { useFormStatus } from "react-dom"
 import { useHomePersonalization } from "@/components/home/HomePersonalizationProvider"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 type FavoriteSubmitButtonProps = {
   listingId?: string
@@ -30,6 +31,7 @@ export default function FavoriteSubmitButton({
   className,
 }: FavoriteSubmitButtonProps) {
   const { pending } = useFormStatus()
+  const { t } = useI18n()
   const personalization = useHomePersonalization()
   const effectiveIsFavorited =
     listingId && personalization?.loaded
@@ -41,9 +43,9 @@ export default function FavoriteSubmitButton({
       <button
         type="submit"
         disabled={pending}
-        aria-label={effectiveIsFavorited ? "ფავორიტებიდან ამოშლა" : "ფავორიტებში დამატება"}
+        aria-label={effectiveIsFavorited ? t("ფავორიტებიდან ამოშლა") : t("ფავორიტებში დამატება")}
         aria-pressed={effectiveIsFavorited}
-        title={effectiveIsFavorited ? "ფავორიტებში დამატებულია" : "ფავორიტებში დამატება"}
+        title={effectiveIsFavorited ? t("ფავორიტებში დამატებულია") : t("ფავორიტებში დამატება")}
         className={[
           "inline-flex h-10 w-10 items-center justify-center rounded-full border border-brand bg-brand transition duration-200",
           "disabled:cursor-wait disabled:opacity-70",
@@ -62,7 +64,7 @@ export default function FavoriteSubmitButton({
     <button
       type="submit"
       disabled={pending}
-      aria-label={effectiveIsFavorited ? "ფავორიტებიდან ამოშლა" : "ფავორიტებში დამატება"}
+      aria-label={effectiveIsFavorited ? t("ფავორიტებიდან ამოშლა") : t("ფავორიტებში დამატება")}
       aria-pressed={effectiveIsFavorited}
       className={[
         "inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition",
@@ -76,7 +78,7 @@ export default function FavoriteSubmitButton({
       <span className={effectiveIsFavorited ? "text-[#b9fff5]" : "text-brand"}>
         <HeartIcon />
       </span>
-      <span>{pending ? "იტვირთება..." : effectiveIsFavorited ? "შენახულია" : "ფავორიტებში"}</span>
+      <span>{pending ? t("იტვირთება...") : effectiveIsFavorited ? t("შენახულია") : t("ფავორიტებში")}</span>
     </button>
   )
 }

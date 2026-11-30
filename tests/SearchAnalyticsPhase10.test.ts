@@ -11,7 +11,8 @@ const migration = read(
   "supabase/migrations/20260831010000_add_search_analytics_feedback_loop.sql",
 )
 const catalogPage = read("app/catalog/catalog-view.tsx")
-const listingPage = read("app/listing/[slug]/page.tsx")
+// The listing route body is shared by /listing/[slug] and /ru/listing/[slug].
+const listingPage = read("app/listing/[slug]/listing-view.tsx")
 const listingOverview = read("components/listings/ListingOverviewCard.tsx")
 const searchAttributionInput = read("components/search/SearchAttributionInput.tsx")
 const productCard = read("components/listings/MarketplaceProductCard.tsx")
@@ -48,7 +49,7 @@ describe("phase 10 search analytics feedback loop", () => {
 
   it("preserves attribution through favorite redirects and anonymous login", () => {
     expect(listingPage).toContain("searchId={searchId}")
-    expect(listingOverview).toContain("const listingReturnPath = searchId")
+    expect(listingOverview).toContain("const listingReturnPath = lh(searchId")
     expect(listingOverview).toContain("nextPath={listingReturnPath}")
     expect(listingOverview).toContain("listingReturnPath={listingReturnPath}")
     expect(listingOverview).toContain("searchId={searchId}")

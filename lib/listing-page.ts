@@ -8,7 +8,10 @@ import { ka } from "@/lib/i18n/ka"
 import { conditionLabel, listingPriceLabel } from "@/lib/listings"
 import { getSafeImageSource } from "@/lib/media"
 import { fetchSellerReviewData } from "@/lib/reviews"
-import { absoluteUrl, truncateDescription } from "@/lib/seo"
+import { absoluteUrl, buildLanguageAlternates, SITE_DESCRIPTION_RU, truncateDescription } from "@/lib/seo"
+import type { Locale } from "@/lib/i18n/config"
+import { getMessages } from "@/lib/i18n/server"
+import { createTranslator, type Translate } from "@/lib/i18n/translate"
 import { buildListingCardDescription } from "@/lib/share-post"
 import { SITE_DESCRIPTION_KA, SITE_NAME } from "@/lib/site"
 import { createClient } from "@/lib/supabase/server"
@@ -181,7 +184,7 @@ const fetchMetadataListing = cache(async (slug: string) => {
   return refreshPromotion({ ...cached.data, ...live } as CatalogListing)
 })
 
-function buildListingSeoTitle(listing: CatalogListing) {
+function buildListingSeoTitle(listing: CatalogListing, t: Translate = (text) => text) {
   const baseTitle = listing.title.trim()
   const normalizedTitle = baseTitle.toLowerCase()
   const context: string[] = []
@@ -198,11 +201,11 @@ function buildListingSeoTitle(listing: CatalogListing) {
       listing.category_name &&
       !normalizedTitle.includes(listing.category_name.trim().toLowerCase())
     ) {
-      context.push(listing.category_name.trim())
+      context.push(t(listing.category_name.trim()))
     }
 
-    if (listing.size_label) context.push(`ზომა ${listing.size_label}`)
-    if (listing.city) context.push(listing.city.trim())
+    if (listing.size_label) context.push(`${t("ზომა")} ${listing.size_label}`)
+    if (listing.city) context.push(t(listing.city.trim()))
   }
 
   const contextLimit = baseTitle.length < 12 ? 2 : 1
@@ -211,37 +214,40 @@ function buildListingSeoTitle(listing: CatalogListing) {
       ? `${baseTitle} · ${context.slice(0, contextLimit).join(" · ")}`
       : baseTitle
 
-  return `${descriptiveTitle} — ${listingPriceLabel(listing.price, listing.currency, listing.sale_type)}`
+  return `${descriptiveTitle} — ${t(listingPriceLabel(listing.price, listing.currency, listing.sale_type))}`
 }
 
-export async function generateListingMetadata(slug: string): Promise<Metadata | null> {
+export async function generateListingMetadata(slug: string, locale: Locale = "ka"): Promise<Metadata | null> {
   const listing = await fetchMetadataListing(slug)
   if (!listing || !OWNER_VISIBLE_STATUSES.has(String(listing.status ?? ""))) return null
 
-  const title = buildListingSeoTitle(listing)
+  const t = createTranslator(locale, getMessages(locale))
+  const title = buildListingSeoTitle(listing, t)
   const description = truncateDescription(
-    listing.description || [listing.category_name, listing.brand_name].filter(Boolean).join(" · "),
+    listing.description || [listing.category_name ? t(listing.category_name) : "", listing.brand_name].filter(Boolean).join(" · "),
     155,
-  ) || SITE_DESCRIPTION_KA
+    locale,
+  ) || (locale === "ru" ? SITE_DESCRIPTION_RU : SITE_DESCRIPTION_KA)
   // The share card is read in a Facebook or Telegram feed, not in a search
   // result, so it leads with the facts a buyer scans for.
   const cardDescription = buildListingCardDescription(
     {
       sizeLabel: listing.size_label,
-      conditionText: listing.condition ? conditionLabel(listing.condition) : null,
-      city: listing.city,
+      conditionText: listing.condition ? t(conditionLabel(listing.condition)) : null,
+      city: listing.city ? t(listing.city) : listing.city,
       brandName: listing.brand_name,
     },
     listing.description,
   ) || description
   const path = `/listing/${listing.slug}`
-  const canonicalUrl = absoluteUrl(path)
+  const alternates = buildLanguageAlternates(path, locale)
+  const canonicalUrl = alternates.canonical
   const imageUrl = getMetadataImage(listing.cover_image_url)
 
   return {
     title,
     description,
-    alternates: { canonical: canonicalUrl },
+    alternates,
     ...(listing.status === "active"
       ? {}
       : { robots: { index: false, follow: false } }),
@@ -251,6 +257,7 @@ export async function generateListingMetadata(slug: string): Promise<Metadata | 
       url: canonicalUrl,
       type: "website",
       siteName: SITE_NAME,
+      locale: locale === "ru" ? "ru_GE" : "ka_GE",
       images: [{ url: imageUrl, alt: listing.title }],
     },
     twitter: {

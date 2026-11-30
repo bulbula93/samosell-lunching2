@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { getServerI18n } from "@/lib/i18n/server"
 
 type CatalogPaginationProps = {
   page: number
@@ -41,20 +42,20 @@ export default function CatalogPagination({ page, totalPages, totalItems, pageSi
   const rangeStart = (page - 1) * pageSize + 1
   const rangeEnd = Math.min(page * pageSize, totalItems)
   const pageNumbers = buildWindow(page, totalPages)
+  const { t } = getServerI18n()
 
   return (
     <nav
-      aria-label="კატალოგის გვერდები"
+      aria-label={t("კატალოგის გვერდები")}
       className="rounded-[24px] border border-line/80 bg-[#fbfaf7] px-4 py-5 shadow-[0_10px_30px_rgba(7,63,59,0.04)] sm:px-6"
     >
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm font-semibold text-text-soft">
-            <span className="font-black text-brand">{totalItems}</span> განცხადებიდან ნაჩვენებია{" "}
-            <span className="font-black text-brand">{rangeStart}–{rangeEnd}</span>
+            {t("ნაჩვენებია {range} — სულ {total} განცხადება", { range: `${rangeStart}–${rangeEnd}`, total: totalItems })}
           </p>
           <span className="rounded-full bg-brand-soft/55 px-3 py-1.5 text-xs font-black text-brand">
-            გვერდი {page} / {totalPages}
+            {t("გვერდი {page} / {total}", { page, total: totalPages })}
           </span>
         </div>
 
@@ -65,7 +66,7 @@ export default function CatalogPagination({ page, totalPages, totalItems, pageSi
             className={navButtonClass(page <= 1)}
           >
             <span aria-hidden="true">←</span>
-            <span>წინა</span>
+            <span>{t("წინა")}</span>
           </Link>
 
           <div className="flex items-center gap-1.5">
@@ -97,7 +98,7 @@ export default function CatalogPagination({ page, totalPages, totalItems, pageSi
             aria-disabled={page >= totalPages}
             className={navButtonClass(page >= totalPages)}
           >
-            <span>შემდეგი</span>
+            <span>{t("შემდეგი")}</span>
             <span aria-hidden="true">→</span>
           </Link>
         </div>

@@ -31,6 +31,8 @@ import { createClient } from "@/lib/supabase/server"
 import { withQueryTimeoutResult as withQueryTimeout } from "@/lib/supabase/query-timeout"
 import { compactReadOnlyRpcArgs } from "@/lib/search/read-only-rpc-args"
 import type { CatalogListing } from "@/types/marketplace"
+import { getServerI18n } from "@/lib/i18n/server"
+import type { Translate } from "@/lib/i18n/translate"
 
 
 type RankedSearchPayload = {
@@ -57,20 +59,21 @@ function optionalNumber(value: string) {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-function rescueLabel(mode: string, resolvedQuery: string, originalQuery: string) {
+function rescueLabel(mode: string, resolvedQuery: string, originalQuery: string, t: Translate) {
   if (mode === "transliteration" && resolvedQuery) {
-    return `ლათინური ჩანაწერი ამოვიცანით როგორც „${resolvedQuery}“ და შესაბამის შედეგებს გაჩვენებთ.`
+    return t("ლათინური ჩანაწერი ამოვიცანით როგორც „{query}“ და შესაბამის შედეგებს გაჩვენებთ.", { query: resolvedQuery })
   }
   if (mode === "alias" && resolvedQuery) {
-    return `ზუსტი შედეგი ვერ მოიძებნა. მსგავსი მნიშვნელობით „${resolvedQuery}“ შედეგებს გაჩვენებთ.`
+    return t("ზუსტი შედეგი ვერ მოიძებნა. მსგავსი მნიშვნელობით „{query}“ შედეგებს გაჩვენებთ.", { query: resolvedQuery })
   }
   if (mode === "fuzzy") {
-    return `„${originalQuery}“-ზე ზუსტი შედეგი ვერ მოიძებნა, ამიტომ ახლო ტექსტურ დამთხვევებს გაჩვენებთ.`
+    return t("„{query}“-ზე ზუსტი შედეგი ვერ მოიძებნა, ამიტომ ახლო ტექსტურ დამთხვევებს გაჩვენებთ.", { query: originalQuery })
   }
   return ""
 }
 
 export default async function CatalogView({ params = {} }: { params?: CatalogPageParams }) {
+  const { locale, t, href } = getServerI18n()
   const { filters, sort, page, queryParams, currentPath } = resolveCatalogState(params)
   const { q, category, item_type, brand, size, color, city, condition, gender, vip, sale_type, min_price, max_price, recent } = filters
   const filterValues = { q, category, item_type, brand, size, color, city, condition, gender, vip, sale_type, sort, min_price, max_price, recent }
@@ -196,7 +199,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
   const resolvedQuery = useRankedSearch && typeof rankedPayload?.resolved_query === "string"
     ? rankedPayload.resolved_query
     : ""
-  const rescueMessage = rescueMode !== "none" ? rescueLabel(rescueMode, resolvedQuery, q) : ""
+  const rescueMessage = rescueMode !== "none" ? rescueLabel(rescueMode, resolvedQuery, q, t) : ""
   const sizes = filterOptions.sizes
 
   const queryError = rankedSearchResponse.error || listingsResponse.error
@@ -239,7 +242,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
   if (recent === "7") recentParams.delete("recent")
   else recentParams.set("recent", "7")
   recentParams.delete("page")
-  const recentHref = buildCatalogUrl(recentParams)
+  const recentHref = href(buildCatalogUrl(recentParams))
 
   const categories = CATALOG_SECTION_OPTIONS.map((item) => ({ slug: item.value, name: item.label }))
   const uniqueColors = filterOptions.colors
@@ -247,7 +250,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
 
   const favoriteIds = (favoritesResponse.data ?? []).map((item) => item.listing_id)
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
-  const catalogSeo = resolveCatalogSeo(params)
+  const catalogSeo = resolveCatalogSeo(params, locale)
   const catalogStructuredData = !queryError && catalogSeo.indexable && page <= totalPages
     ? buildCatalogStructuredData({
         canonicalPath: catalogSeo.canonicalPath,
@@ -256,6 +259,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
         categoryLabel: catalogSeo.categoryLabel,
         page,
         listings,
+        locale,
       })
     : null
 
@@ -321,9 +325,9 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
               <Link href={recentHref}
                 aria-current={recent === "7" ? "page" : undefined}
                 className={`inline-flex min-h-10 items-center rounded-full border px-4 py-2 text-sm font-semibold transition ${recent === "7" ? "border-brand bg-brand text-white" : "border-brand/20 bg-white text-brand hover:bg-brand-soft"}`}>
-                {recent === "7" ? "✓ ბოლო 7 დღეში დამატებული" : "✦ ახალი განცხადებები · 7 დღე"}
+                {recent === "7" ? t("✓ ბოლო 7 დღეში დამატებული") : t("✦ ახალი განცხადებები · 7 დღე")}
               </Link>
-              <span className="text-xs text-text-soft">VIP და გამორჩეული განცხადებები ამ ფილტრშიც პრიორიტეტულია.</span>
+              <span className="text-xs text-text-soft">{t("VIP და გამორჩეული განცხადებები ამ ფილტრშიც პრიორიტეტულია.")}</span>
             </div>
           ) : null}
 
@@ -331,7 +335,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
 
           {rescueMessage ? (
             <div className="mt-5 rounded-2xl border border-brand/20 bg-brand-soft/55 px-4 py-3 text-sm leading-6 text-text sm:px-5">
-              <span className="font-black text-brand">ძებნა გავაფართოვეთ.</span>{" "}
+              <span className="font-black text-brand">{t("ძებნა გავაფართოვეთ.")}</span>{" "}
               {rescueMessage}
             </div>
           ) : null}
@@ -345,37 +349,37 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
 
           {queryError ? (
             <section role="alert" className="mt-8 rounded-2xl border border-border bg-surface p-6 text-center">
-              <h2 className="text-lg font-bold">განცხადებები დროებით ვერ ჩაიტვირთა</h2>
-              <p className="mt-2 text-sm">სერვერთან კავშირი შეფერხებულია. სცადე გვერდის განახლება.</p>
-              <a href={currentPath} className="mt-4 inline-flex rounded-xl bg-brand px-5 py-3 font-bold text-white">ხელახლა ცდა</a>
+              <h2 className="text-lg font-bold">{t("განცხადებები დროებით ვერ ჩაიტვირთა")}</h2>
+              <p className="mt-2 text-sm">{t("სერვერთან კავშირი შეფერხებულია. სცადე გვერდის განახლება.")}</p>
+              <a href={href(currentPath)} className="mt-4 inline-flex rounded-xl bg-brand px-5 py-3 font-bold text-white">{t("ხელახლა ცდა")}</a>
             </section>
           ) : (listings.length > 0 || !q || page > 1) ? <div className="mt-8">
             <CatalogResultsGrid
               listings={listings}
-              currentPath={currentPath}
+              currentPath={href(currentPath)}
               favoriteIds={favoriteIds}
               searchId={searchId}
             />
           </div> : null}
 
           {q && !queryError && totalCount === 0 && page === 1 ? (
-            <section className="mt-8 space-y-4" aria-label="ალტერნატიული განცხადებები">
+            <section className="mt-8 space-y-4" aria-label={t("ალტერნატიული განცხადებები")}>
               <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-950">
-                <h2 className="font-bold">„{q}“ — ზუსტი შედეგი ვერ მოიძებნა</h2>
-                <p className="mt-1 leading-6">შეგიძლიათ შეცვალოთ საძიებო სიტყვა ან ნახოთ სხვა აქტიური ნივთები. ქვემოთ ნაჩვენები განცხადებები არ არის ამ ძიების შედეგები.</p>
-                <Link href="/catalog" className="mt-3 inline-flex font-semibold text-brand underline underline-offset-4">ყველა განცხადების ნახვა →</Link>
+                <h2 className="font-bold">{t("„{query}“ — ზუსტი შედეგი ვერ მოიძებნა", { query: q })}</h2>
+                <p className="mt-1 leading-6">{t("შეგიძლიათ შეცვალოთ საძიებო სიტყვა ან ნახოთ სხვა აქტიური ნივთები. ქვემოთ ნაჩვენები განცხადებები არ არის ამ ძიების შედეგები.")}</p>
+                <Link href={href("/catalog")} className="mt-3 inline-flex font-semibold text-brand underline underline-offset-4">{t("ყველა განცხადების ნახვა →")}</Link>
               </div>
               {suggestedListings.length > 0 ? (
                 <>
-                  <h3 className="text-lg font-bold text-text">სხვა ახალი და გამორჩეული ნივთები</h3>
-                  <CatalogResultsGrid listings={suggestedListings} currentPath={currentPath} favoriteIds={favoriteIds} />
+                  <h3 className="text-lg font-bold text-text">{t("სხვა ახალი და გამორჩეული ნივთები")}</h3>
+                  <CatalogResultsGrid listings={suggestedListings} currentPath={href(currentPath)} favoriteIds={favoriteIds} />
                 </>
               ) : null}
             </section>
           ) : null}
 
           <div className="mt-10">
-            <CatalogPagination page={page} totalPages={totalPages} totalItems={totalCount} pageSize={PAGE_SIZE} pageHref={(nextPage: number) => getCatalogPath(queryParams, nextPage)} />
+            <CatalogPagination page={page} totalPages={totalPages} totalItems={totalCount} pageSize={PAGE_SIZE} pageHref={(nextPage: number) => href(getCatalogPath(queryParams, nextPage))} />
           </div>
           {catalogSeo.categorySeo && catalogSeo.indexable && page === 1 && !queryError ? <CategorySeoContent seo={catalogSeo.categorySeo} /> : null}
         </section>

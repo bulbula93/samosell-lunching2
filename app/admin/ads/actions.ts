@@ -79,6 +79,7 @@ function revalidateAdSurfaces() {
   revalidatePath(ADS_ADMIN_PATH)
   revalidateTag("active-ads", { expire: 0 })
   revalidatePath("/")
+  revalidatePath("/ru")
   revalidatePath("/catalog")
   revalidatePath("/dashboard/listings/new")
   revalidatePath("/dashboard/ads")

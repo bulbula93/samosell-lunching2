@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { ka } from "@/lib/i18n/ka"
 import type { PopularBrand } from "@/lib/home-page"
 import { POPULAR_BRANDS } from "@/lib/popular-brands"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 
 
@@ -31,6 +32,7 @@ function BrandMark({ name, domain }: { name: string; domain: string }) {
 }
 
 export default function HomeCollectionsSection({ brands }: { brands: PopularBrand[] }) {
+  const { t, href: lh } = useI18n()
   const viewportRef = useRef<HTMLDivElement>(null)
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const fractionalScrollRef = useRef(0)
@@ -110,17 +112,17 @@ export default function HomeCollectionsSection({ brands }: { brands: PopularBran
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-brand/10 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-[0.14em] text-brand shadow-sm">
               <span className="h-2 w-2 rounded-full bg-accent" />
-              ბრენდების არჩევანი
+              {t("ბრენდების არჩევანი")}
             </div>
             <h2 className="mt-4 text-3xl font-black tracking-[-0.045em] text-brand sm:text-4xl">
-              {ka.home.brands}
+              {t(ka.home.brands)}
             </h2>
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <button
               type="button"
-              aria-label="წინა ბრენდები"
+              aria-label={t("წინა ბრენდები")}
               onClick={() => nudge("left")}
               className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brand/10 bg-white text-lg font-black text-brand shadow-sm transition hover:-translate-y-0.5 hover:border-brand/20 hover:shadow-md"
             >
@@ -128,17 +130,17 @@ export default function HomeCollectionsSection({ brands }: { brands: PopularBran
             </button>
             <button
               type="button"
-              aria-label="შემდეგი ბრენდები"
+              aria-label={t("შემდეგი ბრენდები")}
               onClick={() => nudge("right")}
               className="flex h-11 w-11 items-center justify-center rounded-2xl border border-brand/10 bg-white text-lg font-black text-brand shadow-sm transition hover:-translate-y-0.5 hover:border-brand/20 hover:shadow-md"
             >
               →
             </button>
             <Link
-              href="/catalog"
+              href={lh("/catalog")}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-brand/10 bg-white px-4 text-sm font-black text-brand shadow-sm transition hover:-translate-y-0.5 hover:border-brand/20 hover:shadow-md"
             >
-              ყველა ბრენდი
+              {t("ყველა ბრენდი")}
               <span aria-hidden="true">↗</span>
             </Link>
           </div>
@@ -170,7 +172,7 @@ export default function HomeCollectionsSection({ brands }: { brands: PopularBran
               {loop.map((brand, index) => (
                 <Link
                   key={`${brand.name}-${index}`}
-                  href={`/catalog?brand=${encodeURIComponent(brand.name)}`}
+                  href={lh(`/catalog?brand=${encodeURIComponent(brand.name)}`)}
                   className="group flex h-[98px] w-[138px] shrink-0 flex-col items-center justify-center gap-3 rounded-[22px] border border-[#e5ebe8] bg-white px-3 py-3 shadow-[0_7px_22px_rgba(7,63,59,0.045)] transition duration-300 hover:-translate-y-1 hover:border-brand/20 hover:shadow-[0_13px_28px_rgba(7,63,59,0.09)] sm:h-[106px] sm:w-[150px]"
                 >
                   <BrandMark name={brand.name} domain={brand.domain} />

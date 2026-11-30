@@ -1,12 +1,14 @@
 "use client"
 
 import { useState } from "react"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 export default function ReviewScorePicker({ initialScore = 0 }: { initialScore?: number }) {
+  const { t } = useI18n()
   const [selected, setSelected] = useState(initialScore)
 
   return (
-    <div role="radiogroup" aria-label="შეფასება 1-დან 5 ვარსკვლავამდე" className="mt-3 flex flex-wrap gap-1.5">
+    <div role="radiogroup" aria-label={t("შეფასება 1-დან 5 ვარსკვლავამდე")} className="mt-3 flex flex-wrap gap-1.5">
       {[1, 2, 3, 4, 5].map((score) => (
         <label
           key={score}
@@ -22,7 +24,7 @@ export default function ReviewScorePicker({ initialScore = 0 }: { initialScore?:
             className="sr-only"
           />
           <span aria-hidden="true" className={`text-2xl leading-none ${score <= selected ? "text-[#e78c19]" : "text-[#d5d8d5]"}`}>★</span>
-          <span className="sr-only">{score} ვარსკვლავი</span>
+          <span className="sr-only">{t("{score} ვარსკვლავი", { score })}</span>
         </label>
       ))}
     </div>

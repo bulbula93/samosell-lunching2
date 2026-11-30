@@ -5,7 +5,9 @@ vi.mock("@/lib/home-page", () => ({ getPublicHomePageData: mocks.catalog }))
 vi.mock("@/lib/ad-data", () => ({ getActiveAdRotation: async () => [] }))
 vi.mock("@/components/layout/SiteHeader", () => ({ getMarketplaceNavigationItems: async () => [] }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.session }))
-import Home, { revalidate } from "@/app/page"
+import { revalidate } from "@/app/page"
+import HomeView from "@/app/home-view"
+const Home = () => HomeView({ locale: "ka" })
 
 beforeEach(() => { vi.resetAllMocks() })
 describe("public homepage ISR", () => {

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 type SellerPhoneRevealProps = {
   listingId?: string
@@ -24,6 +25,7 @@ export default function SellerPhoneReveal({
   sellerLabel = "გამყიდველი",
   className = "",
 }: SellerPhoneRevealProps) {
+  const { t } = useI18n()
   const [phone, setPhone] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -55,7 +57,7 @@ export default function SellerPhoneReveal({
 
       setPhone(nextPhone)
     } catch {
-      setError("ნომრის ჩვენება ვერ მოხერხდა. სცადე თავიდან.")
+      setError(t("ნომრის ჩვენება ვერ მოხერხდა. სცადე თავიდან."))
     } finally {
       setLoading(false)
     }
@@ -68,17 +70,17 @@ export default function SellerPhoneReveal({
       <a
         href={href || undefined}
         className={`flex min-h-16 w-full items-center justify-between gap-4 rounded-2xl border border-brand/20 bg-brand-soft/35 px-4 py-3 text-left transition hover:border-brand/40 hover:bg-brand-soft/55 ${className}`}
-        aria-label={`${sellerLabel}-სთან დარეკვა: ${phone}`}
+        aria-label={t("{name}-სთან დარეკვა: {phone}", { name: sellerLabel, phone })}
       >
         <span className="min-w-0">
           <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-text-soft">
-            ტელეფონი
+            {t("ტელეფონი")}
           </span>
           <span className="mt-1 block break-all text-base font-black text-text">
             {phone}
           </span>
         </span>
-        <span className="shrink-0 text-sm font-black text-brand">დარეკვა</span>
+        <span className="shrink-0 text-sm font-black text-brand">{t("დარეკვა")}</span>
       </a>
     )
   }
@@ -90,14 +92,14 @@ export default function SellerPhoneReveal({
         onClick={revealPhone}
         disabled={loading}
         className="flex min-h-16 w-full items-center justify-between gap-4 rounded-2xl border border-line bg-surface-alt px-4 py-3 text-left transition hover:border-brand/35 hover:bg-white disabled:cursor-wait disabled:opacity-70"
-        aria-label={`${sellerLabel}-ს ტელეფონის ნომრის ნახვა`}
+        aria-label={t("{name}-ს ტელეფონის ნომრის ნახვა", { name: sellerLabel })}
       >
         <span className="min-w-0">
           <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-text-soft">
-            ტელეფონი
+            {t("ტელეფონი")}
           </span>
           <span className="mt-1 block text-sm font-black text-text">
-            {loading ? "იტვირთება…" : "ნომრის ნახვა"}
+            {loading ? t("იტვირთება…") : t("ნომრის ნახვა")}
           </span>
         </span>
         <span aria-hidden="true" className="shrink-0 text-lg text-brand">

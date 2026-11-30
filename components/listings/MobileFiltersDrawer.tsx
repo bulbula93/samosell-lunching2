@@ -9,6 +9,7 @@ import CatalogFilterFields, {
   type CatalogFilterValues,
 } from "@/components/listings/CatalogFilterFields"
 import { ka } from "@/lib/i18n/ka"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 type MobilePanel = "filters" | "sort" | null
 
@@ -60,6 +61,7 @@ export default function MobileFiltersDrawer({
   values: CatalogFilterValues
   activeCount: number
 }) {
+  const { t, href } = useI18n()
   const [panel, setPanel] = useState<MobilePanel>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
   const closeRef = useRef<HTMLButtonElement | null>(null)
@@ -69,7 +71,7 @@ export default function MobileFiltersDrawer({
   const sortOptions = values.q ? [RELEVANCE_OPTION, ...SORT_OPTIONS] : SORT_OPTIONS
   const currentSort = values.sort || (values.q ? "relevance" : "latest")
   const currentSortLabel =
-    sortOptions.find((option) => option.value === currentSort)?.label ?? "ახლახან დამატებული"
+    t(sortOptions.find((option) => option.value === currentSort)?.label ?? t("ახლახან დამატებული"))
   const categoryLabel = options.categories.find((category) => category.slug === values.category)?.name
 
   useEffect(() => {
@@ -134,7 +136,7 @@ export default function MobileFiltersDrawer({
           ref={filterTriggerRef}
           type="button"
           onClick={() => setPanel("filters")}
-          aria-label={`${ka.catalog.filters} ${activeCount > 0 ? `${activeCount} აქტიური` : "აირჩიე ფილტრები"}`}
+          aria-label={`${t(ka.catalog.filters)} ${activeCount > 0 ? t("{count} აქტიური", { count: activeCount }) : t("აირჩიე ფილტრები")}`}
           aria-haspopup="dialog"
           aria-expanded={panel === "filters"}
           className="flex min-h-14 min-w-0 items-center gap-3 rounded-2xl border border-line bg-white px-3.5 text-left shadow-[0_6px_18px_rgba(7,63,59,0.05)] transition active:scale-[0.98]"
@@ -143,9 +145,9 @@ export default function MobileFiltersDrawer({
             <FilterIcon />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold text-text">{ka.catalog.filters}</span>
+            <span className="block truncate text-sm font-semibold text-text">{t(ka.catalog.filters)}</span>
             <span className="mt-0.5 block truncate text-[11px] text-text-soft">
-              {activeCount > 0 ? `${activeCount} აქტიური` : "აირჩიე ფილტრები"}
+              {activeCount > 0 ? t("{count} აქტიური", { count: activeCount }) : t("აირჩიე ფილტრები")}
             </span>
           </span>
           {activeCount > 0 ? (
@@ -159,7 +161,7 @@ export default function MobileFiltersDrawer({
           ref={sortTriggerRef}
           type="button"
           onClick={() => setPanel("sort")}
-          aria-label={`დალაგება ${currentSortLabel}`}
+          aria-label={`${t("დალაგება")} ${currentSortLabel}`}
           aria-haspopup="dialog"
           aria-expanded={panel === "sort"}
           className="flex min-h-14 min-w-0 items-center gap-3 rounded-2xl border border-line bg-white px-3.5 text-left shadow-[0_6px_18px_rgba(7,63,59,0.05)] transition active:scale-[0.98]"
@@ -168,7 +170,7 @@ export default function MobileFiltersDrawer({
             <SortIcon />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold text-text">დალაგება</span>
+            <span className="block truncate text-sm font-semibold text-text">{t("დალაგება")}</span>
             <span className="mt-0.5 block truncate text-[11px] text-text-soft">{currentSortLabel}</span>
           </span>
         </button>
@@ -178,7 +180,7 @@ export default function MobileFiltersDrawer({
         <div className="fixed inset-0 z-[90]">
           <button
             type="button"
-            aria-label={panel === "filters" ? "ფილტრების დახურვა" : "დალაგების დახურვა"}
+            aria-label={panel === "filters" ? t("ფილტრების დახურვა") : t("დალაგების დახურვა")}
             className="absolute inset-0 bg-text/35 backdrop-blur-[2px]"
             onClick={() => setPanel(null)}
           />
@@ -195,14 +197,14 @@ export default function MobileFiltersDrawer({
             <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-3">
               <div>
                 <h2 id="mobile-catalog-panel-title" className="text-xl font-black text-text">
-                  {panel === "filters" ? ka.catalog.filters : "დალაგება"}
+                  {panel === "filters" ? t(ka.catalog.filters) : t("დალაგება")}
                 </h2>
                 <p className="mt-1 text-xs text-text-soft">
                   {panel === "filters"
                     ? activeCount > 0
-                      ? `${activeCount} ფილტრი აქტიურია`
-                      : "შეარჩიე სასურველი პარამეტრები"
-                    : "აირჩიე შედეგების თანმიმდევრობა"}
+                      ? t("{count} ფილტრი აქტიურია", { count: activeCount })
+                      : t("შეარჩიე სასურველი პარამეტრები")
+                    : t("აირჩიე შედეგების თანმიმდევრობა")}
                 </p>
                 {panel === "filters" && categoryLabel ? <p className="mt-2 text-sm font-semibold text-brand">{categoryLabel}</p> : null}
               </div>
@@ -211,7 +213,7 @@ export default function MobileFiltersDrawer({
                 ref={closeRef}
                 type="button"
                 onClick={() => setPanel(null)}
-                aria-label={panel === "filters" ? "ფილტრების დახურვა" : "დალაგების დახურვა"}
+                aria-label={panel === "filters" ? t("ფილტრების დახურვა") : t("დალაგების დახურვა")}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white text-2xl text-text"
               >
                 ×
@@ -219,7 +221,7 @@ export default function MobileFiltersDrawer({
             </div>
 
             {panel === "filters" ? (
-              <form action="/catalog" className="min-h-0 overflow-y-auto px-5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+              <form action={href("/catalog")} className="min-h-0 overflow-y-auto px-5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
                 {values.q ? <input type="hidden" name="q" value={values.q} /> : null}
                 {values.recent === "7" ? <input type="hidden" name="recent" value="7" /> : null}
 
@@ -238,13 +240,13 @@ export default function MobileFiltersDrawer({
                   style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
                 >
                   <Link
-                    href={catalogFilterResetHref(values)}
+                    href={href(catalogFilterResetHref(values))}
                     className="ui-btn-secondary"
                     onClick={() => setPanel(null)}
                   >
-                    {ka.catalog.clear}
+                    {t(ka.catalog.clear)}
                   </Link>
-                  <button type="submit" className="ui-btn-primary">{ka.catalog.apply}</button>
+                  <button type="submit" className="ui-btn-primary">{t(ka.catalog.apply)}</button>
                 </div>
               </form>
             ) : (
@@ -259,7 +261,7 @@ export default function MobileFiltersDrawer({
                     return (
                       <Link
                         key={option.value}
-                        href={buildCatalogHref(values, option.value)}
+                        href={href(buildCatalogHref(values, option.value))}
                         aria-current={active ? "true" : undefined}
                         onClick={() => setPanel(null)}
                         className={`flex min-h-13 items-center justify-between rounded-2xl border px-4 py-3 text-sm font-semibold transition ${
@@ -268,7 +270,7 @@ export default function MobileFiltersDrawer({
                             : "border-line bg-white text-text hover:border-brand/25 hover:bg-brand-soft/35"
                         }`}
                       >
-                        <span>{option.label}</span>
+                        <span>{t(option.label)}</span>
                         <span
                           aria-hidden="true"
                           className={`flex h-6 w-6 items-center justify-center rounded-full border text-xs ${

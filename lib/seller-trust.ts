@@ -28,7 +28,10 @@ function normalizeCount(value?: number | null) {
   return Math.max(0, Math.floor(Number(value)))
 }
 
-export function formatSellerTenure(createdAt?: string | null, now = new Date()) {
+type TrustTranslate = (text: string, vars?: Record<string, string | number>) => string
+const identity: TrustTranslate = (text, vars) => text.replace(/\{(\w+)\}/g, (whole, key: string) => (vars && key in vars ? String(vars[key]) : whole))
+
+export function formatSellerTenure(createdAt?: string | null, now = new Date(), t: TrustTranslate = identity) {
   if (!createdAt) return ""
   const created = new Date(createdAt)
   if (Number.isNaN(created.getTime()) || created.getTime() > now.getTime()) return ""
@@ -39,13 +42,13 @@ export function formatSellerTenure(createdAt?: string | null, now = new Date()) 
       + (now.getUTCMonth() - created.getUTCMonth()),
   )
 
-  if (totalMonths < 1) return "1 თვეზე ნაკლები"
-  if (totalMonths < 12) return `${totalMonths} თვე`
+  if (totalMonths < 1) return t("1 თვეზე ნაკლები")
+  if (totalMonths < 12) return t("{n} თვე", { n: totalMonths })
 
   const years = Math.floor(totalMonths / 12)
   const remainingMonths = totalMonths % 12
-  if (remainingMonths === 0) return `${years} წელი`
-  return `${years} წელი და ${remainingMonths} თვე`
+  if (remainingMonths === 0) return t("{n} წელი", { n: years })
+  return t("{years} წელი და {months} თვე", { years, months: remainingMonths })
 }
 
 export function getSellerTrustSignals({
@@ -53,24 +56,27 @@ export function getSellerTrustSignals({
   soldListingsCount = 0,
   reviewSummary,
   now,
+  t = identity,
 }: {
   profile: SellerTrustProfile
   soldListingsCount?: number | null
   reviewSummary?: SellerReviewSummary | null
   now?: Date
+  /** Optional translator; labels default to Georgian. */
+  t?: TrustTranslate
 }) {
   const signals: SellerTrustSignal[] = []
   const completion = getProfileCompletion(profile)
   const soldCount = normalizeCount(soldListingsCount)
   const reviewCount = normalizeCount(reviewSummary?.reviewCount)
   const averageScore = Number(reviewSummary?.averageScore)
-  const tenure = formatSellerTenure(profile.created_at, now ?? new Date())
+  const tenure = formatSellerTenure(profile.created_at, now ?? new Date(), t)
 
   if (profile.is_seller_verified) {
     signals.push({
       key: "verified",
-      label: "დადასტურებული პროფილი",
-      detail: "SamoSell-ის დადასტურება",
+      label: t("დადასტურებული პროფილი"),
+      detail: t("SamoSell-ის დადასტურება"),
       tone: "verified",
     })
   }
@@ -79,8 +85,8 @@ export function getSellerTrustSignals({
   if (phoneItem?.complete) {
     signals.push({
       key: "phone",
-      label: "ტელეფონი მითითებულია",
-      detail: "საკონტაქტო ნომერი პროფილშია",
+      label: t("ტელეფონი მითითებულია"),
+      detail: t("საკონტაქტო ნომერი პროფილშია"),
       tone: "positive",
     })
   }
@@ -88,8 +94,8 @@ export function getSellerTrustSignals({
   if (completion.percentage === 100) {
     signals.push({
       key: "profile",
-      label: "პროფილი 100% შევსებულია",
-      detail: "სახელი, ფოტო, ქალაქი და ტელეფონი",
+      label: t("პროფილი 100% შევსებულია"),
+      detail: t("სახელი, ფოტო, ქალაქი და ტელეფონი"),
       tone: "positive",
     })
   }
@@ -97,8 +103,8 @@ export function getSellerTrustSignals({
   if (reviewCount > 0 && Number.isFinite(averageScore)) {
     signals.push({
       key: "reviews",
-      label: `★ ${averageScore.toFixed(1)} · ${reviewCount} შეფასება`,
-      detail: "გაყიდულად მონიშნული განცხადებების შემდეგ მიღებული შეფასებები",
+      label: t("★ {score} · {count} შეფასება", { score: averageScore.toFixed(1), count: reviewCount }),
+      detail: t("გაყიდულად მონიშნული განცხადებების შემდეგ მიღებული შეფასებები"),
       tone: "positive",
     })
   }
@@ -106,8 +112,8 @@ export function getSellerTrustSignals({
   if (soldCount > 0) {
     signals.push({
       key: "sold",
-      label: `${soldCount} გაყიდულად მონიშნული ნივთი`,
-      detail: "გამყიდველის მიერ გაყიდულად მონიშნული განცხადებები",
+      label: t("{count} გაყიდულად მონიშნული ნივთი", { count: soldCount }),
+      detail: t("გამყიდველის მიერ გაყიდულად მონიშნული განცხადებები"),
       tone: "positive",
     })
   }
@@ -115,8 +121,8 @@ export function getSellerTrustSignals({
   if (tenure) {
     signals.push({
       key: "tenure",
-      label: `SamoSell-ზე ${tenure}`,
-      detail: "ანგარიშის ასაკი",
+      label: t("SamoSell-ზე {tenure}", { tenure }),
+      detail: t("ანგარიშის ასაკი"),
       tone: "neutral",
     })
   }

@@ -836,6 +836,7 @@ export async function saveListingAction(input: SaveListingInput): Promise<SaveLi
 
     invalidatePublicMarketplace()
     revalidatePath("/")
+    revalidatePath("/ru")
     revalidatePath("/catalog")
     revalidatePath("/dashboard")
     revalidatePath("/dashboard/listings")

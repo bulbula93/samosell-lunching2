@@ -8,9 +8,11 @@ export function invalidatePublicMarketplace() {
     revalidateTag(tag, { expire: 0 })
   }
   revalidatePath("/")
+  revalidatePath("/ru")
 }
 
 export function invalidatePublicAds() {
   revalidateTag("active-ads", { expire: 0 })
   revalidatePath("/")
+  revalidatePath("/ru")
 }

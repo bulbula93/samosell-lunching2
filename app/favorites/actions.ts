@@ -20,7 +20,7 @@ function safeNextPath(value: string) {
 }
 
 function favoriteErrorPath(nextPath: string) {
-  if (!nextPath.startsWith("/listing/")) return nextPath
+  if (!nextPath.startsWith("/listing/") && !nextPath.startsWith("/ru/listing/")) return nextPath
   const url = new URL(nextPath, "https://samosell.ge")
   url.searchParams.set("favorite", "error")
   return `${url.pathname}${url.search}`
@@ -95,6 +95,7 @@ export async function toggleFavoriteAction(formData: FormData) {
   }
 
   revalidatePath("/")
+  revalidatePath("/ru")
   revalidatePath("/catalog")
   revalidatePath("/dashboard")
   revalidatePath("/dashboard/favorites")

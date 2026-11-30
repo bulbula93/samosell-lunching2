@@ -10,6 +10,7 @@ import SearchAttributionInput from "@/components/search/SearchAttributionInput"
 import { CHAT_MESSAGE_MAX_LENGTH } from "@/lib/chats"
 import Avatar from "@/components/shared/Avatar"
 import SmartImage from "@/components/shared/SmartImage"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 const INITIAL_STATE: StartChatState = { ok: false, message: "" }
 
@@ -48,6 +49,7 @@ export default function StartChatButton({
   listingImageSrc?: string | null
   priceLabel?: string
 }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [clientRequestId, setClientRequestId] = useState("")
   const [sheetMode, setSheetMode] = useState(false)
@@ -232,7 +234,7 @@ export default function StartChatButton({
           type="button"
           onClick={() => setOpen(false)}
           disabled={pending}
-          aria-label="შეტყობინების ფორმის დახურვა"
+          aria-label={t("შეტყობინების ფორმის დახურვა")}
           className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brand transition hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m14 6-6 6 6 6" /></svg>
@@ -240,7 +242,7 @@ export default function StartChatButton({
         <SellerAvatar src={sellerAvatarSrc} label={sellerLabel} />
         <div className="min-w-0 flex-1">
           <h3 id="first-message-title" className="truncate text-base font-semibold text-text">{sellerLabel}</h3>
-          <p className="mt-0.5 text-xs text-text-soft">ნივთის შესახებ</p>
+          <p className="mt-0.5 text-xs text-text-soft">{t("ნივთის შესახებ")}</p>
         </div>
       </header>
 
@@ -257,10 +259,10 @@ export default function StartChatButton({
       <div data-chat-scrollable className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
         <div className="flex min-h-full flex-col items-center justify-center px-6 py-8 text-center">
           <SellerAvatar src={sellerAvatarSrc} label={sellerLabel} large />
-          <p className="mt-4 max-w-full break-words text-lg font-semibold text-text">მიწერე {sellerLabel === "გამყიდველი" ? "გამყიდველს" : sellerLabel + "-ს"}</p>
-          <p className="mt-2 max-w-64 text-sm leading-6 text-text-soft">ჰკითხე ნივთის შესახებ და შეთანხმდით დეტალებზე.</p>
+          <p className="mt-4 max-w-full break-words text-lg font-semibold text-text">{sellerLabel === "გამყიდველი" || sellerLabel === t("გამყიდველი") ? t("მიწერე გამყიდველს") : t("მიწერე {name}-ს", { name: sellerLabel })}</p>
+          <p className="mt-2 max-w-64 text-sm leading-6 text-text-soft">{t("ჰკითხე ნივთის შესახებ და შეთანხმდით დეტალებზე.")}</p>
           <div className="mt-5 flex max-w-full flex-wrap justify-center gap-2">
-            {["ჯერ კიდევ იყიდება?", "სად შეიძლება ნახვა?"].map((suggestion) => (
+            {[t("ჯერ კიდევ იყიდება?"), t("სად შეიძლება ნახვა?")].map((suggestion) => (
               <button
                 key={suggestion}
                 type="button"
@@ -281,7 +283,7 @@ export default function StartChatButton({
         style={{ paddingBottom: "max(0.75rem, var(--chat-bottom-inset, env(safe-area-inset-bottom)))" }}
       >
         <div className="flex items-end gap-2">
-          <label htmlFor="first-message-body" className="sr-only">შეტყობინება</label>
+          <label htmlFor="first-message-body" className="sr-only">{t("შეტყობინება")}</label>
           <textarea
             ref={textareaRef}
             data-chat-scrollable
@@ -302,27 +304,27 @@ export default function StartChatButton({
             maxLength={CHAT_MESSAGE_MAX_LENGTH}
             enterKeyHint="send"
             aria-describedby="first-message-hint first-message-feedback"
-            placeholder="შეტყობინება…"
+            placeholder={t("შეტყობინება…")}
             style={{ outline: "none" }}
             className="max-h-30 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-3xl border border-transparent bg-surface-alt px-4 py-3 text-base leading-5 text-text outline-none placeholder:text-text-soft focus:border-brand/25 focus:ring-0 focus-visible:outline-none disabled:opacity-60"
           />
           <button
             type="submit"
             disabled={pending || !body.trim()}
-            aria-label={pending ? "იგზავნება…" : "გაგზავნა"}
+            aria-label={pending ? t("იგზავნება…") : t("გაგზავნა")}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:bg-surface-alt disabled:text-text-soft/40"
           >
             {pending ? <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M3.4 3.15a.8.8 0 0 0-1.05.99L5.1 11l8.4 1-8.4 1-2.75 6.86a.8.8 0 0 0 1.05.99l17.4-8.13a.8.8 0 0 0 0-1.44Z" /></svg>}
           </button>
         </div>
-        <p id="first-message-hint" className="sr-only">მაქსიმუმ {CHAT_MESSAGE_MAX_LENGTH} სიმბოლო. Enter — გაგზავნა, Shift და Enter — ახალი ხაზი.</p>
+        <p id="first-message-hint" className="sr-only">{t("მაქსიმუმ {max} სიმბოლო. Enter — გაგზავნა, Shift და Enter — ახალი ხაზი.", { max: CHAT_MESSAGE_MAX_LENGTH })}</p>
         {body.length >= CHAT_MESSAGE_MAX_LENGTH - 200 ? <p className="mt-1 text-right text-[11px] text-text-soft">{body.length}/{CHAT_MESSAGE_MAX_LENGTH}</p> : null}
         <div
           id="first-message-feedback"
           role={state.message ? "alert" : "status"}
           aria-live="polite"
           className={state.message ? "mt-2 text-sm text-red-700" : "sr-only"}
-        >{state.message || (pending ? "შეტყობინება იგზავნება." : "")}</div>
+        >{state.message || (pending ? t("შეტყობინება იგზავნება.") : "")}</div>
       </div>
     </form>
   )
@@ -335,7 +337,7 @@ export default function StartChatButton({
           ref={sheetRef}
           role="dialog"
           aria-modal="true"
-          aria-label="პირველი შეტყობინება"
+          aria-label={t("პირველი შეტყობინება")}
           className="group/chat-composer absolute left-0 top-0 flex h-[100dvh] w-full items-end bg-white"
         >
           {composer}

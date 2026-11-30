@@ -2,8 +2,10 @@
 
 import { useFormStatus } from "react-dom"
 import { reviewCopy } from "@/lib/reviews"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 export default function ReviewSubmitButton({ isUpdate }: { isUpdate: boolean }) {
+  const { t } = useI18n()
   const { pending } = useFormStatus()
 
   return (
@@ -14,7 +16,7 @@ export default function ReviewSubmitButton({ isUpdate }: { isUpdate: boolean }) 
       aria-live="polite"
       className="ui-btn-primary min-h-11 w-full disabled:cursor-wait disabled:opacity-60 sm:w-auto"
     >
-      {pending ? reviewCopy.pending : isUpdate ? reviewCopy.update : reviewCopy.submit}
+      {pending ? t(reviewCopy.pending) : isUpdate ? t(reviewCopy.update) : t(reviewCopy.submit)}
     </button>
   )
 }

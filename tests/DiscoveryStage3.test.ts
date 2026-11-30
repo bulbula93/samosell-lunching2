@@ -108,7 +108,7 @@ describe("Discovery phase 3: search and fresh supply",()=> {
   it("keeps new filter selections on desktop/mobile and pagination",()=> {
     expect(filter).toContain('name="recent" value="7"')
     expect(drawer).toContain('name="recent" value="7"')
-    expect(filter).toContain('key: "recent", label: "ბოლო 7 დღე"')
+    expect(filter).toContain('key: "recent", label: t("ბოლო 7 დღე")')
     const state=resolveCatalogState({category:"men",recent:"7",sort:"popular",page:"2"})
     expect(state.currentPath).toContain("recent=7")
     expect(state.currentPath).toContain("page=2")

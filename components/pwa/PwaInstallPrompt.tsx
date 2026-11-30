@@ -4,6 +4,7 @@ import Image from "next/image"
 import { useBrowserConsent } from "@/components/privacy/useBrowserConsent"
 import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>
@@ -36,6 +37,7 @@ function wasRecentlyDismissed() {
 }
 
 export default function PwaInstallPrompt() {
+  const { t } = useI18n()
   const pathname = usePathname()
   const consent = useBrowserConsent()
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null)
@@ -123,7 +125,7 @@ export default function PwaInstallPrompt() {
 
   return (
     <aside
-      aria-label="SamoSell აპის დაყენება"
+      aria-label={t("SamoSell აპის დაყენება")}
       className="fixed inset-x-3 z-[64] mx-auto max-w-md rounded-2xl border border-line bg-white/97 p-3 shadow-[0_18px_55px_rgba(7,63,59,0.2)] backdrop-blur md:hidden"
       style={{
         bottom: "calc(var(--mobile-nav-offset) + env(safe-area-inset-bottom) + 0.75rem)",
@@ -134,15 +136,15 @@ export default function PwaInstallPrompt() {
           <Image src="/apple-icon.png" alt="" fill sizes="44px" className="object-cover" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-black text-text">დააყენე SamoSell ტელეფონზე</p>
+          <p className="text-sm font-black text-text">{t("დააყენე SamoSell ტელეფონზე")}</p>
           <p className="mt-1 text-xs leading-5 text-text-soft">
-            გაიხსნება აპივით, ცალკე ფანჯარაში და Home Screen-იდან ერთი შეხებით.
+            {t("გაიხსნება აპივით, ცალკე ფანჯარაში და Home Screen-იდან ერთი შეხებით.")}
           </p>
         </div>
         <button
           type="button"
           onClick={dismiss}
-          aria-label="დაყენების შეთავაზების დახურვა"
+          aria-label={t("დაყენების შეთავაზების დახურვა")}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg text-text-soft transition hover:bg-surface-alt"
         >
           ×
@@ -151,16 +153,16 @@ export default function PwaInstallPrompt() {
 
       {showIosSteps ? (
         <div className="mt-3 rounded-xl bg-surface-alt px-3 py-2.5 text-xs leading-5 text-text">
-          Safari-ში დააჭირე <strong>Share</strong> → <strong>Add to Home Screen</strong> → <strong>Add</strong>.
+          {t("Safari-ში დააჭირე")} <strong>Share</strong> → <strong>Add to Home Screen</strong> → <strong>Add</strong>.
         </div>
       ) : null}
 
       <div className="mt-3 flex gap-2">
         <button type="button" onClick={install} className="ui-btn-primary min-h-10 flex-1 py-2">
-          {ios ? "როგორ დავაყენო" : "აპის დაყენება"}
+          {ios ? t("როგორ დავაყენო") : t("აპის დაყენება")}
         </button>
         <button type="button" onClick={dismiss} className="ui-btn-secondary min-h-10 px-4 py-2">
-          მოგვიანებით
+          {t("მოგვიანებით")}
         </button>
       </div>
     </aside>

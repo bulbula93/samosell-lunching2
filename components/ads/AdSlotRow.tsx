@@ -1,4 +1,5 @@
 import { Suspense } from "react"
+import { getServerI18n } from "@/lib/i18n/server"
 import AdPlacement from "@/components/ads/AdPlacement"
 import { getActiveAdsForPlacements } from "@/lib/ad-data"
 import type { AdPlacementKey, AdsByPlacement } from "@/lib/ads"
@@ -55,6 +56,7 @@ export default function AdSlotRow({
   contained = true,
   ads,
 }: AdSlotRowProps) {
+  const { t } = getServerI18n()
   const content = ads !== undefined ? (
     <RowLayout placementKeys={placementKeys} pagePath={pagePath} ads={ads} />
   ) : (
@@ -65,7 +67,7 @@ export default function AdSlotRow({
 
   return (
     // Drop the section (and its margins) when no slot is sold.
-    <section aria-label="რეკლამა" className={`empty:hidden has-[>.ui-container:empty]:hidden ${className}`}>
+    <section aria-label={t("რეკლამა")} className={`empty:hidden has-[>.ui-container:empty]:hidden ${className}`}>
       {contained ? <div className="ui-container empty:hidden">{content}</div> : content}
     </section>
   )

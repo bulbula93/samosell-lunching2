@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useRef } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
+import { stripLocalePrefix } from "@/lib/i18n/config"
 import { useUnreadNotifications } from "@/lib/use-unread-notifications"
 import SignOutButton from "@/components/dashboard/SignOutButton"
 import Avatar from "@/components/shared/Avatar"
@@ -14,13 +15,16 @@ import MobileNavigation, {
   type MarketplaceUserState,
 } from "@/components/layout/MobileNavigation"
 import { ka } from "@/lib/i18n/ka"
+import { useI18n } from "@/components/i18n/LocaleProvider"
+import LanguageSwitcher from "@/components/i18n/LanguageSwitcher"
 
 function NotificationBell({ count }: { count: number }) {
+  const { t, href: lh } = useI18n()
   return (
     <Link
-      href="/dashboard/notifications"
-      aria-label={count > 0 ? `ნოტიფიკაციები — ${count} წაუკითხავი` : "ნოტიფიკაციები"}
-      title="ნოტიფიკაციები"
+      href={lh("/dashboard/notifications")}
+      aria-label={count > 0 ? t("ნოტიფიკაციები — {count} წაუკითხავი", { count }) : t("ნოტიფიკაციები")}
+      title={t("ნოტიფიკაციები")}
       className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-text transition hover:border-brand/40 hover:bg-brand-soft"
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -45,6 +49,7 @@ function MarketplaceActionLink({
   href: string
   prefetch?: boolean
 }) {
+  const { t } = useI18n()
   const isSell = kind === "sell"
 
   return (
@@ -75,7 +80,7 @@ function MarketplaceActionLink({
           )}
         </svg>
       </span>
-      <span>{isSell ? "გაყიდე" : "იყიდე"}</span>
+      <span>{isSell ? t("გაყიდე") : t("იყიდე")}</span>
     </Link>
   )
 }
@@ -89,11 +94,13 @@ export default function MarketplaceHeader({
   userState: MarketplaceUserState
   personalizationPending?: boolean
 }) {
-  const pathname = usePathname() ?? ""
+  const { t, href: lh } = useI18n()
+  const rawPathname = usePathname() ?? ""
+  const pathname = stripLocalePrefix(rawPathname)
   const searchParams = useSearchParams()
   const unread = useUnreadNotifications(initialUserState.userId, initialUserState.unreadNotifications, initialUserState.unreadChats)
   const userState = { ...initialUserState, unreadNotifications: unread.notifications, unreadChats: unread.chats }
-  const sellHref = userState.signedIn ? "/dashboard/listings/new" : "/login?next=%2Fdashboard%2Flistings%2Fnew"
+  const sellHref = lh(userState.signedIn ? "/dashboard/listings/new" : "/login?next=%2Fdashboard%2Flistings%2Fnew")
   const isChatRoute = pathname.startsWith("/dashboard/chats")
   const isChatThread = pathname.startsWith("/dashboard/chats/")
   const isListingCreateRoute = pathname === "/dashboard/listings/new"
@@ -114,8 +121,8 @@ export default function MarketplaceHeader({
         <MobileNavigation items={items} userState={userState} />
 
         <Link
-          href="/"
-          aria-label="SAMOSELL-ის მთავარ გვერდზე დაბრუნება"
+          href={lh("/")}
+          aria-label={t("SAMOSELL-ის მთავარ გვერდზე დაბრუნება")}
           className="inline-flex min-h-11 shrink-0 items-center"
         >
           <img
@@ -132,22 +139,23 @@ export default function MarketplaceHeader({
         </div>
 
         <div className="ml-auto hidden shrink-0 items-center gap-2 lg:flex">
+          <LanguageSwitcher />
           <MarketplaceActionLink kind="sell" href={sellHref} prefetch={false} />
-          <MarketplaceActionLink kind="buy" href="/catalog" />
+          <MarketplaceActionLink kind="buy" href={lh("/catalog")} />
 
           {personalizationPending ? <span aria-hidden="true" className="ui-skeleton h-11 w-36 rounded-xl" /> : userState.signedIn ? (
             <>
               <Link
-                href="/dashboard/favorites"
-                aria-label={ka.nav.favorites}
-                title={ka.nav.favorites}
+                href={lh("/dashboard/favorites")}
+                aria-label={t(ka.nav.favorites)}
+                title={t(ka.nav.favorites)}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-lg text-text transition hover:border-brand/40 hover:bg-brand-soft"
               >
                 ♡
               </Link>
               <details className="group relative">
                 <summary
-                  aria-label={ka.nav.profile}
+                  aria-label={t(ka.nav.profile)}
                   className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-xl border border-line bg-white px-2 pr-3 transition hover:border-brand/40 [&::-webkit-details-marker]:hidden"
                 >
                   <Avatar
@@ -158,42 +166,42 @@ export default function MarketplaceHeader({
                     textClassName="text-[10px]"
                     className="border-0 shadow-none ring-0"
                   />
-                  <span className="max-w-28 truncate text-sm font-semibold">{userState.profileLabel}</span>
+                  <span className="max-w-28 truncate text-sm font-semibold">{t(userState.profileLabel)}</span>
                   <span aria-hidden="true" className="text-xs text-text-soft transition group-open:rotate-180">⌄</span>
                 </summary>
                 <nav className="absolute right-0 top-[calc(100%+10px)] w-52 rounded-2xl border border-line bg-white p-2 shadow-[0_18px_50px_rgba(7,63,59,0.14)]">
-                  <Link prefetch={false} href="/dashboard" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    კაბინეტი
+                  <Link prefetch={false} href={lh("/dashboard")} className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
+                    {t("კაბინეტი")}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/notifications" className="flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    <span>შეტყობინებები</span>
+                  <Link prefetch={false} href={lh("/dashboard/notifications")} className="flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
+                    <span>{t("შეტყობინებები")}</span>
                     {userState.unreadNotifications > 0 ? (
                       <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-white">
                         {userState.unreadNotifications > 99 ? "99+" : userState.unreadNotifications}
                       </span>
                     ) : null}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/saved-searches" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    შენახული ძებნები
+                  <Link prefetch={false} href={lh("/dashboard/saved-searches")} className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
+                    {t("შენახული ძებნები")}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/profile" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    {ka.nav.profile}
+                  <Link prefetch={false} href={lh("/dashboard/profile")} className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
+                    {t(ka.nav.profile)}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/listings" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    ჩემი განცხადებები
+                  <Link prefetch={false} href={lh("/dashboard/listings")} className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
+                    {t("ჩემი განცხადებები")}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/orders" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    შეკვეთები
+                  <Link prefetch={false} href={lh("/dashboard/orders")} className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
+                    {t("შეკვეთები")}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/billing" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    VIP განთავსება
+                  <Link prefetch={false} href={lh("/dashboard/billing")} className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
+                    {t("VIP განთავსება")}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/reports" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    რეპორტები
+                  <Link prefetch={false} href={lh("/dashboard/reports")} className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
+                    {t("რეპორტები")}
                   </Link>
                   {userState.isAdmin ? (
-                    <Link prefetch={false} href="/admin" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                      ადმინისტრირება
+                    <Link prefetch={false} href={lh("/admin")} className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
+                      {t("ადმინისტრირება")}
                     </Link>
                   ) : null}
                   <div className="mt-1 border-t border-line pt-1">
@@ -204,18 +212,18 @@ export default function MarketplaceHeader({
             </>
           ) : (
             <>
-              <Link href="/login" className="ui-btn-ghost">
-                {ka.nav.login}
+              <Link href={lh("/login")} className="ui-btn-ghost">
+                {t(ka.nav.login)}
               </Link>
-              <Link href="/register" className="ui-btn-secondary">
-                {ka.nav.register}
+              <Link href={lh("/register")} className="ui-btn-secondary">
+                {t(ka.nav.register)}
               </Link>
             </>
           )}
         </div>
 
         {personalizationPending ? <span aria-hidden="true" className="ui-skeleton ml-auto h-11 w-24 rounded-xl lg:hidden" /> : userState.signedIn ? <>
-          <Link prefetch={false} href="/dashboard/chats" aria-label={unread.chats > 0 ? `ჩათები — ${unread.chats} წაუკითხავი` : "ჩათები"} title="ჩათები" className="relative hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-lg text-text transition hover:border-brand/40 hover:bg-brand-soft md:inline-flex">
+          <Link prefetch={false} href={lh("/dashboard/chats")} aria-label={unread.chats > 0 ? t("ჩათები — {count} წაუკითხავი", { count: unread.chats }) : t("ჩათები")} title={t("ჩათები")} className="relative hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-lg text-text transition hover:border-brand/40 hover:bg-brand-soft md:inline-flex">
             <span aria-hidden="true">✉</span>
             {unread.chats > 0 ? <span className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-black text-white ring-2 ring-white">{unread.chats > 99 ? "99+" : unread.chats}</span> : null}
           </Link>
@@ -223,8 +231,8 @@ export default function MarketplaceHeader({
             <NotificationBell count={userState.unreadNotifications} />
             <Link
               prefetch={false}
-              href="/dashboard/profile"
-              aria-label={`პროფილი — ${userState.profileLabel}`}
+              href={lh("/dashboard/profile")}
+              aria-label={`${t("პროფილი")} — ${userState.profileLabel}`}
               title={userState.profileLabel}
               className="flex h-11 min-w-0 max-w-[108px] items-center gap-1.5 rounded-xl border border-line bg-white px-1.5 pr-2 text-text transition hover:border-brand/40 hover:bg-brand-soft sm:hidden"
             >
@@ -242,7 +250,7 @@ export default function MarketplaceHeader({
         </> : null}
         <div className="ml-auto hidden shrink-0 items-center gap-2 sm:flex md:ml-0 lg:hidden">
           <MarketplaceActionLink kind="sell" href={sellHref} prefetch={false} />
-          <MarketplaceActionLink kind="buy" href="/catalog" />
+          <MarketplaceActionLink kind="buy" href={lh("/catalog")} />
         </div>
       </div>
 
@@ -252,7 +260,7 @@ export default function MarketplaceHeader({
         </div>
       ) : null}
 
-      <nav aria-label="კატეგორიები" className="hidden border-t border-line bg-bg/90 lg:block">
+      <nav aria-label={t("კატეგორიები")} className="hidden border-t border-line bg-bg/90 lg:block">
         <div className="ui-container flex min-h-11 items-center gap-1 overflow-x-auto py-1">
           {items.map((item) => {
             const target = new URL(item.href, "https://samosell.local")
@@ -266,7 +274,7 @@ export default function MarketplaceHeader({
             return (
               <Link
                 key={`${item.label}-${item.href}`}
-                href={item.href}
+                href={lh(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={`shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition ${
                   isPerfume
@@ -288,9 +296,9 @@ export default function MarketplaceHeader({
                         <path d="M6.2 15.7c-1.7 1.1-2.5 2.2-2.2 3.1.4 1.1 2.6 1.2 5 .2 2.5-1 4-2.5 3.6-3.5-.3-.8-1.6-1-3.2-.7" />
                       </svg>
                     </span>
-                    <span>{item.label}</span>
+                    <span>{t(item.label)}</span>
                   </span>
-                ) : item.label}
+                ) : t(item.label)}
               </Link>
             )
           })}

@@ -89,7 +89,8 @@ describe("Buyer liquidity admin summary SQL",()=>{
 describe("Buyer liquidity operational checks",()=>{
   it("does not cache a fake empty home when both catalog queries fail",()=>{
     const home = readFileSync("lib/home-page.ts","utf8")
-    const page = readFileSync("app/page.tsx","utf8")
+    // The data reads live in the view shared by / and /ru; the route keeps ISR.
+    const page = readFileSync("app/home-view.tsx","utf8") + readFileSync("app/page.tsx","utf8")
     const content = readFileSync("components/home/HomePageContent.tsx","utf8")
     expect(home).toContain("home_public_data_retry")
     expect(home).toContain('select(HOME_LISTING_SELECT, { count: "exact" })')

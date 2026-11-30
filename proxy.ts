@@ -2,6 +2,7 @@ import { isReadOnlyPreview } from "@/lib/preview-read-only"
 import { NextResponse, type NextRequest } from "next/server"
 import { updateSession } from "@/lib/supabase/proxy"
 import { categoryFromCatalogPath, getCatalogRedirectPath } from "@/lib/catalog-urls"
+import { localizeHref, localeFromPathname, stripLocalePrefix } from "@/lib/i18n/config"
 
 export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
@@ -11,6 +12,10 @@ export async function proxy(request: NextRequest) {
   if (isReadOnlyPreview()) {
     const publicPage =
       pathname === "/" ||
+      pathname === "/ru" ||
+      pathname === "/ru/catalog" ||
+      pathname.startsWith("/ru/catalog/") ||
+      pathname.startsWith("/ru/listing/") ||
       pathname === "/sitemap.xml" ||
       pathname === "/robots.txt" ||
       pathname === "/opengraph-image" ||
@@ -34,9 +39,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: "preview_read_only" }, { status: 403 })
   }
   if (request.method === "GET" || request.method === "HEAD") {
-    const destination = getCatalogRedirectPath(pathname, searchParams)
+    // /ru/... shares the Georgian catalog URL rules; only the prefix differs.
+    const locale = localeFromPathname(pathname)
+    const basePath = stripLocalePrefix(pathname)
+    const canonical = getCatalogRedirectPath(basePath, searchParams)
+    const destination = canonical ? localizeHref(canonical, locale) : null
     if (destination) return NextResponse.redirect(new URL(destination, request.url), 308)
-    if (pathname.startsWith("/catalog/") && !categoryFromCatalogPath(pathname)) {
+    if (basePath.startsWith("/catalog/") && !categoryFromCatalogPath(basePath)) {
       // loading.tsx can otherwise commit a streamed 200 before notFound() runs.
       const url = request.nextUrl.clone()
       url.pathname = "/catalog-not-found"

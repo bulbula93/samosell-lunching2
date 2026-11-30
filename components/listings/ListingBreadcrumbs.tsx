@@ -2,10 +2,12 @@ import { catalogCategoryHref } from "@/lib/catalog-urls"
 import Link from "next/link"
 import { ka } from "@/lib/i18n/ka"
 import type { CatalogListing } from "@/types/marketplace"
+import { getServerI18n } from "@/lib/i18n/server"
 
 export default function ListingBreadcrumbs({ listing }: { listing: CatalogListing }) {
+  const { t, href: lh } = getServerI18n()
   const categoryHref = listing.category_slug
-    ? catalogCategoryHref(listing.category_slug)
+    ? lh(catalogCategoryHref(listing.category_slug))
     : null
 
   return (
@@ -16,10 +18,10 @@ export default function ListingBreadcrumbs({ listing }: { listing: CatalogListin
       <ol className="flex min-w-0 items-center gap-2 text-sm text-text-soft">
         <li className="shrink-0">
           <Link
-            href="/catalog"
+            href={lh("/catalog")}
             className="rounded-md transition hover:text-brand focus-visible:text-brand"
           >
-            {ka.listingDetail.catalog}
+            {t(ka.listingDetail.catalog)}
           </Link>
         </li>
         <li aria-hidden="true" className="text-line">
@@ -31,10 +33,10 @@ export default function ListingBreadcrumbs({ listing }: { listing: CatalogListin
               href={categoryHref}
               className="block truncate rounded-md transition hover:text-brand focus-visible:text-brand"
             >
-              {listing.category_name}
+              {t(listing.category_name ?? "")}
             </Link>
           ) : (
-            <span className="block truncate">{listing.category_name}</span>
+            <span className="block truncate">{t(listing.category_name ?? "")}</span>
           )}
         </li>
         <li aria-hidden="true" className="text-line">

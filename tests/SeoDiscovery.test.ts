@@ -114,7 +114,7 @@ describe("Google discovery metadata", () => {
     expect(sitemap).toContain('/seller/${encodeURIComponent(username)}')
     expect(sitemap).toContain("INDEXABLE_CATALOG_CATEGORIES")
     expect(sitemap).toContain('select("slug, updated_at")')
-    expect(read("app/listing/[slug]/page.tsx")).toContain(
+    expect(read("app/listing/[slug]/listing-view.tsx")).toContain(
       "if (!metadata) notFound()",
     )
     const proxy = read("lib/supabase/proxy.ts")

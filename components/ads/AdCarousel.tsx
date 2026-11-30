@@ -5,6 +5,7 @@ import { isAdActive } from "@/lib/ads"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import AdBanner from "@/components/ads/AdBanner"
 import type { AdRecord } from "@/lib/ads"
+import { useI18n } from "@/components/i18n/LocaleProvider"
 import { HOME_AD_SEATS } from "@/lib/admin-ads"
 
 const ROTATION_MS = 6000
@@ -17,6 +18,7 @@ const ROTATION_MS = 6000
  * paid ad the slot renders nothing instead of an "advertise here" filler.
  */
 export default function AdCarousel({ ads, pagePath }: { ads: AdRecord[]; pagePath: string }) {
+  const { locale, t } = useI18n()
   const now = useExpiryClock(ads.flatMap((ad) => [ad.starts_at, ad.ends_at]))
   const ordered = useMemo(
     () => ads
@@ -53,7 +55,7 @@ export default function AdCarousel({ ads, pagePath }: { ads: AdRecord[]; pagePat
   const current = ordered[index % ordered.length]
 
   return (
-    <section aria-label="რეკლამა" data-home-top-ad className="bg-bg py-6 sm:py-8">
+    <section aria-label={t("რეკლამა")} data-home-top-ad className="bg-bg py-6 sm:py-8">
       <div
         className="ui-container"
         onMouseEnter={() => setPaused(true)}
@@ -69,15 +71,15 @@ export default function AdCarousel({ ads, pagePath }: { ads: AdRecord[]; pagePat
         }}
       >
         <div key={current.id}>
-          <AdBanner ad={current} pagePath={pagePath} variant="wide" />
+          <AdBanner ad={current} pagePath={pagePath} variant="wide" locale={locale} />
         </div>
         {ordered.length > 1 ? (
-          <div className="mt-3 flex items-center justify-center gap-2" role="group" aria-label="რეკლამის არჩევა">
+          <div className="mt-3 flex items-center justify-center gap-2" role="group" aria-label={t("რეკლამის არჩევა")}>
             {ordered.map((ad, position) => (
               <button
                 key={ad.id}
                 type="button"
-                aria-label={`რეკლამა ${position + 1} / ${ordered.length}`}
+                aria-label={t("რეკლამა {position} / {total}", { position: position + 1, total: ordered.length })}
                 aria-current={position === index % ordered.length ? "true" : undefined}
                 onClick={() => setIndex(position)}
                 className="flex h-11 w-11 items-center justify-center"
