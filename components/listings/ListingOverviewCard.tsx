@@ -138,6 +138,13 @@ export default function ListingOverviewCard({
   const details = buildDetailItems(listing)
   const quickFacts = buildQuickFacts(listing)
   const description = listing.description?.trim() || ""
+  // "ხელმისაწვდომია" is the default state — only reserved/sold (or VIP) earn a badge row on top.
+  const showStatusRow = !isActive || Boolean(listing.is_vip)
+  // Many sellers type the brand as the title — don't print the same word twice.
+  const showBrandLine = Boolean(
+    listing.brand_name &&
+      listing.brand_name.trim().toLocaleLowerCase() !== listing.title.trim().toLocaleLowerCase(),
+  )
   const descriptionIsLong = isLongDescription(description)
   const sellerProfileHref = sellerProfile?.username
     ? `/seller/${encodeURIComponent(sellerProfile.username)}`
@@ -163,7 +170,8 @@ export default function ListingOverviewCard({
       aria-labelledby="listing-title"
       className="ui-card min-w-0 p-4 sm:p-6 lg:sticky lg:top-28"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {showStatusRow ? (
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-5 sm:gap-3">
         <span
           className={`inline-flex min-h-8 items-center rounded-full border px-3 py-1.5 text-xs font-bold ${statusClasses(listing.status)}`}
         >
@@ -173,26 +181,27 @@ export default function ListingOverviewCard({
           <span className="ui-pill-vip">VIP</span>
         ) : null}
       </div>
+      ) : null}
 
-      <header className="mt-4 sm:mt-5">
-        {listing.brand_name ? (
-          <p className="text-sm font-bold uppercase tracking-[0.12em] text-brand">
+      <header>
+        {showBrandLine ? (
+          <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-brand sm:mb-2 sm:text-sm">
             {listing.brand_name}
           </p>
         ) : null}
         <h1
           id="listing-title"
-          className="mt-2 break-words text-xl font-black leading-snug text-text [overflow-wrap:anywhere] sm:text-3xl"
+          className="break-words text-lg font-black leading-snug text-text [overflow-wrap:anywhere] sm:text-3xl"
         >
           {listing.title}
         </h1>
-        <p className="mt-3 text-[1.75rem] font-black tracking-tight text-text sm:mt-4 sm:text-4xl">
+        <p className="mt-1.5 text-2xl font-black tracking-tight text-text sm:mt-4 sm:text-4xl">
           {listingPriceLabel(listing.price, listing.currency, listing.sale_type)}
         </p>
         {quickFacts.length > 0 ? (
-          <ul aria-label="მთავარი ინფორმაცია" className="mt-3 flex flex-wrap gap-2">
+          <ul aria-label="მთავარი ინფორმაცია" className="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2">
             {quickFacts.map((fact) => (
-              <li key={fact} className="inline-flex min-h-8 items-center rounded-full border border-line bg-surface-alt px-3 py-1 text-sm font-semibold text-text">
+              <li key={fact} className="inline-flex min-h-7 items-center rounded-full border border-line bg-surface-alt px-2.5 py-0.5 text-xs font-semibold text-text sm:min-h-8 sm:px-3 sm:py-1 sm:text-sm">
                 {fact}
               </li>
             ))}
@@ -249,7 +258,7 @@ export default function ListingOverviewCard({
       </section>
 
       {description ? (
-        <section aria-labelledby="listing-description-heading" className="mt-5 md:mt-6" data-testid="listing-description">
+        <section aria-labelledby="listing-description-heading" className="mt-4 md:mt-6" data-testid="listing-description">
           <h2 id="listing-description-heading" className="text-lg font-black text-text">
             {ka.listingDetail.description}
           </h2>
