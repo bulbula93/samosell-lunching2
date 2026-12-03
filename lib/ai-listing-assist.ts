@@ -28,7 +28,7 @@ export const AI_ASSIST_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/web
 export const AI_ASSIST_MAX_IMAGE_BYTES = 2 * 1024 * 1024
 /** Request body cap: base64 inflates ~4/3, plus JSON overhead. */
 export const AI_ASSIST_MAX_BODY_BYTES = Math.ceil(AI_ASSIST_MAX_IMAGE_BYTES * 1.4) + 1024
-export const AI_ASSIST_TIMEOUT_MS = 20_000
+export const AI_ASSIST_TIMEOUT_MS = 25_000
 export const AI_ASSIST_DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 export type AiAssistCategorySlug = (typeof AI_ASSIST_CATEGORY_SLUGS)[number]
