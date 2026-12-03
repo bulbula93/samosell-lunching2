@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import LanguageSwitch from "@/components/layout/LanguageSwitch"
 import { useRef } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useUnreadNotifications } from "@/lib/use-unread-notifications"
@@ -126,6 +127,8 @@ export default function MarketplaceHeader({
             className="h-[34px] w-auto sm:h-[42px]"
           />
         </Link>
+
+        <LanguageSwitch current="ka" />
 
         <div className="hidden min-w-0 flex-1 md:block">
           <MarketplaceSearch id="desktop-marketplace-search" />

@@ -1,4 +1,5 @@
 import Link from "next/link"
+import LanguageSwitch from "@/components/layout/LanguageSwitch"
 
 /**
  * Static Russian header for /ru. The marketplace header is personalised and
@@ -27,6 +28,8 @@ export default function RuSiteHeader() {
           <img src="/brand/samosell-header-logo.svg" alt="Samo$ell" width={164} height={50} className="h-[34px] w-auto sm:h-[42px]" />
         </Link>
 
+        <LanguageSwitch current="ru" />
+
         <form action="/catalog" method="get" role="search" className="hidden min-w-0 flex-1 md:flex">
           <label htmlFor="ru-header-search" className="sr-only">Поиск</label>
           <input
@@ -40,17 +43,14 @@ export default function RuSiteHeader() {
         </form>
 
         <nav aria-label="Действия" className="ml-auto flex shrink-0 items-center gap-2">
-          <Link href={SELL_HREF} prefetch={false} className="inline-flex h-11 items-center rounded-full border border-brand-hover bg-brand px-4 text-xs font-black text-white hover:bg-brand-hover sm:text-sm">
+          <Link href={SELL_HREF} prefetch={false} className="inline-flex h-11 items-center rounded-full border border-brand-hover bg-brand px-3 text-xs sm:px-4 font-black text-white hover:bg-brand-hover sm:text-sm">
             Продать
           </Link>
-          <Link href="/catalog" className="inline-flex h-11 items-center rounded-full border border-accent/65 bg-accent-soft px-4 text-xs font-black text-brand hover:bg-[#ffe9d1] sm:text-sm">
+          <Link href="/catalog" className="inline-flex h-11 items-center rounded-full border border-accent/65 bg-accent-soft px-3 text-xs sm:px-4 font-black text-brand hover:bg-[#ffe9d1] sm:text-sm">
             Купить
           </Link>
           <Link href="/login" prefetch={false} className="hidden h-11 items-center rounded-full px-3 text-sm font-semibold text-text hover:bg-brand-soft sm:inline-flex">
             Войти
-          </Link>
-          <Link href="/" hrefLang="ka" lang="ka" aria-label="ქართული ვერსია" className="inline-flex h-11 items-center rounded-full border border-line px-3 text-xs font-black text-text hover:bg-brand-soft">
-            ქარ
           </Link>
         </nav>
       </div>
