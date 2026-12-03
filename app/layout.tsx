@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { Suspense } from "react"
 import SiteFooter from "@/components/layout/SiteFooter"
+import LocaleFooterGate from "@/components/layout/LocaleFooterGate"
 import PwaRuntime from "@/components/pwa/PwaRuntime"
 import PwaInstallPrompt from "@/components/pwa/PwaInstallPrompt"
 import GrowthInstrumentation from "@/components/growth/GrowthInstrumentation"
@@ -88,7 +89,7 @@ export default function RootLayout({
         <Suspense fallback={null}><GrowthInstrumentation /></Suspense>
         <div className="flex min-h-screen flex-col">
           <div id="main-content" className="min-h-[100svh] flex-1" tabIndex={-1}>{children}</div>
-          <SiteFooter />
+          <LocaleFooterGate><SiteFooter /></LocaleFooterGate>
         </div>
       </body>
     </html>
