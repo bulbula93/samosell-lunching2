@@ -100,6 +100,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/sell-fast`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${siteUrl}/vintage-georgia`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${siteUrl}/sustainable-fashion`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${siteUrl}/ru`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${siteUrl}/privacy-policy`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${siteUrl}/terms`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${siteUrl}/payment-terms`, changeFrequency: "yearly", priority: 0.3 },

@@ -18,7 +18,17 @@ export type SeoGuideLink = {
   text: string
 }
 
+export type SeoGuideLocale = "ka" | "ru"
+
+/** UI chrome strings the shared guide layout needs in each supported language. */
+export const SEO_GUIDE_LABELS: Record<SeoGuideLocale, { home: string; faq: string; related: string; inLanguage: string; ogLocale: string }> = {
+  ka: { home: "მთავარი", faq: "ხშირი კითხვები", related: "დაკავშირებული გვერდები", inLanguage: "ka-GE", ogLocale: "ka_GE" },
+  ru: { home: "Главная", faq: "Частые вопросы", related: "Полезные страницы", inLanguage: "ru", ogLocale: "ru_RU" },
+}
+
 export type SeoGuideDefinition = {
+  /** Content language. Defaults to Georgian. */
+  locale?: SeoGuideLocale
   path: string
   eyebrow: string
   title: string
@@ -359,6 +369,7 @@ export const SEO_GUIDES = {
 
 export function buildSeoGuideMetadata(guide: SeoGuideDefinition): Metadata {
   const url = absoluteUrl(guide.path)
+  const labels = SEO_GUIDE_LABELS[guide.locale ?? "ka"]
   return {
     title: guide.title,
     description: guide.description,
@@ -366,6 +377,7 @@ export function buildSeoGuideMetadata(guide: SeoGuideDefinition): Metadata {
     robots: { index: true, follow: true },
     openGraph: {
       type: "website",
+      locale: labels.ogLocale,
       title: guide.title,
       description: guide.description,
       url,
@@ -382,6 +394,7 @@ export function buildSeoGuideMetadata(guide: SeoGuideDefinition): Metadata {
 
 export function buildSeoGuideStructuredData(guide: SeoGuideDefinition) {
   const pageUrl = absoluteUrl(guide.path)
+  const labels = SEO_GUIDE_LABELS[guide.locale ?? "ka"]
 
   return {
     "@context": "https://schema.org",
@@ -392,7 +405,7 @@ export function buildSeoGuideStructuredData(guide: SeoGuideDefinition) {
         url: pageUrl,
         name: guide.title,
         description: guide.description,
-        inLanguage: "ka-GE",
+        inLanguage: labels.inLanguage,
         isPartOf: { "@id": absoluteUrl("/#website") },
       },
       {
@@ -401,7 +414,7 @@ export function buildSeoGuideStructuredData(guide: SeoGuideDefinition) {
           {
             "@type": "ListItem",
             position: 1,
-            name: "მთავარი",
+            name: labels.home,
             item: absoluteUrl("/"),
           },
           {

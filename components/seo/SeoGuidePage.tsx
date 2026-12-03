@@ -3,11 +3,14 @@ import SiteHeader from "@/components/layout/SiteHeader"
 import { serializeJsonLd } from "@/lib/seo"
 import {
   buildSeoGuideStructuredData,
+  SEO_GUIDE_LABELS,
   type SeoGuideDefinition,
 } from "@/lib/seo-guides"
 
 export default function SeoGuidePage({ guide }: { guide: SeoGuideDefinition }) {
   const structuredData = buildSeoGuideStructuredData(guide)
+  const locale = guide.locale ?? "ka"
+  const labels = SEO_GUIDE_LABELS[locale]
 
   return (
     <>
@@ -16,10 +19,10 @@ export default function SeoGuidePage({ guide }: { guide: SeoGuideDefinition }) {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
       />
       <SiteHeader />
-      <main className="min-h-screen bg-neutral-50 text-neutral-900">
+      <main lang={locale} className="min-h-screen bg-neutral-50 text-neutral-900">
         <section className="mx-auto max-w-5xl px-4 py-9 sm:px-6 sm:py-14">
           <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-sm text-neutral-500">
-            <Link href="/" className="hover:text-neutral-900 hover:underline">მთავარი</Link>
+            <Link href="/" className="hover:text-neutral-900 hover:underline">{labels.home}</Link>
             <span aria-hidden="true">/</span>
             <span aria-current="page">{guide.eyebrow}</span>
           </nav>
@@ -59,7 +62,7 @@ export default function SeoGuidePage({ guide }: { guide: SeoGuideDefinition }) {
                 FAQ
               </div>
               <h2 id="guide-faq-title" className="mt-2 text-2xl font-black">
-                ხშირი კითხვები
+                {labels.faq}
               </h2>
               <div className="mt-5 space-y-3">
                 {guide.faqs.map((faq) => (
@@ -77,7 +80,7 @@ export default function SeoGuidePage({ guide }: { guide: SeoGuideDefinition }) {
 
             <section aria-labelledby="related-guides-title" className="mt-10 border-t border-neutral-200 pt-8">
               <h2 id="related-guides-title" className="text-2xl font-black">
-                დაკავშირებული გვერდები
+                {labels.related}
               </h2>
               <div className="mt-5 grid gap-4 md:grid-cols-3">
                 {guide.relatedLinks.map((link) => (
