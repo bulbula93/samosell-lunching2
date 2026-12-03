@@ -37,6 +37,8 @@ import { buildListingCategoryOptions, isVirtualListingCategory } from "@/lib/lis
 import { listingPriceLabel, MAX_LISTING_IMAGES, validateImageFile } from "@/lib/listings"
 import ShareAfterPublishDialog from "@/components/listings/ShareAfterPublishDialog"
 import { prepareListingImageForUpload } from "@/lib/listing-image-compression"
+import AiListingAssist from "@/components/dashboard/AiListingAssist"
+import type { AiListingSuggestion } from "@/lib/ai-listing-assist"
 
 type Option = { id: string; name?: string; label?: string }
 type CategoryOption = { id: number; name: string; slug?: string | null }
@@ -71,6 +73,7 @@ type Props = {
   sizes: SizeOption[]
   initialSellerPhone: string
   userId?: string
+  aiAssistEnabled?: boolean
 }
 
 const conditionOptions: ToggleOption[] = [
@@ -258,7 +261,8 @@ function uploadErrorStatus(error: unknown): number | undefined {
   return Number.isInteger(value) && value >= 100 && value <= 599 ? value : undefined
 }
 
-export default function CreateListingWizard({ categories, brands, sizes, initialSellerPhone, userId = "" }: Props) {
+export default function CreateListingWizard({ categories, brands, sizes, initialSellerPhone, userId = "", aiAssistEnabled = false }: Props) {
+  const userTouchedRef = useRef<Set<"gender" | "condition">>(new Set())
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
   const formPrefix = useId().replace(/:/g, "")
@@ -375,6 +379,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
     setBrandId(brands.some((item) => item.id === fields.brandId) ? fields.brandId : "")
     setCustomBrand(fields.customBrand ?? "")
     setSizeId(sizes.some((item) => item.id === fields.sizeId) ? fields.sizeId : "")
+    userTouchedRef.current.add("condition"); userTouchedRef.current.add("gender")
     setSizeType(pendingDraft.sizeType); setCondition(fields.condition); setSaleType(fields.saleType)
     setGender(fields.gender); setColor(fields.color); setMaterial(fields.material); setCity(fields.city)
     setPublishNow(fields.publishNow)
@@ -406,6 +411,50 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
   const materialId = `${formPrefix}-material`
   const cityId = `${formPrefix}-city`
   const imagesId = `${formPrefix}-images`
+
+  function applyAiSuggestion(suggestion: AiListingSuggestion) {
+    const filled: Array<keyof ListingFormInput> = []
+    const categoryOptions = buildListingCategoryOptions(categories)
+    if (suggestion.title && !title.trim()) { setTitle(suggestion.title); filled.push("title") }
+    if (suggestion.description && !description.trim()) { setDescription(suggestion.description); filled.push("description") }
+    let nextGender = gender
+    if (suggestion.gender && !userTouchedRef.current.has("gender") && suggestion.gender !== gender) {
+      nextGender = suggestion.gender
+      setGender(suggestion.gender)
+      filled.push("gender")
+    }
+    const suggestedCategory = suggestion.categorySlug
+      ? categoryOptions.find((item) => item.slug === suggestion.categorySlug)
+      : undefined
+    if (suggestedCategory && categoryId === "") {
+      setCategoryId(suggestedCategory.id)
+      setSizeType(recommendedListingSizeType(suggestedCategory.slug, nextGender))
+      setSizeId("")
+      filled.push("categoryId")
+    }
+    if (suggestion.condition && !userTouchedRef.current.has("condition") && suggestion.condition !== condition) {
+      setCondition(suggestion.condition)
+      filled.push("condition")
+    }
+    if (suggestion.brandName && !brandId && !customBrand.trim()) {
+      const wanted = suggestion.brandName.trim().toLocaleLowerCase()
+      const match = brands.find((brand) => (brand.name ?? "").trim().toLocaleLowerCase() === wanted)
+      if (match) { setBrandId(match.id); setCustomBrand("") } else { setCustomBrand(suggestion.brandName) }
+      filled.push("brandId")
+    }
+    if (suggestion.color && !color.trim()) { setColor(suggestion.color); filled.push("color") }
+    if (suggestion.material && !material.trim()) { setMaterial(suggestion.material); filled.push("material") }
+    if (filled.length > 0) {
+      markListingStarted()
+      setFieldErrors((current) => {
+        const copy = { ...current }
+        for (const field of filled) delete copy[field]
+        if (filled.includes("brandId")) delete copy.customBrand
+        return copy
+      })
+    }
+    return filled.length
+  }
 
   function validationStep(errors: ListingFieldErrors): Step {
     if (errors.images) return 1
@@ -1113,6 +1162,9 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
             </div>
           )}
           <p className="mt-3 text-xs leading-5 text-text-soft">JPEG, PNG ან WEBP · მაქს. 7 MB თითო ფოტო · მაქსიმუმ {MAX_LISTING_IMAGES} ფოტო.</p>
+          {aiAssistEnabled && images.length > 0 ? (
+            <AiListingAssist file={images[0]?.file ?? null} disabled={loading} onApply={applyAiSuggestion} />
+          ) : null}
           <FieldError id={imagesId} message={fieldErrors.images} />
         </section>
       ) : null}
@@ -1193,11 +1245,12 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
           <section className="ui-card p-5 sm:p-8" aria-labelledby={`${formPrefix}-attributes-heading`}>
             <h2 id={`${formPrefix}-attributes-heading`} className="text-lg font-black text-text">მახასიათებლები</h2>
             <div className="mt-5 grid gap-6">
-              <TogglePills legend="მდგომარეობა" value={condition} onChange={(value) => { setCondition(value); clearFieldError("condition") }} options={conditionOptions} error={fieldErrors.condition} />
+              <TogglePills legend="მდგომარეობა" value={condition} onChange={(value) => { userTouchedRef.current.add("condition"); setCondition(value); clearFieldError("condition") }} options={conditionOptions} error={fieldErrors.condition} />
               <TogglePills
                 legend="ვისთვისაა"
                 value={gender}
                 onChange={(value) => {
+                  userTouchedRef.current.add("gender")
                   setGender(value)
                   setSizeType(recommendedListingSizeType(selectedCategory?.slug, value))
                   setSizeId("")

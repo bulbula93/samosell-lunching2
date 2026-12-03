@@ -3,6 +3,7 @@ import CreateListingWizard from "@/components/dashboard/CreateListingWizard"
 import ProfilePhoneRequiredCard from "@/components/dashboard/ProfilePhoneRequiredCard"
 import { requireAuthenticatedUser } from "@/lib/auth"
 import { getProfileCompletion } from "@/lib/profile-completion"
+import { isAiAssistConfigured } from "@/lib/ai-listing-assist"
 
 export default async function DashboardNewListingPage() {
   const { supabase, user } = await requireAuthenticatedUser("/dashboard/listings/new")
@@ -44,6 +45,7 @@ export default async function DashboardNewListingPage() {
             sizes={sizesResult.data ?? []}
             initialSellerPhone={sellerPhone}
             userId={user.id}
+            aiAssistEnabled={isAiAssistConfigured()}
           />
         )}
 
