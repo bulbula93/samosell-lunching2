@@ -29,7 +29,7 @@ export const AI_ASSIST_MAX_IMAGE_BYTES = 2 * 1024 * 1024
 /** Request body cap: base64 inflates ~4/3, plus JSON overhead. */
 export const AI_ASSIST_MAX_BODY_BYTES = Math.ceil(AI_ASSIST_MAX_IMAGE_BYTES * 1.4) + 1024
 export const AI_ASSIST_TIMEOUT_MS = 20_000
-export const AI_ASSIST_DEFAULT_MODEL = "gemini-2.5-flash"
+export const AI_ASSIST_DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 export type AiAssistCategorySlug = (typeof AI_ASSIST_CATEGORY_SLUGS)[number]
 export type AiAssistImageMimeType = (typeof AI_ASSIST_IMAGE_MIME_TYPES)[number]
@@ -193,7 +193,21 @@ export async function requestAiListingSuggestion(
     clearTimeout(timer)
   }
 
-  if (!response.ok) throw new AiAssistError("provider_error")
+  if (!response.ok) {
+    // Log only Google's status and error reason; the request (and key) are never logged.
+    let reason = ""
+    try {
+      const body = (await response.json()) as { error?: { status?: unknown; message?: unknown } }
+      reason = [body?.error?.status, body?.error?.message]
+        .filter((part): part is string => typeof part === "string")
+        .join(": ")
+        .slice(0, 300)
+    } catch {
+      // ignore unreadable error bodies
+    }
+    console.warn("ai_listing_assist_provider_http", response.status, model, reason)
+    throw new AiAssistError("provider_error")
+  }
 
   let payload: unknown
   try {
