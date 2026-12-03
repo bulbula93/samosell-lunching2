@@ -1,4 +1,6 @@
 import Link from "next/link"
+import RuSiteHeader from "@/components/layout/RuSiteHeader"
+import SiteFooter from "@/components/layout/SiteFooter"
 import SiteHeader from "@/components/layout/SiteHeader"
 import { serializeJsonLd } from "@/lib/seo"
 import {
@@ -18,7 +20,7 @@ export default function SeoGuidePage({ guide }: { guide: SeoGuideDefinition }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
       />
-      <SiteHeader />
+      {locale === "ru" ? <RuSiteHeader /> : <SiteHeader />}
       <main lang={locale} className="min-h-screen bg-neutral-50 text-neutral-900">
         <section className="mx-auto max-w-5xl px-4 py-9 sm:px-6 sm:py-14">
           <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-sm text-neutral-500">
@@ -113,6 +115,7 @@ export default function SeoGuidePage({ guide }: { guide: SeoGuideDefinition }) {
           </article>
         </section>
       </main>
+      {locale === "ru" ? <SiteFooter locale="ru" /> : null}
     </>
   )
 }

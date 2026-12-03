@@ -38,3 +38,24 @@ describe("Russian landing page /ru", () => {
     for (const href of hrefs) expect(["/sell", "/catalog", "/catalog/women", "/stores"]).toContain(href)
   })
 })
+
+describe("Russian chrome on /ru", () => {
+  it("uses a static Russian header and footer and hides the Georgian root footer", () => {
+    const guidePage = read("components/seo/SeoGuidePage.tsx")
+    expect(guidePage).toContain('locale === "ru" ? <RuSiteHeader /> : <SiteHeader />')
+    expect(guidePage).toContain('<SiteFooter locale="ru" />')
+    const header = read("components/layout/RuSiteHeader.tsx")
+    expect(header).not.toMatch(/use client|supabase|cookies\(/)
+    for (const label of ["Продать", "Купить", "Войти", "Женщинам", "Найти"]) expect(header).toContain(label)
+    expect(read("app/layout.tsx")).toContain("<LocaleFooterGate><SiteFooter /></LocaleFooterGate>")
+    expect(read("components/layout/LocaleFooterGate.tsx")).toContain('new Set(["/ru"])')
+  })
+})
+
+describe("cookie consent copy", () => {
+  it("has a full Russian variant selected only on /ru", () => {
+    const panel = read("components/privacy/BrowserConsentPanel.tsx")
+    expect(panel).toContain('pathname === "/ru" ? "ru" : "ka"')
+    for (const label of ["Настройки cookies", "Принять все", "Только обязательные", "Сохранить выбор"]) expect(panel).toContain(label)
+  })
+})
