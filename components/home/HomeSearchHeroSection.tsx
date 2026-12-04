@@ -41,7 +41,7 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
               </h1>
               <div className="mt-4 max-w-xl rounded-2xl bg-[#fffaf5]/78 px-3.5 py-2.5 sm:mt-6 shadow-[0_8px_24px_rgba(7,63,59,0.06)] backdrop-blur-[3px] sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
                 <p className="text-sm leading-6 text-text-soft sm:text-lg sm:leading-8">
-                  ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა — 0% საკომისიო გაყიდვაზე.
+                  ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა — 0% საკომისიო გაყიდვაზე
                 </p>
                 <p className="mt-4 hidden text-sm font-semibold text-text-soft sm:mt-5 sm:block">
                   პირდაპირი კავშირი მყიდველთან და გამყიდველთან
