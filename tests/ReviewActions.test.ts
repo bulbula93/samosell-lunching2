@@ -7,6 +7,10 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }))
 
+// Reviews are paused in production (lib/review-feature.ts). The kept code is
+// still tested here with the switch on, so it is ready when reviews return.
+vi.mock("@/lib/review-feature", () => ({ REVIEWS_ENABLED: true }))
+
 vi.mock("@/lib/auth", () => ({
   requireAuthenticatedUser: mocks.requireAuthenticatedUser,
 }))

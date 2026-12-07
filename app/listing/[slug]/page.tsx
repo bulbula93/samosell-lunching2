@@ -1,3 +1,4 @@
+import { REVIEWS_ENABLED } from "@/lib/review-feature"
 import { serverAllowsAnalytics } from "@/lib/browser-consent-server"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -206,7 +207,7 @@ export default async function ListingDetailsPage({
           className="border-y border-line bg-white py-8 sm:py-10"
         />
 
-        <ListingReviewsSection
+        {REVIEWS_ENABLED ? <ListingReviewsSection
           listingId={listing.id}
           listingSlug={listing.slug}
           summary={reviewData.summary}
@@ -214,7 +215,7 @@ export default async function ListingDetailsPage({
           canReview={canReview}
           viewerId={viewerId}
           feedbackCode={reviewCode}
-        />
+        /> : null}
 
         <SimilarListingsSection
           listingSlug={listing.slug}
