@@ -13,6 +13,7 @@ import {
   buildCatalogUrl,
   getCatalogRedirectPath,
   getCatalogSubcategory,
+  legacyCatalogRedirect,
   routeFromCatalogPath,
 } from "@/lib/catalog-urls"
 import { CATEGORY_SEO, LANDING_SEO } from "@/lib/seo"
@@ -34,8 +35,9 @@ function landingParams(key: string, extra: Record<string, string | string[]> = {
 describe("sub-category routing", () => {
   it("resolves valid nested paths and rejects unknown ones", () => {
     expect(routeFromCatalogPath("/catalog/perfume/women")?.subcategory?.filterValue).toBe("women")
-    expect(routeFromCatalogPath("/catalog/cosmetics/lipsticks")?.subcategory?.filterValue).toBe("lipstick")
-    expect(routeFromCatalogPath("/catalog/cosmetics")?.category).toBe("cosmetics")
+    expect(routeFromCatalogPath("/catalog/perfume/lipsticks")?.subcategory?.filterValue).toBe("lipstick")
+    expect(routeFromCatalogPath("/catalog/perfume/cosmetics")?.subcategory?.filterValue).toBe("cosmetics")
+    expect(routeFromCatalogPath("/catalog/cosmetics")).toBeNull()
     expect(routeFromCatalogPath("/catalog/perfume/kids")).toBeNull()
     expect(routeFromCatalogPath("/catalog/women/women")).toBeNull()
     expect(routeFromCatalogPath("/catalog/perfume/women/extra")).toBeNull()
@@ -44,7 +46,9 @@ describe("sub-category routing", () => {
   it("builds clean sub-category URLs from a single matching filter", () => {
     expect(buildCatalogUrl(new URLSearchParams("category=perfume&gender=women"))).toBe("/catalog/perfume/women")
     expect(buildCatalogUrl(new URLSearchParams("category=perfume&gender=unisex&brand=Dior"))).toBe("/catalog/perfume/unisex?brand=Dior")
-    expect(buildCatalogUrl(new URLSearchParams("category=cosmetics&item_type=mascara"))).toBe("/catalog/cosmetics/mascara")
+    expect(buildCatalogUrl(new URLSearchParams("category=perfume&item_type=mascara"))).toBe("/catalog/perfume/mascara")
+    // A product type wins over the audience.
+    expect(buildCatalogUrl(new URLSearchParams("category=perfume&gender=women&item_type=lipstick"))).toBe("/catalog/perfume/lipsticks?gender=women")
     expect(buildCatalogUrl(new URLSearchParams("category=perfume&gender=kids"))).toBe("/catalog/perfume?gender=kids")
     expect(buildCatalogUrl(new URLSearchParams("category=perfume&gender=women&gender=men"))).toBe("/catalog/perfume?gender=women&gender=men")
     // Clothing sections are untouched.
@@ -111,8 +115,8 @@ describe("new landing SEO", () => {
   )
 
   it("gives page 2 of a full landing its own canonical", () => {
-    const meta = buildCatalogMetadata(landingParams("cosmetics", { page: "2" }), { inventory: 100, minInventory: MIN })
-    expect(meta.alternates?.canonical).toBe("https://samosell.ge/catalog/cosmetics?page=2")
+    const meta = buildCatalogMetadata(landingParams("perfume/cosmetics", { page: "2" }), { inventory: 100, minInventory: MIN })
+    expect(meta.alternates?.canonical).toBe("https://samosell.ge/catalog/perfume/cosmetics?page=2")
   })
 
   it("keeps new landings out of the sitemap unless they qualify", () => {
@@ -133,45 +137,67 @@ describe("filters reuse existing data", () => {
     return { query, calls }
   }
 
-  it("filters perfume audience by the listing gender", () => {
+  it("filters perfume audience by gender and excludes cosmetics there", () => {
     const { query, calls } = recorder()
     applyCatalogFilters(query, { category: "perfume", gender: "women" })
-    expect(calls).toEqual(["eq:category_slug=perfume", "eq:gender=women"])
+    expect(calls).toEqual([
+      "eq:category_slug=perfume",
+      "or:material.is.null,material.not.in.(lipstick,mascara,foundation,other)",
+      "eq:gender=women",
+    ])
   })
 
-  it("filters cosmetics types by exact stored type, never by text search", () => {
-    const { query, calls } = recorder()
-    applyCatalogFilters(query, { category: "cosmetics", item_type: "lipstick" })
-    expect(calls).toEqual(["eq:category_slug=cosmetics", "eq:material=lipstick"])
+  it("filters all cosmetics and single types inside perfumery by stored type", () => {
+    const all = recorder()
+    applyCatalogFilters(all.query, { category: "perfume", item_type: "cosmetics" })
+    expect(all.calls).toEqual(["eq:category_slug=perfume", "in:material=lipstick,mascara,foundation,other"])
+    const one = recorder()
+    applyCatalogFilters(one.query, { category: "perfume", item_type: "lipstick" })
+    expect(one.calls).toEqual(["eq:category_slug=perfume", "eq:material=lipstick"])
   })
 
-  it("has no size field for cosmetics", () => {
-    expect(allowedListingSizeTypes("cosmetics", "women")).toEqual(["universal"])
+  it("keeps perfume volume sizes", () => {
+    expect(allowedListingSizeTypes("perfume", "women")).toEqual(["perfume"])
   })
 
-  it("requires a valid cosmetics type on create and edit", () => {
+  it("accepts only known perfume/cosmetics types on create and edit", () => {
     const actions = read("app", "dashboard", "listings", "form-actions.ts")
-    expect(actions).toContain('=== "cosmetics" &&')
-    expect(actions).toContain("COSMETICS_TYPE_VALUES.has")
+    expect(actions).toContain('=== "perfume" &&')
+    expect(actions).toContain("!COSMETICS_TYPE_VALUES.has(typedMaterial)")
+    expect(read("components", "dashboard", "CreateListingWizard.tsx")).toContain('legend="პროდუქტის ტიპი"')
+    expect(read("components", "dashboard", "CreateListingForm.tsx")).toContain('legend="პროდუქტის ტიპი"')
     expect(read("components", "dashboard", "CreateListingWizard.tsx")).toContain('label="კოსმეტიკის ტიპი"')
     expect(read("components", "dashboard", "CreateListingForm.tsx")).toContain('label="კოსმეტიკის ტიპი"')
   })
 })
 
 describe("visual pieces", () => {
-  it("renders crawlable cards with the active one marked and no counts", () => {
-    render(<CatalogSubcategoryNav parent="perfume" parentLabel="ყველა სუნამო" active={getCatalogSubcategory("perfume", "men")} related={{ href: "/catalog/cosmetics", label: "კოსმეტიკა" }} />)
+  it("renders crawlable perfume cards with cosmetics inside, no counts", () => {
+    render(<CatalogSubcategoryNav active={getCatalogSubcategory("perfume", "men")} />)
     const links = screen.getAllByRole("link")
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/catalog/perfume", "/catalog/perfume/women", "/catalog/perfume/men", "/catalog/perfume/unisex", "/catalog/cosmetics",
+      "/catalog/perfume", "/catalog/perfume/women", "/catalog/perfume/men", "/catalog/perfume/unisex", "/catalog/perfume/cosmetics",
     ])
     expect(screen.getByRole("link", { name: "მამაკაცის სუნამოები" })).toHaveAttribute("aria-current", "page")
-    expect(screen.getByRole("link", { name: /ასევე ნახე: კოსმეტიკა/ })).toBeInTheDocument()
     for (const link of links) expect(link.textContent).not.toMatch(/\d/)
   })
 
+  it("shows cosmetics types on cosmetics pages with a way back", () => {
+    render(<CatalogSubcategoryNav active={getCatalogSubcategory("perfume", "mascara")} />)
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/catalog/perfume", "/catalog/perfume/cosmetics", "/catalog/perfume/lipsticks", "/catalog/perfume/mascara", "/catalog/perfume/foundation",
+    ])
+    expect(screen.getByRole("link", { name: "ტუში" })).toHaveAttribute("aria-current", "page")
+  })
+
+  it("redirects the short-lived /catalog/cosmetics URLs into perfumery", () => {
+    expect(legacyCatalogRedirect("/catalog/cosmetics")).toBe("/catalog/perfume/cosmetics")
+    expect(legacyCatalogRedirect("/catalog/cosmetics/mascara")).toBe("/catalog/perfume/mascara")
+    expect(legacyCatalogRedirect("/catalog/perfume")).toBeNull()
+  })
+
   it("hides the listing count on new landings", () => {
-    render(<CatalogPageHeader totalCount={3} categorySeo={LANDING_SEO["cosmetics/mascara"]} hideCount />)
+    render(<CatalogPageHeader totalCount={3} categorySeo={LANDING_SEO["perfume/mascara"]} hideCount />)
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("ტუში")
     expect(screen.queryByText(/ნივთი/)).toBeNull()
   })
@@ -183,9 +209,9 @@ describe("visual pieces", () => {
 })
 
 describe("collapsed desktop filters", () => {
-  it("hides perfume/cosmetics filters behind one button, keeps clothing as is", () => {
+  it("hides perfumery filters behind one button, keeps clothing as is", () => {
     const source = read("components", "listings", "CatalogLandingFilters.tsx")
-    expect(source).toContain('values.category === "perfume" || values.category === "cosmetics"')
+    expect(source).toContain('const collapsed = values.category === "perfume"')
     expect(source).toContain("<details")
     expect(source).toContain('renderForm("ui-card hidden p-3 lg:block")')
   })
@@ -196,6 +222,6 @@ describe("cosmetics 'other' type", () => {
     const { COSMETICS_ITEM_OPTIONS, COSMETICS_TYPE_VALUES } = await import("@/lib/catalog-taxonomy")
     expect(COSMETICS_ITEM_OPTIONS.at(-1)).toMatchObject({ value: "other", label: "სხვა" })
     expect(COSMETICS_TYPE_VALUES.has("other")).toBe(true)
-    expect(getCatalogSubcategory("cosmetics", "other")).toBeNull()
+    expect(getCatalogSubcategory("perfume", "other")).toBeNull()
   })
 })

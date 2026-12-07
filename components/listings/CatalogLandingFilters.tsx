@@ -54,7 +54,7 @@ export default function CatalogLandingFilters({
   if (values.sale_type === "gift") chips.push({ key: "sale_type", label: "🎁 ჩუქება" })
   if (values.min_price || values.max_price) chips.push({ key: "price", label: `${values.min_price || "0"}–${values.max_price || "∞"} ₾` })
   const activeCount = chips.filter((chip) => chip.key !== "q").length
-  const collapsed = values.category === "perfume" || values.category === "cosmetics"
+  const collapsed = values.category === "perfume"
   const renderForm = (className: string) => (
     <form action="/catalog" className={className}>
       {values.recent === "7" ? <input type="hidden" name="recent" value="7" /> : null}
@@ -85,7 +85,7 @@ export default function CatalogLandingFilters({
       <MobileFiltersDrawer options={options} values={values} activeCount={activeCount} />
 
       {collapsed ? (
-        // Perfume/cosmetics: the large panel stays behind one button on desktop
+        // Perfumery: the large panel stays behind one button on desktop
         // (mobile already uses the drawer button). Native <details>, no client JS.
         <details className="group/filters hidden lg:block">
           <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-2xl border border-line bg-white px-4 py-2 text-sm font-semibold text-text transition hover:border-brand/35 hover:bg-brand-soft/45 hover:text-brand [&::-webkit-details-marker]:hidden">

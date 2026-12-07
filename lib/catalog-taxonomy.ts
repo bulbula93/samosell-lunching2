@@ -6,7 +6,7 @@ export type CatalogItemOption = {
 }
 
 export type CatalogSectionOption = {
-  value: "women" | "men" | "accessories" | "kids" | "perfume" | "cosmetics"
+  value: "women" | "men" | "accessories" | "kids" | "perfume"
   label: string
 }
 
@@ -15,7 +15,6 @@ export const CATALOG_SECTION_OPTIONS: CatalogSectionOption[] = [
   { value: "men", label: "მამაკაცებისთვის" },
   { value: "accessories", label: "აქსესუარები" },
   { value: "perfume", label: "პარფიუმერია" },
-  { value: "cosmetics", label: "კოსმეტიკა" },
   { value: "kids", label: "ბავშვებისთვის" },
 ]
 
@@ -60,8 +59,8 @@ export const PERFUME_ITEM_OPTIONS: CatalogItemOption[] = [
   { value: "body-mist", label: "Body Mist", genders: ["women", "men", "unisex"], keywords: ["body mist", "mist", "სუნამო"] },
 ]
 
-// Cosmetics types are stored in listings.material, the same column perfume uses
-// for concentration, so no schema change is needed. Values are validated server-side.
+// Cosmetics are part of perfumery (category "perfume"). Their type is stored in
+// listings.material, the column perfume uses for concentration; validated server-side.
 export const COSMETICS_ITEM_OPTIONS: CatalogItemOption[] = [
   { value: "lipstick", label: "ტუჩსაცხი", genders: ["women", "men", "unisex"], keywords: ["ტუჩსაცხი", "lipstick", "lip gloss"] },
   { value: "mascara", label: "ტუში", genders: ["women", "men", "unisex"], keywords: ["ტუში", "mascara"] },
@@ -71,9 +70,17 @@ export const COSMETICS_ITEM_OPTIONS: CatalogItemOption[] = [
 ]
 
 export const COSMETICS_TYPE_VALUES: ReadonlySet<string> = new Set(COSMETICS_ITEM_OPTIONS.map((item) => item.value))
+export const PERFUME_TYPE_VALUES: ReadonlySet<string> = new Set(PERFUME_ITEM_OPTIONS.map((item) => item.value))
+
+/** item_type value for "all cosmetics" inside perfumery. */
+export const COSMETICS_GROUP = "cosmetics"
+
+export function isCosmeticsItemType(value?: string | null) {
+  return value === COSMETICS_GROUP || COSMETICS_TYPE_VALUES.has(String(value ?? ""))
+}
 
 /** Categories whose sub-type lives in listings.material and is filtered by exact match. */
-export const MATERIAL_TYPED_CATEGORIES: ReadonlySet<string> = new Set(["perfume", "cosmetics"])
+export const MATERIAL_TYPED_CATEGORIES: ReadonlySet<string> = new Set(["perfume"])
 
 const ALL_ITEM_OPTIONS = [...CATALOG_ITEM_OPTIONS, ...PERFUME_ITEM_OPTIONS, ...COSMETICS_ITEM_OPTIONS]
 
@@ -93,9 +100,6 @@ export function getCatalogItemOptionsForSection(section?: string) {
   if (section === "perfume") {
     return PERFUME_ITEM_OPTIONS
   }
-  if (section === "cosmetics") {
-    return COSMETICS_ITEM_OPTIONS
-  }
   return CATALOG_ITEM_OPTIONS
 }
 
@@ -106,6 +110,7 @@ export function getCatalogSectionLabel(value?: string | null) {
 
 export function getCatalogItemLabel(value?: string | null) {
   if (!value) return ""
+  if (value === COSMETICS_GROUP) return "კოსმეტიკა"
   return ALL_ITEM_OPTIONS.find((item) => item.value === value)?.label ?? value
 }
 

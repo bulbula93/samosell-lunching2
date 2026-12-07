@@ -6,7 +6,7 @@ import SmartImage from "@/components/shared/SmartImage"
 import { trackGrowth, listingAttempt, clearListingAttempt } from "@/lib/growth/client"
 import type { PublishFailure } from "@/lib/growth/shared"
 import { PERFUME_BRAND_NAMES } from "@/lib/perfume-brands"
-import { COSMETICS_ITEM_OPTIONS } from "@/lib/catalog-taxonomy"
+import { COSMETICS_ITEM_OPTIONS, COSMETICS_TYPE_VALUES } from "@/lib/catalog-taxonomy"
 import { useBrowserConsent } from "@/components/privacy/useBrowserConsent"
 import { useUnsavedListingChanges } from "@/components/dashboard/useUnsavedListingChanges"
 import { SETTINGS_EVENT } from "@/lib/browser-preferences"
@@ -97,6 +97,12 @@ const genderOptions: ToggleOption[] = [
 ]
 
 const cosmeticsTypeOptions = COSMETICS_ITEM_OPTIONS.map((item) => ({ value: item.value, label: item.label }))
+
+// Perfumery holds perfumes and cosmetics; the kind decides which fields are shown.
+const perfumeKindOptions = [
+  { value: "perfume", label: "სუნამო" },
+  { value: "cosmetics", label: "კოსმეტიკა" },
+]
 
 const perfumeConcentrationOptions = [
   { value: "parfum", label: "Parfum / Extrait" },
@@ -458,7 +464,10 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
   const listingCategories = buildListingCategoryOptions(categories)
   const selectedCategory = listingCategories.find((item) => item.id === categoryId)
   const isPerfume = selectedCategory?.slug === "perfume"
-  const isCosmetics = selectedCategory?.slug === "cosmetics"
+  const [perfumeKindChoice, setPerfumeKindChoice] = useState<"" | "perfume" | "cosmetics">("")
+  const perfumeKind = perfumeKindChoice || (COSMETICS_TYPE_VALUES.has(material) ? "cosmetics" : "perfume")
+  const isCosmetics = isPerfume && perfumeKind === "cosmetics"
+  const isPerfumeProduct = isPerfume && !isCosmetics
   const filteredSizes = useMemo(() => {
     const byLabel = new Map<string, SizeOption>()
     for (const item of sizes) {
@@ -540,6 +549,13 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
     if (currentStep === 2 && isVirtualListingCategory(selectedCategory)) {
       setFieldErrors((current) => ({ ...current, categoryId: "ეს კატეგორია preview-ში დამატებულია და production migration-ის შემდეგ ჩაირთვება." }))
       setFormError("არჩეული კატეგორია ჯერ preview რეჟიმშია.")
+      requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
+      return false
+    }
+
+    if (currentStep === 2 && isCosmetics && !COSMETICS_TYPE_VALUES.has(material)) {
+      setFieldErrors((current) => ({ ...current, material: "აირჩიე კოსმეტიკის ტიპი." }))
+      setFormError("შეამოწმე მონიშნული ველები და გააგრძელე.")
       requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
       return false
     }
@@ -1220,7 +1236,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
           </section>
 
           <section className="ui-card p-5 sm:p-8" aria-labelledby={`${formPrefix}-fit-heading`}>
-            <h2 id={`${formPrefix}-fit-heading`} className="text-lg font-black text-text">{isPerfume ? "ბრენდი და მოცულობა" : "ზომა და ბრენდი"}</h2>
+            <h2 id={`${formPrefix}-fit-heading`} className="text-lg font-black text-text">{isPerfume ? (isCosmetics ? "ბრენდი და ტიპი" : "ბრენდი და მოცულობა") : "ზომა და ბრენდი"}</h2>
             <p className="mt-1 text-sm text-text-soft">
   {isPerfume
     ? "მიუთითე სუნამოს ბრენდი, მოცულობა და კონცენტრაცია — ეს მონაცემები პარფიუმერიის ფილტრებში გამოჩნდება."
@@ -1241,7 +1257,37 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
                 error={fieldErrors.brandId ?? fieldErrors.customBrand}
                 extraSuggestions={isPerfume ? PERFUME_BRAND_NAMES : []}
               />
-              {showSizeField ? <SelectField
+              {isPerfume ? (
+            <div className="sm:col-span-2">
+              <TogglePills
+                legend="პროდუქტის ტიპი"
+                value={perfumeKind}
+                onChange={(value) => {
+                  setPerfumeKindChoice(value === "cosmetics" ? "cosmetics" : "perfume")
+                  setMaterial("")
+                  setSizeId("")
+                  clearFieldError("material")
+                  clearFieldError("sizeId")
+                }}
+                options={perfumeKindOptions}
+              />
+            </div>
+          ) : null}
+          {isCosmetics ? (
+            <SelectField
+              id={materialId}
+              label="კოსმეტიკის ტიპი"
+              value={material}
+              onChange={(value) => { setMaterial(value); clearFieldError("material") }}
+              options={cosmeticsTypeOptions}
+              placeholder="აირჩიე ტიპი"
+              error={fieldErrors.material}
+            />
+          ) : null}
+          {isCosmetics ? (
+            <SelectField id={colorId} label="ფერი / ტონი" value={color} onChange={(value) => { setColor(value); clearFieldError("color") }} options={colorOptions} placeholder="აირჩიე ფერი" error={fieldErrors.color} />
+          ) : null}
+          {showSizeField && !isCosmetics ? <SelectField
   id={sizeIdField}
   label={isPerfume
               ? "მოცულობა"
@@ -1262,7 +1308,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
                   : "აირჩიე ზომა"}
   error={fieldErrors.sizeId}
 /> : null}
-{isPerfume ? (
+{isPerfumeProduct ? (
   <SelectField
     id={materialId}
     label="კონცენტრაცია"
@@ -1274,21 +1320,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
   />
 ) : null}
             </div>
-            {isCosmetics ? (
-              <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                <SelectField
-                  id={materialId}
-                  label="კოსმეტიკის ტიპი"
-                  value={material}
-                  onChange={(value) => { setMaterial(value); clearFieldError("material") }}
-                  options={cosmeticsTypeOptions}
-                  placeholder="აირჩიე ტიპი"
-                  error={fieldErrors.material}
-                />
-                <SelectField id={colorId} label="ფერი / ტონი" value={color} onChange={(value) => { setColor(value); clearFieldError("color") }} options={colorOptions} placeholder="აირჩიე ფერი" error={fieldErrors.color} />
-              </div>
-            ) : null}
-            {!isPerfume && !isCosmetics ? (
+                        {!isPerfume ? (
 <details className="mt-5 rounded-2xl border border-line bg-surface-alt/35 p-4">
               <summary className="cursor-pointer text-sm font-black text-brand">+ ფერი და მასალა</summary>
               <div className="mt-4 grid gap-5 sm:grid-cols-2">
@@ -1377,7 +1409,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
                   <span className="ui-pill-soft">{saleTypeOptions.find((item) => item.value === saleType)?.label}</span>
                   {selectedBrandName ? <span className="ui-pill-soft">{selectedBrandName}</span> : null}
                   {selectedSize ? <span className="ui-pill-soft">{isPerfume ? "მოცულობა" : "ზომა"} {selectedSize.label}</span> : null}
-                  {isPerfume && material ? <span className="ui-pill-soft">{perfumeConcentrationOptions.find((item) => item.value === material)?.label ?? material}</span> : null}
+                  {isPerfume && material ? <span className="ui-pill-soft">{[...perfumeConcentrationOptions, ...cosmeticsTypeOptions].find((item) => item.value === material)?.label ?? material}</span> : null}
                   {city ? <span className="ui-pill-soft">{city}</span> : null}
                 </div>
               </div>

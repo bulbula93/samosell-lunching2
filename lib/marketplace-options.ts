@@ -62,7 +62,7 @@ export const PERFUME_SIZE_TYPE_OPTIONS: Array<{ value: ListingSizeType; label: s
 ]
 
 const BOTTOM_ITEM_TYPES = new Set(["jeans", "trousers", "leggings", "shorts", "skirts"])
-const UNIVERSAL_ITEM_TYPES = new Set(["bags", "accessories", "cosmetics"])
+const UNIVERSAL_ITEM_TYPES = new Set(["bags", "accessories"])
 const KIDS_ITEM_TYPES = new Set(["newborn", "school-uniform"])
 
 export function normalizeListingSizeType(groupName?: string | null): ListingSizeType | null {

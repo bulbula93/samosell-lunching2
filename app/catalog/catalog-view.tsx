@@ -265,12 +265,8 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
   const landing = landingFromParams(params)
   const catalogSeo = resolveCatalogSeo(params, await getLandingSeoContext(landing))
-  // Perfume and cosmetics show sub-category cards; the two families link to each other
-  // without mixing their listings.
-  const subcategoryParent = category === "perfume" || category === "cosmetics" ? category : null
-  const crossLink = category === "perfume"
-    ? { href: "/catalog/cosmetics", label: "კოსმეტიკა" }
-    : category === "cosmetics" ? { href: "/catalog/perfume", label: "სუნამოები" } : undefined
+  // Perfumery shows sub-category cards: perfumes by audience and cosmetics by type.
+  const showSubcategoryNav = category === "perfume"
   const onlyLandingFilters = landing
     ? Object.keys(filterValuesFromUrl).every((key) => {
         const value = filterValuesFromUrl[key as keyof typeof filterValuesFromUrl]
@@ -345,13 +341,8 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
         <section className="ui-container py-7 sm:py-10">
           {!queryError ? <CatalogPageHeader totalCount={totalCount} categorySeo={catalogSeo.headerSeo} hideCount={Boolean(landing)} /> : null}
 
-          {subcategoryParent ? (
-            <CatalogSubcategoryNav
-              parent={subcategoryParent}
-              parentLabel={subcategoryParent === "perfume" ? "ყველა სუნამო" : "ყველა კოსმეტიკა"}
-              active={landing?.subcategory ?? null}
-              related={crossLink}
-            />
+          {showSubcategoryNav ? (
+            <CatalogSubcategoryNav active={landing?.subcategory ?? null} />
           ) : null}
 
           <CatalogLandingFilters

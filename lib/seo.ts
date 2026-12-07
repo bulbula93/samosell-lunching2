@@ -190,7 +190,7 @@ export const CATEGORY_SEO = {
 
 export type LandingSeoEntry = { h1: string; title: string; description: string; intro: string }
 
-// New landing pages (perfume audiences, cosmetics). Each title/H1/description is
+// New landing pages inside perfumery (perfume audiences, cosmetics). Each title/H1/description is
 // unique and targets one Georgian query. Titles get "| SamoSell" from the layout template.
 export const LANDING_SEO: Record<string, LandingSeoEntry> = {
   "perfume/women": {
@@ -211,25 +211,25 @@ export const LANDING_SEO: Record<string, LandingSeoEntry> = {
     description: "უნისექს სუნამოები, რომლებიც ქალსაც და მამაკაცსაც უხდება. ნახე განცხადებები ბრენდისა და მოცულობის მიხედვით და დაუკავშირდი გამყიდველს.",
     intro: "სურნელები ყველასთვის — უნისექს სუნამოები ბრენდის, მოცულობისა და კონცენტრაციის მიხედვით.",
   },
-  cosmetics: {
+  "perfume/cosmetics": {
     h1: "კოსმეტიკა",
     title: "კოსმეტიკა ონლაინ — ტუჩსაცხები, ტუში, ტონალური კრემი",
     description: "კოსმეტიკა SamoSell-ზე: ტუჩსაცხები, ტუში და ტონალური კრემები. ნახე მდგომარეობა და ფასი, დაუკავშირდი გამყიდველს პირდაპირ.",
-    intro: "მაკიაჟის საშუალებები ცალკე სექციაში. აირჩიე ტიპი და ნახე აქტიური განცხადებები.",
+    intro: "მაკიაჟის საშუალებები პარფიუმერიის სექციაში: ტუჩსაცხები, ტუში, ტონალური კრემი და სხვა.",
   },
-  "cosmetics/lipsticks": {
+  "perfume/lipsticks": {
     h1: "ტუჩსაცხები",
     title: "ტუჩსაცხები — ყიდვა ონლაინ",
     description: "ტუჩსაცხები და ტუჩის საღებავები SamoSell-ზე. შეამოწმე ფერი, მდგომარეობა და ფასი, დაუკავშირდი გამყიდველს ჩატით.",
     intro: "ტუჩსაცხები გამყიდველებისგან. ყიდვამდე დააზუსტე ფერი, ვადა და მდგომარეობა.",
   },
-  "cosmetics/mascara": {
+  "perfume/mascara": {
     h1: "ტუში",
     title: "ტუში წამწამებისთვის — ყიდვა ონლაინ",
     description: "ტუში წამწამებისთვის SamoSell-ზე: იპოვე სასურველი ბრენდი, ნახე ფასი და მდგომარეობა, მიწერე გამყიდველს პირდაპირ.",
     intro: "წამწამების ტუში ერთ გვერდზე. სასურველია, ტუში იყოს ახალი და გაუხსნელი — დააზუსტე გამყიდველთან.",
   },
-  "cosmetics/foundation": {
+  "perfume/foundation": {
     h1: "ტონალური კრემი",
     title: "ტონალური კრემი — ყიდვა ონლაინ",
     description: "ტონალური კრემები SamoSell-ზე: შეადარე ბრენდი, ტონი და ფასი. დაუკავშირდი გამყიდველს და დააზუსტე ვადა და მდგომარეობა.",

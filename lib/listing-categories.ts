@@ -13,8 +13,7 @@ const SECTION_DEFINITIONS = [
   { slug: "bags", name: "ჩანთები", virtualId: 910005 },
   { slug: "vintage", name: "ვინტაჟი", virtualId: 910006 },
   { slug: "accessories", name: "აქსესუარები", virtualId: 910007 },
-  { slug: "perfume", name: "პარფიუმერია", virtualId: 910008 },
-  { slug: "cosmetics", name: "კოსმეტიკა", virtualId: 910009 },
+  { slug: "perfume", name: "პარფიუმერია და კოსმეტიკა", virtualId: 910008 },
 ] as const
 
 export function buildListingCategoryOptions(

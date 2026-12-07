@@ -3,7 +3,7 @@
 import Link from "next/link"
 import BrandCombobox from "@/components/dashboard/BrandCombobox"
 import { PERFUME_BRAND_NAMES } from "@/lib/perfume-brands"
-import { COSMETICS_ITEM_OPTIONS } from "@/lib/catalog-taxonomy"
+import { COSMETICS_ITEM_OPTIONS, COSMETICS_TYPE_VALUES } from "@/lib/catalog-taxonomy"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
@@ -106,6 +106,12 @@ const genderOptions: ToggleOption[] = [
 ]
 
 const cosmeticsTypeOptions = COSMETICS_ITEM_OPTIONS.map((item) => ({ value: item.value, label: item.label }))
+
+// Perfumery holds perfumes and cosmetics; the kind decides which fields are shown.
+const perfumeKindOptions = [
+  { value: "perfume", label: "სუნამო" },
+  { value: "cosmetics", label: "კოსმეტიკა" },
+]
 
 const perfumeConcentrationOptions = [
   { value: "parfum", label: "Parfum / Extrait" },
@@ -341,7 +347,10 @@ export default function CreateListingForm({
   )
   const selectedCategorySlug = selectedCategory?.slug ?? ""
   const isPerfume = selectedCategorySlug === "perfume"
-  const isCosmetics = selectedCategorySlug === "cosmetics"
+  const [perfumeKindChoice, setPerfumeKindChoice] = useState<"" | "perfume" | "cosmetics">("")
+  const perfumeKind = perfumeKindChoice || (COSMETICS_TYPE_VALUES.has(material) ? "cosmetics" : "perfume")
+  const isCosmetics = isPerfume && perfumeKind === "cosmetics"
+  const isPerfumeProduct = isPerfume && !isCosmetics
   const filteredSizes = useMemo(() => {
     const byLabel = new Map<string, SizeOption>()
     for (const item of sizes) {
@@ -492,6 +501,12 @@ export default function CreateListingForm({
     if (isVirtualListingCategory(selectedCategory)) {
       setFieldErrors({ categoryId: "ეს კატეგორია preview-ში დამატებულია და production migration-ის შემდეგ ჩაირთვება." })
       setFormError("არჩეული კატეგორია ჯერ preview რეჟიმშია.")
+      return
+    }
+
+    if (isCosmetics && !COSMETICS_TYPE_VALUES.has(material)) {
+      setFieldErrors({ material: "აირჩიე კოსმეტიკის ტიპი." })
+      setFormError("შეამოწმე მონიშნული ველები.")
       return
     }
 
@@ -892,7 +907,37 @@ export default function CreateListingForm({
             error={fieldErrors.brandId ?? fieldErrors.customBrand}
             extraSuggestions={isPerfume ? PERFUME_BRAND_NAMES : []}
           />
-          {showSizeField ? <SelectField
+          {isPerfume ? (
+            <div className="sm:col-span-2">
+              <TogglePills
+                legend="პროდუქტის ტიპი"
+                value={perfumeKind}
+                onChange={(value) => {
+                  setPerfumeKindChoice(value === "cosmetics" ? "cosmetics" : "perfume")
+                  setMaterial("")
+                  setSizeId("")
+                  clearFieldError("material")
+                  clearFieldError("sizeId")
+                }}
+                options={perfumeKindOptions}
+              />
+            </div>
+          ) : null}
+          {isCosmetics ? (
+            <SelectField
+              id={materialId}
+              label="კოსმეტიკის ტიპი"
+              value={material}
+              onChange={(value) => { setMaterial(value); clearFieldError("material") }}
+              options={cosmeticsTypeOptions}
+              placeholder="აირჩიე ტიპი"
+              error={fieldErrors.material}
+            />
+          ) : null}
+          {isCosmetics ? (
+            <SelectField id={colorId} label="ფერი / ტონი" value={color} onChange={(value) => { setColor(value); clearFieldError("color") }} options={colorOptions} placeholder="აირჩიე ფერი" error={fieldErrors.color} />
+          ) : null}
+          {showSizeField && !isCosmetics ? <SelectField
             id={sizeIdField}
             label={isPerfume
               ? "მოცულობა"
@@ -913,7 +958,7 @@ export default function CreateListingForm({
                   : "აირჩიე ზომა"}
             error={fieldErrors.sizeId}
           /> : null}
-          {isPerfume ? (
+          {isPerfumeProduct ? (
             <SelectField
               id={materialId}
               label="კონცენტრაცია"
@@ -970,21 +1015,7 @@ export default function CreateListingForm({
         <h2 id={`${formPrefix}-optional-heading`} className="text-lg font-black text-text">დამატებითი ინფორმაცია</h2>
         <p className="mt-1 text-sm text-text-soft">ზუსტი პირადი მისამართი არ მიუთითო — ქალაქი საკმარისია.</p>
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          {isCosmetics ? (
-              <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                <SelectField
-                  id={materialId}
-                  label="კოსმეტიკის ტიპი"
-                  value={material}
-                  onChange={(value) => { setMaterial(value); clearFieldError("material") }}
-                  options={cosmeticsTypeOptions}
-                  placeholder="აირჩიე ტიპი"
-                  error={fieldErrors.material}
-                />
-                <SelectField id={colorId} label="ფერი / ტონი" value={color} onChange={(value) => { setColor(value); clearFieldError("color") }} options={colorOptions} placeholder="აირჩიე ფერი" error={fieldErrors.color} />
-              </div>
-            ) : null}
-            {!isPerfume && !isCosmetics ? (
+                      {!isPerfume ? (
             <>
               <SelectField
                 id={colorId}
