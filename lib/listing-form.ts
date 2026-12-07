@@ -1,4 +1,5 @@
 import { isValidSellerPhone, normalizeSellerPhone } from "@/lib/phone"
+import { GEORGIA_CITIES, LISTING_COLORS, isAllowedListingAttribute, standardAttributeValue } from "@/lib/marketplace-options"
 
 export const OTHER_BRAND_LABEL = "სხვა"
 
@@ -104,7 +105,16 @@ function normalizePrice(value: string) {
   return canonical
 }
 
-export function validateListingInput(input: ListingFormInput): ListingValidationResult {
+/** Values the listing already has; they may be kept unchanged even if they are not standard. */
+export type ExistingListingAttributes = {
+  color?: string | null
+  city?: string | null
+}
+
+export function validateListingInput(
+  input: ListingFormInput,
+  existing: ExistingListingAttributes = {},
+): ListingValidationResult {
   const fieldErrors: ListingFieldErrors = {}
   const title = input.title.trim()
   const description = input.description.trim()
@@ -161,12 +171,23 @@ export function validateListingInput(input: ListingFormInput): ListingValidation
     fieldErrors.gender = "აირჩიე ვისთვისაა განკუთვნილი ნივთი."
   }
 
-  const color = normalizeOptionalText(input.color)
+  const rawColor = normalizeOptionalText(input.color)
   const material = normalizeOptionalText(input.material)
-  const city = normalizeOptionalText(input.city)
+  const rawCity = normalizeOptionalText(input.city)
+  // Standard spelling for list values; an unchanged legacy value is kept as stored.
+  const color = rawColor ? standardAttributeValue(LISTING_COLORS, rawColor) ?? rawColor : null
+  const city = rawCity ? standardAttributeValue(GEORGIA_CITIES, rawCity) ?? rawCity : null
+
+  if (!isAllowedListingAttribute(LISTING_COLORS, color, existing.color)) {
+    fieldErrors.color = "აირჩიე ფერი სიიდან."
+  }
+
+  if (!isAllowedListingAttribute(GEORGIA_CITIES, city, existing.city)) {
+    fieldErrors.city = "აირჩიე ქალაქი სიიდან."
+  }
   const sellerPhone = normalizeSellerPhone(input.sellerPhone)
 
-  if (color && textLength(color) > LISTING_TEXT_LIMITS.colorMax) {
+  if (!fieldErrors.color && color && textLength(color) > LISTING_TEXT_LIMITS.colorMax) {
     fieldErrors.color = `ფერი არ უნდა აღემატებოდეს ${LISTING_TEXT_LIMITS.colorMax} სიმბოლოს.`
   }
 
@@ -174,7 +195,7 @@ export function validateListingInput(input: ListingFormInput): ListingValidation
     fieldErrors.material = `მასალა არ უნდა აღემატებოდეს ${LISTING_TEXT_LIMITS.materialMax} სიმბოლოს.`
   }
 
-  if (city && textLength(city) > LISTING_TEXT_LIMITS.cityMax) {
+  if (!fieldErrors.city && city && textLength(city) > LISTING_TEXT_LIMITS.cityMax) {
     fieldErrors.city = `ქალაქი არ უნდა აღემატებოდეს ${LISTING_TEXT_LIMITS.cityMax} სიმბოლოს.`
   }
 

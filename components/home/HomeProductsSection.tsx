@@ -2,6 +2,7 @@ import PromotionExpiry from "@/components/shared/PromotionExpiry"
 import Link from "next/link"
 import MarketplaceProductCard from "@/components/listings/MarketplaceProductCard"
 import { ka } from "@/lib/i18n/ka"
+import { HOME_SECTION_CARD_LIMIT } from "@/lib/home-sections"
 import type { CatalogListing } from "@/types/marketplace"
 
 export default function HomeProductsSection({
@@ -25,7 +26,7 @@ export default function HomeProductsSection({
 }) {
   if (items.length === 0) return null
 
-  const cards = items.slice(0, 10).map((item) => {
+  const cards = items.slice(0, HOME_SECTION_CARD_LIMIT).map((item) => {
     const card = <MarketplaceProductCard key={`${title}-${item.id}`} item={item} currentPath="/" isFavorited={favoriteIds.includes(item.id)} />
     return promotionOnly
       ? <PromotionExpiry key={`${title}-${item.id}`} until={item.vip_until}>{card}</PromotionExpiry>

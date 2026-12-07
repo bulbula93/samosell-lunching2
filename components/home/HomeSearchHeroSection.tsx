@@ -25,42 +25,42 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
   }))
 
   return (
-    <section className="bg-white px-3 pb-5 pt-3 sm:px-4 sm:pb-12 sm:pt-4">
+    <section className="bg-white px-3 pb-4 pt-2 sm:px-4 sm:pb-8 sm:pt-4">
       <div className="ui-container !px-0">
         <div
-          className="relative overflow-hidden rounded-[30px] border border-[#e8ded3] bg-[#ead0bd] bg-cover bg-center bg-no-repeat shadow-[0_18px_60px_rgba(7,63,59,0.08)]"
+          className="relative overflow-hidden rounded-[24px] border sm:rounded-[30px] border-[#e8ded3] bg-[#ead0bd] bg-cover bg-center bg-no-repeat shadow-[0_18px_60px_rgba(7,63,59,0.08)]"
           style={{ backgroundImage: "url('/brand/samosell-hero-bg.jpg')" }}
         >
           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,251,246,0.94)_0%,rgba(255,251,246,0.86)_55%,rgba(255,251,246,0.55)_100%)] sm:bg-[linear-gradient(90deg,rgba(255,251,246,0.95)_0%,rgba(255,251,246,0.78)_34%,rgba(255,251,246,0.06)_56%,rgba(255,251,246,0.00)_100%)]" />
 
-          <div className={`relative grid items-center gap-5 px-5 py-6 sm:min-h-[380px] sm:gap-6 sm:px-9 sm:py-11 lg:gap-10 lg:px-14 lg:py-12 ${carouselItems.length > 0 ? "lg:grid-cols-[0.82fr_1.18fr]" : "lg:grid-cols-1"}`}>
+          <div className={`relative grid items-center gap-4 px-4 pt-4 sm:min-h-[300px] sm:gap-6 sm:px-9 sm:py-8 lg:gap-10 lg:px-12 lg:py-9 ${carouselItems.length > 0 ? "pb-10 lg:grid-cols-[0.82fr_1.18fr]" : "pb-4 lg:grid-cols-1"}`}>
             <div className="relative z-10 max-w-2xl">
-              <p className="text-[11px] font-black uppercase tracking-[0.16em] text-brand sm:text-xs sm:tracking-[0.22em]">{ka.home.eyebrow}</p>
-              <h1 className="mt-3 max-w-none text-balance text-[1.8rem] font-normal leading-[1.1] tracking-[-0.035em] text-[#172321] sm:mt-5 sm:max-w-[15ch] sm:text-[clamp(2.45rem,5vw,4.65rem)] sm:leading-[1.06] sm:tracking-[-0.04em]">
+              <p className="hidden text-xs font-black uppercase tracking-[0.22em] text-brand sm:block">{ka.home.eyebrow}</p>
+              <h1 className="max-w-none text-balance text-[1.45rem] font-normal leading-[1.15] tracking-[-0.03em] text-[#172321] sm:mt-4 sm:max-w-[16ch] sm:text-[clamp(2rem,3.6vw,3.25rem)] sm:leading-[1.08] sm:tracking-[-0.04em]">
                 {ka.home.title}
               </h1>
-              <div className="mt-4 max-w-xl rounded-2xl bg-[#fffaf5]/78 px-3.5 py-2.5 sm:mt-6 shadow-[0_8px_24px_rgba(7,63,59,0.06)] backdrop-blur-[3px] sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
-                <p className="text-sm leading-6 text-text-soft sm:text-lg sm:leading-8">
+              <div className="mt-2 max-w-xl sm:mt-4">
+                <p className="text-[13px] leading-5 text-text-soft sm:text-base sm:leading-7">
                   ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა — 0% საკომისიო გაყიდვაზე.
                 </p>
-                <p className="mt-4 hidden text-sm font-semibold text-text-soft sm:mt-5 sm:block">
+                <p className="mt-2 hidden text-sm font-semibold text-text-soft lg:block">
                   პირდაპირი კავშირი მყიდველთან და გამყიდველთან
                 </p>
               </div>
 
-              <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-7 sm:flex sm:flex-wrap">
+              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-5 sm:flex sm:flex-wrap sm:gap-3">
                 <Link
                   href="/catalog"
-                  className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-brand/15 bg-white/85 px-6 text-sm font-black text-brand transition hover:border-brand/30 hover:bg-white"
+                  className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-brand/15 bg-white/85 px-6 text-sm font-black text-brand transition hover:border-brand/30 hover:bg-white"
                 >
                   იყიდე
                 </Link>
-                <Link href="/sell" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-brand px-6 text-sm font-black text-white transition hover:bg-brand-hover">გაყიდე უფასოდ</Link>
+                <Link href="/sell" className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-brand px-6 text-sm font-black text-white transition hover:bg-brand-hover">გაყიდე უფასოდ</Link>
               </div>
 
             </div>
 
-            {carouselItems.length > 0 ? <div className="relative z-10 mx-auto h-[360px] w-full max-w-[760px] sm:h-[420px] lg:h-[440px]">
+            {carouselItems.length > 0 ? <div className="relative z-10 mx-auto h-[300px] w-full max-w-[760px] sm:h-[360px] lg:h-[380px]">
               <HeroListingCarousel items={carouselItems} />
             </div> : null}
           </div>

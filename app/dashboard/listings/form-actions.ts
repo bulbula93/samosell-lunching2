@@ -7,6 +7,8 @@ import { invalidatePublicMarketplace } from "@/lib/public-marketplace-invalidati
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { enforceRateLimit } from "@/lib/rate-limit"
+import { NON_STANDARD_BRAND_MESSAGE, looksLikeNonBrandText, standardBrandName } from "@/lib/popular-brands"
+import { sizeGroupAllowedForListing } from "@/lib/marketplace-options"
 import { notifyAdminNewListing } from "@/lib/admin-activity-email"
 import {
   detectListingImageMimeType,
@@ -186,15 +188,17 @@ async function validateLookupValues(
   brandId: string | null,
   sizeId: string | null,
   allowedInactiveBrandId?: string | null,
-  allowedInactiveCategoryId?: number | null
+  allowedInactiveCategoryId?: number | null,
+  gender?: string | null,
+  allowedLegacySizeId?: string | null
 ) {
   const [categoryResult, brandResult, sizeResult] = await Promise.all([
-    supabase.from("categories").select("id, is_active").eq("id", categoryId).maybeSingle(),
+    supabase.from("categories").select("id, slug, is_active").eq("id", categoryId).maybeSingle(),
     brandId
-      ? supabase.from("brands").select("id, is_active").eq("id", brandId).maybeSingle()
+      ? supabase.from("brands").select("id, name, is_active").eq("id", brandId).maybeSingle()
       : Promise.resolve({ data: { id: null, is_active: true }, error: null }),
     sizeId
-      ? supabase.from("sizes").select("id").eq("id", sizeId).maybeSingle()
+      ? supabase.from("sizes").select("id, group_name").eq("id", sizeId).maybeSingle()
       : Promise.resolve({ data: { id: null }, error: null }),
   ])
 
@@ -215,8 +219,30 @@ async function validateLookupValues(
       (!brandResult.data.is_active && brandId !== allowedInactiveBrandId))
   ) {
     fieldErrors.brandId = "არჩეული ბრენდი აღარ არის ხელმისაწვდომი."
+  } else if (
+    brandId &&
+    brandId !== allowedInactiveBrandId &&
+    looksLikeNonBrandText(String((brandResult.data as { name?: string | null } | null)?.name ?? ""))
+  ) {
+    // Legacy rows like "BISENZIO SIZE: M / L" stay on old listings but are not offered for new ones.
+    fieldErrors.brandId = NON_STANDARD_BRAND_MESSAGE
   }
   if (sizeId && !sizeResult.data) fieldErrors.sizeId = "არჩეული ზომა აღარ არის ხელმისაწვდომი."
+  // The size must fit the category (shoe sizes for footwear, ml for perfume…).
+  // An unchanged size on an existing listing is never rejected.
+  if (
+    sizeId &&
+    sizeResult.data &&
+    sizeId !== allowedLegacySizeId &&
+    categoryResult.data &&
+    !sizeGroupAllowedForListing(
+      (sizeResult.data as { group_name?: string | null }).group_name,
+      (categoryResult.data as { slug?: string | null }).slug,
+      gender,
+    )
+  ) {
+    fieldErrors.sizeId = "ეს ზომა არჩეულ კატეგორიას არ შეესაბამება."
+  }
   return fieldErrors
 }
 
@@ -259,6 +285,12 @@ function brandSlug(value: string) {
   return base || `brand-${crypto.randomUUID().slice(0, 8)}`
 }
 
+class NonStandardBrandError extends Error {
+  constructor() {
+    super("non_standard_brand")
+  }
+}
+
 async function resolveBrandId(
   supabase: Awaited<ReturnType<typeof createClient>>,
   brandId: string | null,
@@ -279,7 +311,9 @@ async function resolveBrandId(
 
   const normalized = name.toLocaleLowerCase("en-US")
   // Prefer an active row: merged duplicates stay in the table as inactive.
-  const matches = (existingRows ?? []).filter((row) => sameBrandName(row.name, normalized))
+  const matches = (existingRows ?? []).filter(
+    (row) => sameBrandName(row.name, normalized) && !looksLikeNonBrandText(String(row.name ?? "")),
+  )
   const existing = matches.find((row) => row.is_active !== false) ?? matches[0]
 
   if (existing?.id) {
@@ -289,13 +323,18 @@ async function resolveBrandId(
     return String(existing.id)
   }
 
+  // Only curated brand names may add a brand row. Free text used to create
+  // rows such as "BISENZIO SIZE: M / L"; it is now rejected with a field error.
+  const curatedName = standardBrandName(name)
+  if (!curatedName) throw new NonStandardBrandError()
+
   await enforceRateLimit(supabase, "brand_create")
 
   const admin = createAdminClient()
-  let slug = brandSlug(name)
+  let slug = brandSlug(curatedName)
   let created = await admin
     .from("brands")
-    .insert({ name, slug, is_active: true })
+    .insert({ name: curatedName, slug, is_active: true })
     .select("id")
     .maybeSingle()
 
@@ -309,10 +348,10 @@ async function resolveBrandId(
     const raced = (racedRows ?? []).find((row) => sameBrandName(row.name, normalized) && row.is_active !== false)
     if (raced?.id && raced.is_active !== false) return String(raced.id)
 
-    slug = `${brandSlug(name)}-${crypto.randomUUID().slice(0, 6)}`
+    slug = `${brandSlug(curatedName)}-${crypto.randomUUID().slice(0, 6)}`
     created = await admin
       .from("brands")
-      .insert({ name, slug, is_active: true })
+      .insert({ name: curatedName, slug, is_active: true })
       .select("id")
       .maybeSingle()
   }
@@ -551,7 +590,23 @@ export async function saveListingAction(input: SaveListingInput): Promise<SaveLi
     return { ok: false, code: "invalid", message: "მოთხოვნის მონაცემები არასწორია." }
   }
 
-  const validation = validateListingInput(input.form)
+  // Edit: an old listing may keep its non-standard colour/city unchanged.
+  let ownedForValidation: OwnedListing | null = null
+  if (input.mode === "edit") {
+    try {
+      ownedForValidation = await getOwnedListing(supabase, user.id, input.listingId)
+    } catch {
+      return { ok: false, code: "server_error", message: "განცხადების ჩატვირთვა ვერ მოხერხდა. სცადე თავიდან." }
+    }
+    if (!ownedForValidation) {
+      return { ok: false, code: "not_found", message: "განცხადება ვერ მოიძებნა ან მისი შეცვლის უფლება არ გაქვს." }
+    }
+  }
+
+  const validation = validateListingInput(input.form, {
+    color: ownedForValidation?.color,
+    city: ownedForValidation?.city,
+  })
   if (!validation.ok) {
     return {
       ok: false,
@@ -613,7 +668,7 @@ export async function saveListingAction(input: SaveListingInput): Promise<SaveLi
 
   try {
     if (input.mode === "edit") {
-      ownedListing = await getOwnedListing(supabase, user.id, input.listingId)
+      ownedListing = ownedForValidation
       if (!ownedListing) {
         return { ok: false, code: "not_found", message: "განცხადება ვერ მოიძებნა ან მისი შეცვლის უფლება არ გაქვს." }
       }
@@ -623,11 +678,22 @@ export async function saveListingAction(input: SaveListingInput): Promise<SaveLi
       await enforceRateLimit(supabase, "listing_create")
     }
 
-    const resolvedBrandId = await resolveBrandId(
-      supabase,
-      validation.data.brandId,
-      validation.data.customBrand,
-    )
+    let resolvedBrandId: string | null
+    try {
+      resolvedBrandId = await resolveBrandId(
+        supabase,
+        validation.data.brandId,
+        validation.data.customBrand,
+      )
+    } catch (error) {
+      if (!(error instanceof NonStandardBrandError)) throw error
+      return {
+        ok: false,
+        code: "invalid",
+        message: "შეამოწმე არჩეული პარამეტრები.",
+        fieldErrors: { customBrand: NON_STANDARD_BRAND_MESSAGE },
+      }
+    }
 
     const lookupErrors = await validateLookupValues(
       supabase,
@@ -635,7 +701,9 @@ export async function saveListingAction(input: SaveListingInput): Promise<SaveLi
       resolvedBrandId,
       validation.data.sizeId,
       ownedListing?.brand_id,
-      ownedListing?.category_id
+      ownedListing?.category_id,
+      validation.data.gender,
+      ownedListing?.size_id
     )
     if (Object.keys(lookupErrors).length > 0) {
       return {

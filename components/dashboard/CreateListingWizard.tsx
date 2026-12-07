@@ -28,6 +28,8 @@ import {
 } from "@/lib/listing-form"
 import {
   GEORGIA_CITIES,
+  LISTING_COLORS,
+  listingNeedsSizeField,
   recommendedListingSizeType,
   sizeGroupMatchesType,
   type ListingSizeType,
@@ -470,6 +472,9 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
     return Array.from(byLabel.values())
   }, [sizes, sizeType])
   const cityOptions = useMemo(() => GEORGIA_CITIES, [])
+  const colorOptions = useMemo(() => LISTING_COLORS.map((item) => ({ value: item, label: item })), [])
+  // Bags and accessories only have "One Size" — don't ask for a size there.
+  const showSizeField = listingNeedsSizeField(selectedCategory?.slug, gender) || Boolean(sizeId)
   const selectedBrand = brands.find((item) => item.id === brandId)
   const selectedBrandName = selectedBrand?.name ?? customBrand.trim()
   const selectedSize = filteredSizes.find((item) => item.id === sizeId)
@@ -1232,7 +1237,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
                 error={fieldErrors.brandId ?? fieldErrors.customBrand}
                 extraSuggestions={isPerfume ? PERFUME_BRAND_NAMES : []}
               />
-              <SelectField
+              {showSizeField ? <SelectField
   id={sizeIdField}
   label={isPerfume
               ? "მოცულობა"
@@ -1252,7 +1257,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
                   ? "აირჩიე საბავშვო ზომა"
                   : "აირჩიე ზომა"}
   error={fieldErrors.sizeId}
-/>
+/> : null}
 {isPerfume ? (
   <SelectField
     id={materialId}
@@ -1269,7 +1274,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
 <details className="mt-5 rounded-2xl border border-line bg-surface-alt/35 p-4">
               <summary className="cursor-pointer text-sm font-black text-brand">+ ფერი და მასალა</summary>
               <div className="mt-4 grid gap-5 sm:grid-cols-2">
-                <TextInput id={colorId} label="ფერი" value={color} onChange={(value) => { setColor(value); clearFieldError("color") }} error={fieldErrors.color} maxLength={LISTING_TEXT_LIMITS.colorMax} placeholder="მაგ: შავი" />
+                <SelectField id={colorId} label="ფერი" value={color} onChange={(value) => { setColor(value); clearFieldError("color") }} options={colorOptions} placeholder="აირჩიე ფერი" error={fieldErrors.color} />
                 <TextInput id={materialId} label="მასალა" value={material} onChange={(value) => { setMaterial(value); clearFieldError("material") }} error={fieldErrors.material} maxLength={LISTING_TEXT_LIMITS.materialMax} placeholder="მაგ: ტყავი" />
               </div>
             </details>

@@ -1,3 +1,4 @@
+import HomeBannerOfferCard from "@/components/dashboard/HomeBannerOfferCard"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import ListingManagementCard, {
@@ -172,6 +173,8 @@ export default async function DashboardListingsPage({
             {flashMessage}
           </p>
         ) : null}
+
+        {!accountIsEmpty ? <HomeBannerOfferCard /> : null}
 
         <form action="/dashboard/listings" role="search" className="ui-card mt-7 flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
           {activeFilter !== "all" ? <input type="hidden" name="status" value={activeFilter} /> : null}
