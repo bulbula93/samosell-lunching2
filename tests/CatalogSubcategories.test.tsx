@@ -181,3 +181,12 @@ describe("visual pieces", () => {
     expect(screen.getByRole("link", { name: "განათავსე განცხადება" })).toHaveAttribute("href", "/dashboard/listings/new")
   })
 })
+
+describe("collapsed desktop filters", () => {
+  it("hides perfume/cosmetics filters behind one button, keeps clothing as is", () => {
+    const source = read("components", "listings", "CatalogLandingFilters.tsx")
+    expect(source).toContain('values.category === "perfume" || values.category === "cosmetics"')
+    expect(source).toContain("<details")
+    expect(source).toContain('renderForm("ui-card hidden p-3 lg:block")')
+  })
+})
