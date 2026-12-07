@@ -11,40 +11,38 @@ export const INDEXABLE_CATALOG_CATEGORIES = [
   { value: "perfume", label: "პარფიუმერია" },
 ] as const
 
-// New sections routed like the categories above, but indexable only once they
-// hold enough real inventory (see lib/catalog-landing-server.ts). Never add them
-// to INDEXABLE_CATALOG_CATEGORIES: that list is always in the sitemap.
-export const GATED_CATALOG_CATEGORIES = [
-  { value: "cosmetics", label: "კოსმეტიკა" },
-] as const
-
-export type CatalogCategory =
-  | (typeof INDEXABLE_CATALOG_CATEGORIES)[number]["value"]
-  | (typeof GATED_CATALOG_CATEGORIES)[number]["value"]
+export type CatalogCategory = (typeof INDEXABLE_CATALOG_CATEGORIES)[number]["value"]
 
 export function isCatalogCategory(value: unknown): value is CatalogCategory {
-  return INDEXABLE_CATALOG_CATEGORIES.some((item) => item.value === value) ||
-    GATED_CATALOG_CATEGORIES.some((item) => item.value === value)
+  return INDEXABLE_CATALOG_CATEGORIES.some((item) => item.value === value)
 }
 
 /**
  * Stable sub-category URLs (/catalog/<parent>/<slug>). Each maps to exactly one
  * existing filter, so no data is stored twice: perfume audience reuses the
- * listing's "ვისთვისაა" (gender) value, cosmetics types reuse item_type.
+ * listing's "ვისთვისაა" (gender) value; cosmetics live inside perfumery and
+ * reuse item_type (stored in listings.material, like perfume concentration).
+ * New landings are indexable only with enough inventory (catalog-landing-server).
  */
 export const CATALOG_SUBCATEGORIES = [
   { parent: "perfume", slug: "women", label: "ქალის სუნამოები", filterKey: "gender", filterValue: "women" },
   { parent: "perfume", slug: "men", label: "მამაკაცის სუნამოები", filterKey: "gender", filterValue: "men" },
   { parent: "perfume", slug: "unisex", label: "უნისექს სუნამოები", filterKey: "gender", filterValue: "unisex" },
-  { parent: "cosmetics", slug: "lipsticks", label: "ტუჩსაცხები", filterKey: "item_type", filterValue: "lipstick" },
-  { parent: "cosmetics", slug: "mascara", label: "ტუში", filterKey: "item_type", filterValue: "mascara" },
-  { parent: "cosmetics", slug: "foundation", label: "ტონალური კრემი", filterKey: "item_type", filterValue: "foundation" },
+  { parent: "perfume", slug: "cosmetics", label: "კოსმეტიკა", filterKey: "item_type", filterValue: "cosmetics" },
+  { parent: "perfume", slug: "lipsticks", label: "ტუჩსაცხები", filterKey: "item_type", filterValue: "lipstick" },
+  { parent: "perfume", slug: "mascara", label: "ტუში", filterKey: "item_type", filterValue: "mascara" },
+  { parent: "perfume", slug: "foundation", label: "ტონალური კრემი", filterKey: "item_type", filterValue: "foundation" },
 ] as const
 
 export type CatalogSubcategory = (typeof CATALOG_SUBCATEGORIES)[number]
 
-/** A new landing page: a gated category root or a sub-category. */
+/** A new landing page (a sub-category). */
 export type CatalogLanding = { key: string; path: string; label: string; parent: string; subcategory: CatalogSubcategory | null }
+
+/** Cosmetics pages: the "კოსმეტიკა" group and its types. */
+export function isCosmeticsSubcategory(item?: CatalogSubcategory | null) {
+  return Boolean(item && item.filterKey === "item_type")
+}
 
 export function getCatalogSubcategory(parent?: string | null, slug?: string | null) {
   return CATALOG_SUBCATEGORIES.find((item) => item.parent === parent && item.slug === slug) ?? null
@@ -59,7 +57,6 @@ export function subcategoryPath(item: CatalogSubcategory) {
 }
 
 export const NEW_CATALOG_LANDINGS: CatalogLanding[] = [
-  ...GATED_CATALOG_CATEGORIES.map((item) => ({ key: item.value, path: `/catalog/${item.value}`, label: item.label, parent: item.value, subcategory: null })),
   ...CATALOG_SUBCATEGORIES.map((item) => ({ key: `${item.parent}/${item.slug}`, path: subcategoryPath(item), label: item.label, parent: item.parent, subcategory: item })),
 ]
 
@@ -76,6 +73,18 @@ export function routeFromCatalogPath(pathname: string): { category: CatalogCateg
   return subcategory ? { category: match[1], subcategory } : null
 }
 
+// Cosmetics briefly had its own section (2026-12-07); keep those URLs working.
+const LEGACY_COSMETICS_PATHS: Record<string, string> = {
+  "/catalog/cosmetics": "/catalog/perfume/cosmetics",
+  "/catalog/cosmetics/lipsticks": "/catalog/perfume/lipsticks",
+  "/catalog/cosmetics/mascara": "/catalog/perfume/mascara",
+  "/catalog/cosmetics/foundation": "/catalog/perfume/foundation",
+}
+
+export function legacyCatalogRedirect(pathname: string) {
+  return LEGACY_COSMETICS_PATHS[pathname] ?? null
+}
+
 export function categoryFromCatalogPath(pathname: string): CatalogCategory | null {
   return routeFromCatalogPath(pathname)?.category ?? null
 }
@@ -88,7 +97,10 @@ export function buildCatalogUrl(params: URLSearchParams = new URLSearchParams())
   if (isCatalogCategory(category)) {
     next.delete("category")
     // Exactly one value of a sub-category's filter → its clean path.
-    const subcategory = getCatalogSubcategories(category).find((item) => {
+    // A product type (cosmetics) is more specific than the audience, so it wins.
+    const candidates = [...getCatalogSubcategories(category)].sort((a, b) =>
+      Number(b.filterKey === "item_type") - Number(a.filterKey === "item_type"))
+    const subcategory = candidates.find((item) => {
       const values = next.getAll(item.filterKey)
       return values.length === 1 && values[0] === item.filterValue
     })

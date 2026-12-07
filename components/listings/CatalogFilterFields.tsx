@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useMemo, useState, type ReactNode } from "react"
-import { getCatalogItemOptionsForSection } from "@/lib/catalog-taxonomy"
+import { COSMETICS_GROUP, COSMETICS_ITEM_OPTIONS, getCatalogItemOptionsForSection, isCosmeticsItemType } from "@/lib/catalog-taxonomy"
 import { getCatalogSizeLabels } from "@/lib/marketplace-options"
 import { PERFUME_BRAND_NAMES } from "@/lib/perfume-brands"
 
@@ -425,43 +425,68 @@ export default function CatalogFilterFields({
       ...perfumeBrands.map((item) => ({ value: item, label: item })),
     ]
 
+    // Cosmetics live inside perfumery: their pages filter by cosmetics type
+    // instead of perfume audience, concentration and volume.
+    const cosmeticsMode = isCosmeticsItemType(values.item_type)
+    const cosmeticsTypeOptions: PlayfulOption[] = [
+      { value: COSMETICS_GROUP, label: "ყველა კოსმეტიკა" },
+      ...COSMETICS_ITEM_OPTIONS.map((item) => ({ value: item.value, label: item.label })),
+    ]
+
     return (
       <div className="space-y-4 lg:space-y-3">
         <input type="hidden" name="category" value="perfume" />
 
-        <div className="grid gap-4 rounded-[22px] border border-[#e3ece8] bg-[#fbfdfc] p-4 lg:p-3 xl:grid-cols-2">
-          <div>
-            <FilterLabel>ვისთვისაა</FilterLabel>
-            <PillGroup
-              name="gender"
-              value={selectedGenderFilter}
-              onChange={handleGenderChange}
-              options={audienceOptions}
-            />
-          </div>
-
-          <div>
-            <FilterLabel>კონცენტრაცია</FilterLabel>
+        {cosmeticsMode ? (
+          <div className="rounded-[22px] border border-[#e3ece8] bg-[#fbfdfc] p-4 lg:p-3">
+            <FilterLabel>კოსმეტიკის ტიპი</FilterLabel>
             <PillGroup
               name="item_type"
               value={selectedItemType}
               onChange={handleItemTypeChange}
-              options={concentrationOptions}
+              options={cosmeticsTypeOptions}
+              tone="orange"
+            />
+            <input type="hidden" name="gender" value="" />
+            <input type="hidden" name="size" value="" />
+          </div>
+        ) : (
+          <>
+          <div className="grid gap-4 rounded-[22px] border border-[#e3ece8] bg-[#fbfdfc] p-4 lg:p-3 xl:grid-cols-2">
+            <div>
+              <FilterLabel>ვისთვისაა</FilterLabel>
+              <PillGroup
+                name="gender"
+                value={selectedGenderFilter}
+                onChange={handleGenderChange}
+                options={audienceOptions}
+              />
+            </div>
+
+            <div>
+              <FilterLabel>კონცენტრაცია</FilterLabel>
+              <PillGroup
+                name="item_type"
+                value={selectedItemType}
+                onChange={handleItemTypeChange}
+                options={concentrationOptions}
+                tone="orange"
+              />
+            </div>
+          </div>
+
+          <div className="rounded-[22px] border border-[#f1dfcf] bg-[#fffaf5] p-4 lg:p-3">
+            <FilterLabel>მოცულობა</FilterLabel>
+            <PillGroup
+              name="size"
+              value={selectedSize}
+              onChange={setSelectedSize}
+              options={sizeOptions}
               tone="orange"
             />
           </div>
-        </div>
-
-        <div className="rounded-[22px] border border-[#f1dfcf] bg-[#fffaf5] p-4 lg:p-3">
-          <FilterLabel>მოცულობა</FilterLabel>
-          <PillGroup
-            name="size"
-            value={selectedSize}
-            onChange={setSelectedSize}
-            options={sizeOptions}
-            tone="orange"
-          />
-        </div>
+          </>
+        )}
 
         <div className={mobile ? "grid gap-4" : "grid gap-4 md:grid-cols-3"}>
           <PlayfulSelect
@@ -549,7 +574,7 @@ export default function CatalogFilterFields({
       <div className={mobile ? "grid gap-4" : "grid gap-3 md:grid-cols-2 xl:grid-cols-6"}>
         {showItemType ? (
           <PlayfulSelect
-            label={selectedCategory === "cosmetics" ? "კოსმეტიკის ტიპი" : "ნივთის ტიპი"}
+            label="ნივთის ტიპი"
             name="item_type"
             value={selectedItemType}
             onChange={handleItemTypeChange}
@@ -560,19 +585,14 @@ export default function CatalogFilterFields({
           <input type="hidden" name="item_type" value="" />
         )}
 
-        {selectedCategory === "cosmetics" ? (
-          // Cosmetics have no sizes; keep the field so an existing size filter can be cleared.
-          <input type="hidden" name="size" value="" />
-        ) : (
-          <PlayfulSelect
-            label={selectedCategory === "footwear" ? "ფეხსაცმლის ზომა" : "ზომა"}
-            name="size"
-            value={selectedSize}
-            onChange={setSelectedSize}
-            options={sizeOptions}
-            icon="size"
-          />
-        )}
+        <PlayfulSelect
+          label={selectedCategory === "footwear" ? "ფეხსაცმლის ზომა" : "ზომა"}
+          name="size"
+          value={selectedSize}
+          onChange={setSelectedSize}
+          options={sizeOptions}
+          icon="size"
+        />
 
         {generalBrands.length > 0 ? (
           <PlayfulSelect

@@ -3,6 +3,8 @@ import {
   getCatalogItemKeywords,
   getCatalogItemLabel,
   getCatalogSectionLabel,
+  COSMETICS_GROUP,
+  COSMETICS_ITEM_OPTIONS,
   MATERIAL_TYPED_CATEGORIES,
   TOP_LEVEL_CATEGORY_SLUGS,
 } from "@/lib/catalog-taxonomy"
@@ -115,7 +117,7 @@ export function getCatalogDatabaseFilters(
       // must still appear on /catalog/kids — the section is matched separately below.
       section = category
       gender = ""
-    } else if (category === "accessories" || category === "vintage" || category === "perfume" || category === "cosmetics") {
+    } else if (category === "accessories" || category === "vintage" || category === "perfume") {
       categorySlug = category
     } else if (category === "footwear" || category === "bags") {
       addItemKeywords(itemKeywords, category)
@@ -188,7 +190,18 @@ export function applyCatalogFilters<T>(
 
   // Brand is exposed for perfume mode and remains backward-compatible for legacy URLs.
   if (filters.brand) next = next.eq("brand_name", filters.brand) as T & CatalogFilterable
-  if (MATERIAL_TYPED_CATEGORIES.has(filters.category) && filters.item_type) {
+  if (filters.category === "perfume") {
+    // Perfumery holds perfumes and cosmetics; the kind lives in listings.material.
+    const cosmeticsTypes = COSMETICS_ITEM_OPTIONS.map((item) => item.value)
+    if (filters.item_type === COSMETICS_GROUP && typeof next.in === "function") {
+      next = next.in("material", cosmeticsTypes) as T & CatalogFilterable
+    } else if (filters.item_type) {
+      next = next.eq("material", filters.item_type) as T & CatalogFilterable
+    } else if (filters.gender) {
+      // "ქალის / მამაკაცის / უნისექს სუნამოები" list perfumes only, never cosmetics.
+      next = next.or(`material.is.null,material.not.in.(${cosmeticsTypes.join(",")})`) as T & CatalogFilterable
+    }
+  } else if (MATERIAL_TYPED_CATEGORIES.has(filters.category) && filters.item_type) {
     next = next.eq("material", filters.item_type) as T & CatalogFilterable
   }
   if (filters.size) next = next.eq("size_label", filters.size) as T & CatalogFilterable
