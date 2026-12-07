@@ -13,10 +13,12 @@ const items = Array.from({ length: 10 }, (_, index) => makeListing({ id: `l-${in
 describe("mobile layout polish", () => {
   it("hero headline is phone-sized and CTAs sit in a 2-column row on phones", () => {
     const hero = read("components", "home", "HomeSearchHeroSection.tsx")
-    expect(hero).toContain("max-w-none text-balance text-[1.8rem]")
-    expect(hero).toContain("sm:text-[clamp(2.45rem,5vw,4.65rem)]")
-    expect(hero).toContain("mt-5 grid grid-cols-2 gap-3")
-    expect(hero).not.toContain("min-h-[380px] items-center gap-6 px-6 py-9")
+    // Compact hero (audit #3): smaller headline and paddings so listings appear sooner on phones.
+    expect(hero).toContain("max-w-none text-balance text-[1.45rem]")
+    expect(hero).toContain("sm:text-[clamp(2rem,3.6vw,3.25rem)]")
+    expect(hero).toContain("mt-3 grid grid-cols-2 gap-2.5")
+    expect(hero).not.toContain("min-h-[380px]")
+    expect(hero).not.toContain("text-[1.8rem]")
   })
 
   it("rail layout swipes on phones and becomes a grid from sm up", () => {

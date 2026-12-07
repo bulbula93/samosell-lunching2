@@ -7,6 +7,7 @@ import { createPublicServerClient } from "@/lib/supabase/public-server"
 import { PUBLIC_QUERY_TIMEOUT_MS, withQueryTimeout } from "@/lib/supabase/query-timeout"
 import { guardPublicLoad } from "@/lib/public-load-guard"
 import type { CatalogListing } from "@/types/marketplace"
+import { HOME_SECTION_CARD_LIMIT, latestWithoutVisibleVip } from "@/lib/home-sections"
 import type { StoryRailData } from "@/types/story"
 
 export const baseListingSelect =
@@ -241,7 +242,9 @@ const getCachedPublicHomePageData = unstable_cache(
       heroItems,
       vipItems,
       bannerItems,
-      latestItems: newestFirst.slice(0, 10),
+      // Newest-first pool large enough to replace every visible VIP card;
+      // the final de-duplicated list is cut in getPublicHomePageData.
+      latestItems: newestFirst.slice(0, HOME_SECTION_CARD_LIMIT * 2 + 2),
       popularItems,
       affordableItems,
       vintageItems,
@@ -249,7 +252,7 @@ const getCachedPublicHomePageData = unstable_cache(
       activeCount: usable.count ?? rows.length,
     }
   }),
-  ["home-public-data-v6"],
+  ["home-public-data-v7"],
   {
     // Must not be shorter than app/page.tsx revalidate: Next regenerates a page at the
     // SHORTEST data-cache window it reads. Freshness comes from tag invalidation.
@@ -263,14 +266,16 @@ export async function getPublicHomePageData(): Promise<PublicHomePageData> {
   const data = await getCachedPublicHomePageData()
   const now = Date.now()
   const refresh = (items: CatalogListing[]) => items.map((item) => refreshPromotion(item, now))
+  const vipItems = refresh(data.vipItems).filter((item) => item.is_vip).sort((a, b) =>
+    numberValue(b.promotion_tier) - numberValue(a.promotion_tier) ||
+    dateValue(b.published_at) - dateValue(a.published_at))
   return {
     ...data,
     heroItems: refresh(data.heroItems).filter((item) => item.is_vip && item.is_promoted && item.is_featured),
-    vipItems: refresh(data.vipItems).filter((item) => item.is_vip).sort((a, b) =>
-      numberValue(b.promotion_tier) - numberValue(a.promotion_tier) ||
-      dateValue(b.published_at) - dateValue(a.published_at)),
+    vipItems,
     bannerItems: refresh(data.bannerItems).filter((item) => item.is_home_banner),
-    latestItems: refresh(data.latestItems),
+    // Computed after expiry refresh: a VIP that just expired is back in "latest".
+    latestItems: latestWithoutVisibleVip(refresh(data.latestItems), vipItems),
     popularItems: refresh(data.popularItems),
     affordableItems: refresh(data.affordableItems),
     vintageItems: refresh(data.vintageItems),

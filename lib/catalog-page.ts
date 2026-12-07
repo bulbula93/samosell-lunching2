@@ -80,6 +80,7 @@ export function formatCount(value: number) {
 type CatalogFilterable = {
   or: (filters: string) => unknown
   eq: (column: string, value: string | boolean) => unknown
+  in?: (column: string, values: string[]) => unknown
   gte: (column: string, value: number | string) => unknown
   lte: (column: string, value: number) => unknown
 }
@@ -137,7 +138,30 @@ export function getCatalogDatabaseFilters(
   }
 }
 
-export function applyCatalogFilters<T>(query: T, filters: Record<string, string>) {
+/** Every stored spelling of a merged facet value (e.g. "Navy Blue" and "navy blue"). */
+export type CatalogFacetVariants = {
+  color?: readonly string[]
+  city?: readonly string[]
+}
+
+function matchAttribute<T>(
+  query: T & CatalogFilterable,
+  column: string,
+  value: string,
+  variants?: readonly string[],
+) {
+  const values = Array.from(new Set([value, ...(variants ?? [])].filter(Boolean)))
+  if (values.length > 1 && typeof query.in === "function") {
+    return query.in(column, values) as T & CatalogFilterable
+  }
+  return query.eq(column, value) as T & CatalogFilterable
+}
+
+export function applyCatalogFilters<T>(
+  query: T,
+  filters: Record<string, string>,
+  variants: CatalogFacetVariants = {},
+) {
   let next = query as T & CatalogFilterable
   const databaseFilters = getCatalogDatabaseFilters(filters)
 
@@ -167,8 +191,8 @@ export function applyCatalogFilters<T>(query: T, filters: Record<string, string>
     next = next.eq("material", filters.item_type) as T & CatalogFilterable
   }
   if (filters.size) next = next.eq("size_label", filters.size) as T & CatalogFilterable
-  if (filters.color) next = next.eq("color", filters.color) as T & CatalogFilterable
-  if (filters.city) next = next.eq("city", filters.city) as T & CatalogFilterable
+  if (filters.color) next = matchAttribute(next, "color", filters.color, variants.color)
+  if (filters.city) next = matchAttribute(next, "city", filters.city, variants.city)
   if (filters.condition) next = next.eq("condition", filters.condition) as T & CatalogFilterable
   if (databaseFilters.section) {
     next = next.or(`gender.eq.${databaseFilters.section},category_slug.eq.${databaseFilters.section}`) as T & CatalogFilterable

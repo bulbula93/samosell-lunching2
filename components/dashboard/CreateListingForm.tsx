@@ -21,6 +21,8 @@ import {
 } from "@/lib/listing-form"
 import {
   GEORGIA_CITIES,
+  LISTING_COLORS,
+  listingNeedsSizeField,
   normalizeListingSizeType,
   recommendedListingSizeType,
   sizeGroupMatchesType,
@@ -358,6 +360,14 @@ export default function CreateListingForm({
     () => Array.from(new Set([...GEORGIA_CITIES, ...(initialData.city ? [initialData.city] : [])])),
     [initialData.city],
   )
+  // Standard colours; an old free-text colour stays selectable on its own listing.
+  const colorOptions = useMemo(
+    () => Array.from(new Set<string>([...LISTING_COLORS, ...(initialData.color ? [initialData.color] : [])]))
+      .map((item) => ({ value: item, label: item })),
+    [initialData.color],
+  )
+  // Bags and accessories only have "One Size" — don't ask for a size there.
+  const showSizeField = listingNeedsSizeField(selectedCategorySlug, gender) || Boolean(sizeId)
 
   useEffect(() => {
     imagesRef.current = images
@@ -481,7 +491,7 @@ export default function CreateListingForm({
       return
     }
 
-    const validation = validateListingInput(formInput)
+    const validation = validateListingInput(formInput, { color: initialData.color, city: initialData.city })
     if (!validation.ok || images.length === 0) {
       setFieldErrors({
         ...(validation.ok ? {} : validation.fieldErrors),
@@ -878,7 +888,7 @@ export default function CreateListingForm({
             error={fieldErrors.brandId ?? fieldErrors.customBrand}
             extraSuggestions={isPerfume ? PERFUME_BRAND_NAMES : []}
           />
-          <SelectField
+          {showSizeField ? <SelectField
             id={sizeIdField}
             label={isPerfume
               ? "მოცულობა"
@@ -898,7 +908,7 @@ export default function CreateListingForm({
                   ? "აირჩიე საბავშვო ზომა"
                   : "აირჩიე ზომა"}
             error={fieldErrors.sizeId}
-          />
+          /> : null}
           {isPerfume ? (
             <SelectField
               id={materialId}
@@ -958,14 +968,14 @@ export default function CreateListingForm({
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
           {!isPerfume ? (
             <>
-              <TextInput
+              <SelectField
                 id={colorId}
                 label="ფერი"
                 value={color}
                 onChange={(value) => { setColor(value); clearFieldError("color") }}
+                options={colorOptions}
+                placeholder="აირჩიე ფერი"
                 error={fieldErrors.color}
-                maxLength={LISTING_TEXT_LIMITS.colorMax}
-                placeholder="მაგ: შავი"
               />
               <TextInput
                 id={materialId}

@@ -97,7 +97,7 @@ describe("Buyer liquidity operational checks",()=>{
     expect(page).toContain("Promise.all(")
     expect(page).not.toContain("Promise.allSettled")
     expect(page).not.toContain('dynamic = "force-dynamic"')
-    expect(content).toContain("!catalogUnavailable&&data.latestItems.length===0")
+    expect(content).toContain("!catalogUnavailable&&data.latestItems.length===0&&data.vipItems.length===0")
   })
   it("registers a daily retention task and retains aggregate view totals",()=>{
     const migration=readFileSync("supabase/migrations/20261012160000_schedule_buyer_liquidity_retention.sql","utf8")

@@ -124,3 +124,104 @@ export function getCatalogSizeLabels(
   if (current) labels.push(current)
   return Array.from(new Set(labels))
 }
+
+/**
+ * Standard colour list — the single source for the listing forms, server-side
+ * validation and the catalog colour facet. Legacy free-text values stay valid
+ * on listings that already have them (see `isAllowedListingAttribute`).
+ */
+export const LISTING_COLORS = [
+  "შავი",
+  "თეთრი",
+  "ნაცრისფერი",
+  "ბეჟი",
+  "კრემისფერი",
+  "ყავისფერი",
+  "წითელი",
+  "ბორდო",
+  "ვარდისფერი",
+  "ფორთოხლისფერი",
+  "ყვითელი",
+  "მწვანე",
+  "ზეთისხილისფერი",
+  "ცისფერი",
+  "ლურჯი",
+  "მუქი ლურჯი",
+  "იასამნისფერი",
+  "ოქროსფერი",
+  "ვერცხლისფერი",
+  "ჭრელი",
+] as const
+
+/** Case- and whitespace-insensitive key used to detect obvious duplicates ("Navy  Blue" = "navy blue"). */
+export function attributeKey(value?: string | null) {
+  return String(value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase("ka-GE")
+}
+
+/** Returns the standard spelling of a value from `list`, or null when it is not a standard value. */
+export function standardAttributeValue(list: readonly string[], value?: string | null): string | null {
+  const key = attributeKey(value)
+  if (!key) return null
+  return list.find((item) => attributeKey(item) === key) ?? null
+}
+
+/**
+ * New values must come from the standard list. A legacy value that the listing
+ * already has may be kept unchanged, so editing an old listing never forces a
+ * data rewrite.
+ */
+export function isAllowedListingAttribute(list: readonly string[], value: string | null, legacyValue?: string | null) {
+  if (!value) return true
+  if (standardAttributeValue(list, value)) return true
+  return Boolean(legacyValue) && attributeKey(legacyValue) === attributeKey(value)
+}
+
+export type FacetGroup = { label: string; variants: string[] }
+
+/**
+ * Merges facet values that differ only by case or extra whitespace. The label
+ * is the standard spelling when one exists, otherwise the first value seen.
+ * `variants` keeps every stored spelling so filtering still finds old listings.
+ */
+export function groupFacetValues(values: readonly string[], standard: readonly string[] = []): FacetGroup[] {
+  const groups = new Map<string, FacetGroup>()
+  for (const raw of values) {
+    const value = String(raw ?? "").trim()
+    const key = attributeKey(value)
+    if (!key) continue
+    const group = groups.get(key)
+    if (group) {
+      if (!group.variants.includes(value)) group.variants.push(value)
+      continue
+    }
+    groups.set(key, { label: standardAttributeValue(standard, value) ?? value.replace(/\s+/g, " "), variants: [value] })
+  }
+  return Array.from(groups.values())
+}
+
+/** Finds the facet group for a filter value from a URL (any spelling), keeping old links working. */
+export function findFacetGroup(groups: readonly FacetGroup[], value?: string | null): FacetGroup | null {
+  const key = attributeKey(value)
+  if (!key) return null
+  return groups.find((group) => attributeKey(group.label) === key) ?? null
+}
+
+/**
+ * Size types that make sense for a category. Bags and accessories only have
+ * "One Size", so the size field is hidden for them instead of being forced.
+ */
+export function allowedListingSizeTypes(categorySlug?: string | null, gender?: string | null): ListingSizeType[] {
+  const recommended = recommendedListingSizeType(categorySlug, gender)
+  if (recommended === "universal" || recommended === "perfume") return [recommended]
+  if (recommended === "shoes" || recommended === "kids_shoes") return [recommended, "universal"]
+  return Array.from(new Set<ListingSizeType>([recommended, "universal"]))
+}
+
+export function listingNeedsSizeField(categorySlug?: string | null, gender?: string | null) {
+  return recommendedListingSizeType(categorySlug, gender) !== "universal"
+}
+
+/** True when a stored size group may be used for the category/gender (server-side check). */
+export function sizeGroupAllowedForListing(groupName: string | null | undefined, categorySlug?: string | null, gender?: string | null) {
+  return allowedListingSizeTypes(categorySlug, gender).some((type) => sizeGroupMatchesType(groupName, type))
+}

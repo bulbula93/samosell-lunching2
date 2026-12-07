@@ -22,7 +22,7 @@ import {
   resolveCatalogState,
 } from "@/lib/catalog-page"
 import { CATALOG_SECTION_OPTIONS } from "@/lib/catalog-taxonomy"
-import { GEORGIA_CITIES } from "@/lib/marketplace-options"
+import { GEORGIA_CITIES, LISTING_COLORS, findFacetGroup, groupFacetValues } from "@/lib/marketplace-options"
 import {
   buildCatalogStructuredData,
   serializeJsonLd,
@@ -73,7 +73,7 @@ function rescueLabel(mode: string, resolvedQuery: string, originalQuery: string)
 export default async function CatalogView({ params = {} }: { params?: CatalogPageParams }) {
   const { filters, sort, page, queryParams, currentPath } = resolveCatalogState(params)
   const { q, category, item_type, brand, size, color, city, condition, gender, vip, sale_type, min_price, max_price, recent } = filters
-  const filterValues = { q, category, item_type, brand, size, color, city, condition, gender, vip, sale_type, sort, min_price, max_price, recent }
+  const filterValuesFromUrl = { q, category, item_type, brand, size, color, city, condition, gender, vip, sale_type, sort, min_price, max_price, recent }
   const databaseFilters = getCatalogDatabaseFilters(filters)
   const useRankedSearch = Boolean(databaseFilters.query && sort === "relevance" && !sale_type)
   const analyticsAllowed = await serverAllowsAnalytics()
@@ -91,6 +91,19 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
     }),
   ])
   const user = authResponse.data.user
+
+  // Colours/cities that differ only by case or spacing are one filter option.
+  // Old URLs with any spelling still select the merged option and match every
+  // stored spelling, so older listings stay findable.
+  const colorGroups = groupFacetValues(filterOptions.colors, LISTING_COLORS)
+  const cityGroups = groupFacetValues([...GEORGIA_CITIES, ...filterOptions.cities], GEORGIA_CITIES)
+  const selectedColorGroup = findFacetGroup(colorGroups, color)
+  const selectedCityGroup = findFacetGroup(cityGroups, city)
+  const filterValues = {
+    ...filterValuesFromUrl,
+    color: selectedColorGroup?.label ?? color,
+    city: selectedCityGroup?.label ?? city,
+  }
 
   let rankingVersion: string | null = null
   let experimentId: string | null = null
@@ -117,7 +130,8 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
       .from("listings_catalog")
       .select(CATALOG_LISTING_SELECT, { count: "exact" })
       .eq("status", "active"),
-    filters
+    filters,
+    { color: selectedColorGroup?.variants, city: selectedCityGroup?.variants },
   )
 
   switch (sort) {
@@ -242,8 +256,8 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
   const recentHref = buildCatalogUrl(recentParams)
 
   const categories = CATALOG_SECTION_OPTIONS.map((item) => ({ slug: item.value, name: item.label }))
-  const uniqueColors = filterOptions.colors
-  const cityOptions = Array.from(new Set([...GEORGIA_CITIES, ...filterOptions.cities]))
+  const uniqueColors = colorGroups.map((group) => group.label)
+  const cityOptions = cityGroups.map((group) => group.label)
 
   const favoriteIds = (favoritesResponse.data ?? []).map((item) => item.listing_id)
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))

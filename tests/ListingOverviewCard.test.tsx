@@ -283,40 +283,18 @@ describe("ListingOverviewCard — contact card on phones", () => {
     expect(screen.getByRole("link", { name: ka.listingDetail.loginToMessage })).toBeInTheDocument()
   })
   describe("description card", () => {
-    const listing = () => makeListing({ description: "მოკლე აღწერა" })
-    const askButton = () => within(screen.getByTestId("listing-description")).queryByText("კითხვა გამყიდველს")
-
-    it("shows a chat button for signed-in buyers", () => {
-      render(<ListingOverviewCard {...baseProps} isAuthenticated canChat listing={listing()} />)
-      expect(askButton()?.tagName).toBe("BUTTON")
+    // The second "კითხვა გამყიდველს" button duplicated the main contact action
+    // (same chat / same login redirect) and was removed.
+    it("has no duplicate chat button; the main contact action stays", () => {
+      render(<ListingOverviewCard {...baseProps} isAuthenticated canChat listing={makeListing({ description: "მოკლე აღწერა" })} />)
+      expect(within(screen.getByTestId("listing-description")).queryByText("კითხვა გამყიდველს")).toBeNull()
+      expect(screen.getAllByRole("button", { name: ka.listingDetail.messageSeller })).toHaveLength(1)
     })
 
-    it("sends guests to login and back to the listing", () => {
-      render(<ListingOverviewCard {...baseProps} listing={listing()} />)
-      const link = askButton()?.closest("a")
-      expect(link?.getAttribute("href")).toMatch(/^\/login\?next=/)
+    it("guests still get exactly one login-to-message action", () => {
+      render(<ListingOverviewCard {...baseProps} listing={makeListing({ description: "მოკლე აღწერა" })} />)
+      expect(screen.queryByText("კითხვა გამყიდველს")).toBeNull()
+      expect(screen.getAllByRole("link", { name: ka.listingDetail.loginToMessage })).toHaveLength(1)
     })
-
-    it("hides the button for the owner", () => {
-      render(<ListingOverviewCard {...baseProps} isOwner isAuthenticated canChat listing={listing()} />)
-      expect(askButton()).toBeNull()
-    })
-
-    it("hides the button when the seller cannot be messaged", () => {
-      render(<ListingOverviewCard {...baseProps} isAuthenticated canChat={false} listing={listing()} />)
-      expect(askButton()).toBeNull()
-    })
-
-    it("hides the button on inactive listings", () => {
-      render(<ListingOverviewCard {...baseProps} isAuthenticated canChat listing={makeListing({ description: "x", status: "sold" })} />)
-      expect(askButton()).toBeNull()
-    })
-  })
-
-  it("keeps the description chat button off phones, where the sticky bar already has one", () => {
-    render(<ListingOverviewCard {...baseProps} listing={makeListing({ description: "მოკლე" })} />)
-    const ask = within(screen.getByTestId("listing-description")).getByText("კითხვა გამყიდველს")
-    expect(ask.className).toMatch(/(^|\s)hidden(\s|$)/)
-    expect(ask.className).toContain("md:inline-flex")
   })
 })

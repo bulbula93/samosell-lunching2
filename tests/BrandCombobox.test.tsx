@@ -12,7 +12,7 @@ describe("optional Other brand choice", () => {
     const input = screen.getByRole("combobox", { name: /ბრენდი/ })
     expect(input).toHaveValue("Zara")
     expect(document.querySelector('option[value="სხვა"]')).not.toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: /^სხვა$/ }))
+    fireEvent.click(screen.getByRole("button", { name: /სხვა/ }))
     expect(input).toHaveValue("სხვა")
     expect(screen.getByRole("status")).toHaveTextContent('"brandId":"","customBrand":"სხვა"')
     fireEvent.change(input, { target: { value: "Zara" } })
