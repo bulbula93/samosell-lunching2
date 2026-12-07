@@ -1,3 +1,4 @@
+import { REVIEWS_ENABLED } from "@/lib/review-feature"
 import "server-only"
 
 import { unstable_cache } from "next/cache"
@@ -31,7 +32,10 @@ const loadPublicSeller = async (id: string, username: string) => {
     withQueryTimeout((signal) => supabase.from("profiles").select(publicProfileSelect).eq("id", id).eq("username", username).abortSignal(signal).maybeSingle()),
     withQueryTimeout(supabase.from("listings_catalog").select(listingSelect).eq("status", "active").eq("seller_id", id).eq("seller_username", username).order("published_at", { ascending: false })),
     withQueryTimeout((signal) => supabase.rpc("get_public_seller_listing_counts", { p_seller_id: id }, { get: isReadOnlyPreview() }).abortSignal(signal).maybeSingle()),
-    fetchSellerReviewData(supabase, id, { limit: 8 }),
+    // Reviews are paused (lib/review-feature.ts): no query, empty summary.
+    REVIEWS_ENABLED
+      ? fetchSellerReviewData(supabase, id, { limit: 8 })
+      : Promise.resolve({ summary: { reviewCount: 0, averageScore: null }, reviews: [] }),
   ])
   const error = profile.error || listings.error || counts.error
   if (error) throw new Error("PUBLIC_SELLER_DATA_FAILED", { cause: error })

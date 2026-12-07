@@ -1,3 +1,4 @@
+import { REVIEWS_ENABLED } from "@/lib/review-feature"
 import PromotionExpiry from "@/components/shared/PromotionExpiry"
 import type { Metadata } from "next"
 import { cache } from "react"
@@ -353,10 +354,10 @@ export default async function SellerPage({ params }: { params: Promise<{ usernam
               </div>
             </StoreHeroSurface>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            <div className={`mt-6 grid gap-3 ${REVIEWS_ENABLED ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
               <div className="rounded-2xl border border-line bg-[#fff6ed] p-5"><p className="text-3xl font-black text-brand">{activeListingsCount}</p><p className="mt-1 text-xs uppercase tracking-[0.12em] text-[#817e75]">აქტიური განცხადება</p></div>
               <div className="rounded-2xl border border-line bg-[#fff6ed] p-5"><p className="text-2xl font-bold text-brand">{formatSellerTenure(profile.created_at) || "—"}</p><p className="mt-1 text-xs uppercase tracking-[0.12em] text-[#817e75]">SamoSell-ზე</p></div>
-              <div className="rounded-2xl border border-line bg-[#fff6ed] p-5"><a href="#seller-reviews-heading" className="block transition hover:text-[#ab7657]"><p className="text-3xl font-black text-brand">{sellerReviewData.summary.reviewCount > 0 && sellerReviewData.summary.averageScore !== null ? "★ " + sellerReviewData.summary.averageScore.toFixed(1) : "—"}</p><p className="mt-1 text-xs uppercase tracking-[0.12em] text-[#817e75]">{sellerReviewData.summary.reviewCount} შეფასება →</p></a></div>
+              {REVIEWS_ENABLED ? <div className="rounded-2xl border border-line bg-[#fff6ed] p-5"><a href="#seller-reviews-heading" className="block transition hover:text-[#ab7657]"><p className="text-3xl font-black text-brand">{sellerReviewData.summary.reviewCount > 0 && sellerReviewData.summary.averageScore !== null ? "★ " + sellerReviewData.summary.averageScore.toFixed(1) : "—"}</p><p className="mt-1 text-xs uppercase tracking-[0.12em] text-[#817e75]">{sellerReviewData.summary.reviewCount} შეფასება →</p></a></div> : null}
             </div>
           </div>
         </section>
@@ -516,7 +517,7 @@ export default async function SellerPage({ params }: { params: Promise<{ usernam
                 </div>
               </div>
 
-              <section aria-label="გამყიდველის შეფასებები" className="mt-4 rounded-2xl border border-[#efe5dc] bg-white p-4 sm:p-5">
+              {REVIEWS_ENABLED ? <section aria-label="გამყიდველის შეფასებები" className="mt-4 rounded-2xl border border-[#efe5dc] bg-white p-4 sm:p-5">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-base font-bold text-[#073f3b]">შეფასებები</h3>
                   <a href="#seller-reviews-heading" className="shrink-0 text-xs font-semibold text-[#aa4a00] hover:underline">ყველა →</a>
@@ -529,7 +530,7 @@ export default async function SellerPage({ params }: { params: Promise<{ usernam
                 ) : (
                   <p className="mt-3 text-sm text-text-soft">შეფასებები ჯერ არ არის</p>
                 )}
-              </section>
+              </section> : null}
 
               {hasSellerContacts ? (
                 <section aria-label="საკონტაქტო ინფორმაცია" className="mt-7 border-t border-[#efe5dc] pt-5">
@@ -636,7 +637,7 @@ export default async function SellerPage({ params }: { params: Promise<{ usernam
         pagePath={`/seller/${username}`}
         className="pb-10 sm:pb-12"
       />
-      <SellerReviewsSection data={sellerReviewData} />
+      {REVIEWS_ENABLED ? <SellerReviewsSection data={sellerReviewData} /> : null}
     </main>
   )
 }

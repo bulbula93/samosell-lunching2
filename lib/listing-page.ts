@@ -1,3 +1,4 @@
+import { REVIEWS_ENABLED } from "@/lib/review-feature"
 import type { Metadata } from "next"
 import type { User } from "@supabase/supabase-js"
 import { cache } from "react"
@@ -348,7 +349,8 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
     user && !isOwner && (isActive || isBuyerParticipant),
   )
   const shouldLoadFavoriteData = Boolean(user && !isOwner && isActive)
-  const reviewDataQuery = listing.seller_id
+  // Reviews are paused (lib/review-feature.ts): skip the query entirely.
+  const reviewDataQuery = REVIEWS_ENABLED && listing.seller_id
     ? fetchSellerReviewData(supabase, listing.seller_id, {
         listingId: listing.id,
         limit: 12,
@@ -440,6 +442,7 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
     !isBlockedBySeller &&
     !sellerProfile?.is_suspended
   const canReview = Boolean(
+    REVIEWS_ENABLED &&
     listing.status === "sold" &&
       isSelectedBuyer &&
       !isBlocked &&

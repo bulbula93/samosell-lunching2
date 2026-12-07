@@ -1,5 +1,6 @@
 "use server"
 
+import { REVIEWS_ENABLED } from "@/lib/review-feature"
 import { invalidatePublicMarketplace } from "@/lib/public-marketplace-invalidation"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
@@ -22,6 +23,11 @@ export async function upsertListingReviewAction(formData: FormData) {
   const requestedChatId = String(formData.get("chatId") || "")
   const chatId = isChatUuid(requestedChatId) ? requestedChatId : null
   const validation = validateReviewInput(formData.get("score"), formData.get("comment"))
+
+  // Reviews are paused (lib/review-feature.ts): refuse new or edited reviews server-side.
+  if (!REVIEWS_ENABLED) {
+    redirect(withSafeFeedback(chatId ? `/dashboard/chats/${chatId}` : fallback, "review", "error"))
+  }
 
   // Keep ordinary listing-form validation immediate and backwards compatible.
   if (!chatId && (!isUuid(listingId) || !validation.ok)) {

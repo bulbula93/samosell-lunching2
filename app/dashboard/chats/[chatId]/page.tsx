@@ -1,3 +1,4 @@
+import { REVIEWS_ENABLED } from "@/lib/review-feature"
 import { hydrateStoryContexts } from "@/lib/chat-story-context"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -112,7 +113,8 @@ export default async function ChatThreadPage({
   const listingIsPublic = listingStatus === "active"
   const role = typedThread.buyer_id === user.id ? "buyer" : "seller"
   const isBlocked = isSupportThread ? false : Boolean(blockResult.data)
-  const mayReview = typedThread.chat_type === "listing"
+  const mayReview = REVIEWS_ENABLED
+    && typedThread.chat_type === "listing"
     && role === "buyer"
     && listingStatus === "sold"
     && listingStateResult.data?.sold_to_user_id === user.id
