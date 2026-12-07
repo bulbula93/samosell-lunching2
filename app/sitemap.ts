@@ -5,6 +5,7 @@ import { getSiteUrl } from "@/lib/seo"
 import { createPublicServerClient } from "@/lib/supabase/public-server"
 import { withQueryTimeout } from "@/lib/supabase/query-timeout"
 import lastKnownGood from "@/lib/seo-sitemap-snapshot.json"
+import { getIndexableLandingPaths } from "@/lib/catalog-landing-server"
 
 // Never freeze the sitemap at build time. Cache only the validated DB inventory;
 // Next keeps the previous cached value if its background refresh throws.
@@ -113,6 +114,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ]
 
+  // New landing pages (cosmetics, perfume/cosmetics sub-categories) appear only
+  // while they meet the inventory rule; existing entries above are unchanged.
+  const landingRoutes: MetadataRoute.Sitemap = (await getIndexableLandingPaths()).map((path) => ({
+    url: `${siteUrl}${path}`,
+    changeFrequency: "daily" as const,
+    priority: 0.6,
+  }))
+
   let inventory: SitemapInventory
   try {
     inventory = await getCachedInventory()
@@ -125,7 +134,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const seen = new Set<string>()
-  return [...routes, ...inventoryEntries(siteUrl, inventory)].filter((entry) => {
+  return [...routes, ...landingRoutes, ...inventoryEntries(siteUrl, inventory)].filter((entry) => {
     if (seen.has(entry.url)) return false
     seen.add(entry.url)
     return true

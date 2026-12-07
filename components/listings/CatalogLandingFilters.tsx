@@ -54,33 +54,53 @@ export default function CatalogLandingFilters({
   if (values.sale_type === "gift") chips.push({ key: "sale_type", label: "🎁 ჩუქება" })
   if (values.min_price || values.max_price) chips.push({ key: "price", label: `${values.min_price || "0"}–${values.max_price || "∞"} ₾` })
   const activeCount = chips.filter((chip) => chip.key !== "q").length
+  const collapsed = values.category === "perfume" || values.category === "cosmetics"
+  const renderForm = (className: string) => (
+    <form action="/catalog" className={className}>
+      {values.recent === "7" ? <input type="hidden" name="recent" value="7" /> : null}
+      <div className="mb-3 flex items-end gap-3">
+        <label className="min-w-0 flex-1">
+          <span className="mb-1.5 block text-xs font-semibold text-text-soft">ძებნა</span>
+          <input
+            type="search"
+            name="q"
+            defaultValue={values.q}
+            placeholder={ka.nav.searchPlaceholder}
+            className="ui-input"
+          />
+        </label>
+        <button type="submit" className="ui-btn-primary shrink-0 !font-semibold">{ka.catalog.apply}</button>
+        <Link href={catalogFilterResetHref(values)} className="ui-btn-secondary shrink-0 !font-semibold">{ka.catalog.clear}</Link>
+      </div>
+      <CatalogFilterFields
+        key={`${values.category}:${values.item_type}:${values.size}`}
+        options={options}
+        values={values}
+      />
+    </form>
+  )
 
   return (
     <section aria-label="კატალოგის ფილტრები" className="mt-6">
       <MobileFiltersDrawer options={options} values={values} activeCount={activeCount} />
 
-      <form action="/catalog" className="ui-card hidden p-3 lg:block">
-        {values.recent === "7" ? <input type="hidden" name="recent" value="7" /> : null}
-        <div className="mb-3 flex items-end gap-3">
-          <label className="min-w-0 flex-1">
-            <span className="mb-1.5 block text-xs font-semibold text-text-soft">ძებნა</span>
-            <input
-              type="search"
-              name="q"
-              defaultValue={values.q}
-              placeholder={ka.nav.searchPlaceholder}
-              className="ui-input"
-            />
-          </label>
-          <button type="submit" className="ui-btn-primary shrink-0 !font-semibold">{ka.catalog.apply}</button>
-          <Link href={catalogFilterResetHref(values)} className="ui-btn-secondary shrink-0 !font-semibold">{ka.catalog.clear}</Link>
-        </div>
-        <CatalogFilterFields
-          key={`${values.category}:${values.item_type}:${values.size}`}
-          options={options}
-          values={values}
-        />
-      </form>
+      {collapsed ? (
+        // Perfume/cosmetics: the large panel stays behind one button on desktop
+        // (mobile already uses the drawer button). Native <details>, no client JS.
+        <details className="group/filters hidden lg:block">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-2xl border border-line bg-white px-4 py-2 text-sm font-semibold text-text transition hover:border-brand/35 hover:bg-brand-soft/45 hover:text-brand [&::-webkit-details-marker]:hidden">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-brand" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+            <span>{ka.catalog.filters}</span>
+            {activeCount > 0 ? (
+              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-2 text-xs font-bold text-white" aria-label={`${activeCount} აქტიური`}>{activeCount}</span>
+            ) : null}
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-text-soft transition group-open/filters:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          {renderForm("ui-card mt-3 p-3")}
+        </details>
+      ) : (
+        renderForm("ui-card hidden p-3 lg:block")
+      )}
 
       {chips.length > 0 ? (
         <div

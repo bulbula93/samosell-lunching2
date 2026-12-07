@@ -6,6 +6,8 @@ type CatalogPaginationProps = {
   totalItems: number
   pageSize: number
   pageHref: (page: number) => string
+  /** New landing pages don't publish listing counts. */
+  hideTotal?: boolean
 }
 
 function buildWindow(page: number, totalPages: number) {
@@ -35,7 +37,7 @@ function navButtonClass(disabled: boolean) {
   ].join(" ")
 }
 
-export default function CatalogPagination({ page, totalPages, totalItems, pageSize, pageHref }: CatalogPaginationProps) {
+export default function CatalogPagination({ page, totalPages, totalItems, pageSize, pageHref, hideTotal = false }: CatalogPaginationProps) {
   if (totalItems <= pageSize) return null
 
   const rangeStart = (page - 1) * pageSize + 1
@@ -49,10 +51,12 @@ export default function CatalogPagination({ page, totalPages, totalItems, pageSi
     >
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm font-semibold text-text-soft">
-            <span className="font-black text-brand">{totalItems}</span> განცხადებიდან ნაჩვენებია{" "}
-            <span className="font-black text-brand">{rangeStart}–{rangeEnd}</span>
-          </p>
+          {hideTotal ? null : (
+            <p className="text-sm font-semibold text-text-soft">
+              <span className="font-black text-brand">{totalItems}</span> განცხადებიდან ნაჩვენებია{" "}
+              <span className="font-black text-brand">{rangeStart}–{rangeEnd}</span>
+            </p>
+          )}
           <span className="rounded-full bg-brand-soft/55 px-3 py-1.5 text-xs font-black text-brand">
             გვერდი {page} / {totalPages}
           </span>

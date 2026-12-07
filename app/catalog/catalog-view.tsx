@@ -1,4 +1,6 @@
-import { resolveCatalogSeo, type CatalogPageParams } from "@/lib/catalog-seo"
+import { landingFromParams, resolveCatalogSeo, type CatalogPageParams } from "@/lib/catalog-seo"
+import { getLandingSeoContext } from "@/lib/catalog-landing-server"
+import CatalogSubcategoryNav from "@/components/listings/CatalogSubcategoryNav"
 import { serverAllowsAnalytics } from "@/lib/browser-consent-server"
 import { isReadOnlyPreview } from "@/lib/preview-read-only"
 import { randomUUID } from "node:crypto"
@@ -261,7 +263,28 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
 
   const favoriteIds = (favoritesResponse.data ?? []).map((item) => item.listing_id)
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
-  const catalogSeo = resolveCatalogSeo(params)
+  const landing = landingFromParams(params)
+  const catalogSeo = resolveCatalogSeo(params, await getLandingSeoContext(landing))
+  // Perfume and cosmetics show sub-category cards; the two families link to each other
+  // without mixing their listings.
+  const subcategoryParent = category === "perfume" || category === "cosmetics" ? category : null
+  const crossLink = category === "perfume"
+    ? { href: "/catalog/cosmetics", label: "კოსმეტიკა" }
+    : category === "cosmetics" ? { href: "/catalog/perfume", label: "სუნამოები" } : undefined
+  const onlyLandingFilters = landing
+    ? Object.keys(filterValuesFromUrl).every((key) => {
+        const value = filterValuesFromUrl[key as keyof typeof filterValuesFromUrl]
+        return !value || key === "category" || key === "sort" && value === "latest" || key === landing.subcategory?.filterKey
+      })
+    : false
+  const landingEmptyState = landing && onlyLandingFilters && page === 1
+    ? {
+        title: `${landing.label} — განცხადებები ჯერ არ არის`,
+        description: "ამ კატეგორიაში ჯერ არავის განუთავსებია ნივთი. თუ გაქვს გასაყიდი, დაამატე უფასოდ.",
+        ctaHref: "/dashboard/listings/new",
+        ctaLabel: "განათავსე განცხადება",
+      }
+    : undefined
   const catalogStructuredData = !queryError && catalogSeo.indexable && page <= totalPages
     ? buildCatalogStructuredData({
         canonicalPath: catalogSeo.canonicalPath,
@@ -320,7 +343,16 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
       <SiteHeader authenticatedUser={user} />
       <main className="min-h-screen bg-bg text-text">
         <section className="ui-container py-7 sm:py-10">
-          {!queryError ? <CatalogPageHeader totalCount={totalCount} categorySeo={catalogSeo.categorySeo} /> : null}
+          {!queryError ? <CatalogPageHeader totalCount={totalCount} categorySeo={catalogSeo.headerSeo} hideCount={Boolean(landing)} /> : null}
+
+          {subcategoryParent ? (
+            <CatalogSubcategoryNav
+              parent={subcategoryParent}
+              parentLabel={subcategoryParent === "perfume" ? "ყველა სუნამო" : "ყველა კოსმეტიკა"}
+              active={landing?.subcategory ?? null}
+              related={crossLink}
+            />
+          ) : null}
 
           <CatalogLandingFilters
             categories={categories}
@@ -369,6 +401,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
               currentPath={currentPath}
               favoriteIds={favoriteIds}
               searchId={searchId}
+              emptyState={landingEmptyState}
             />
           </div> : null}
 
@@ -389,7 +422,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
           ) : null}
 
           <div className="mt-10">
-            <CatalogPagination page={page} totalPages={totalPages} totalItems={totalCount} pageSize={PAGE_SIZE} pageHref={(nextPage: number) => getCatalogPath(queryParams, nextPage)} />
+            <CatalogPagination page={page} totalPages={totalPages} totalItems={totalCount} pageSize={PAGE_SIZE} pageHref={(nextPage: number) => getCatalogPath(queryParams, nextPage)} hideTotal={Boolean(landing)} />
           </div>
           {catalogSeo.categorySeo && catalogSeo.indexable && page === 1 && !queryError ? <CategorySeoContent seo={catalogSeo.categorySeo} /> : null}
         </section>

@@ -1,12 +1,14 @@
-import type { getCategorySeo } from "@/lib/seo"
 import { ka } from "@/lib/i18n/ka"
 
 export default function CatalogPageHeader({
   totalCount,
   categorySeo,
+  hideCount = false,
 }: {
   totalCount: number
-  categorySeo?: ReturnType<typeof getCategorySeo>
+  categorySeo?: { h1: string; intro: string } | null
+  /** New landing pages don't publish listing counts. */
+  hideCount?: boolean
 }) {
   return (
     <header className="flex flex-col gap-2 border-b border-line pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:pb-6">
@@ -23,11 +25,13 @@ export default function CatalogPageHeader({
         <p className="mt-1 max-w-2xl text-sm leading-6 text-text-soft sm:mt-2 sm:leading-7">{categorySeo?.intro ?? ka.catalog.description}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
-        <p className="shrink-0 text-sm font-bold text-text" aria-live="polite">
-          {new Intl.NumberFormat("ka-GE").format(totalCount)} ნივთი
-        </p>
-      </div>
+      {hideCount ? null : (
+        <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
+          <p className="shrink-0 text-sm font-bold text-text" aria-live="polite">
+            {new Intl.NumberFormat("ka-GE").format(totalCount)} ნივთი
+          </p>
+        </div>
+      )}
     </header>
   )
 }

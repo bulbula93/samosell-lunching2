@@ -1,7 +1,8 @@
 import "server-only"
 import { unstable_cache } from "next/cache"
 import { applyCatalogFilters, resolveCatalogState } from "@/lib/catalog-page"
-import { buildCatalogMetadata, resolveCatalogSeo, type CatalogPageParams } from "@/lib/catalog-seo"
+import { buildCatalogMetadata, landingFromParams, resolveCatalogSeo, type CatalogPageParams } from "@/lib/catalog-seo"
+import { getLandingSeoContext } from "@/lib/catalog-landing-server"
 import { createPublicServerClient } from "@/lib/supabase/public-server"
 import { withQueryTimeout } from "@/lib/supabase/query-timeout"
 import { PAGE_SIZE } from "@/lib/catalog-page"
@@ -35,6 +36,14 @@ function reportSeoMetadata(params: CatalogPageParams, result: ReturnType<typeof 
 }
 
 export async function buildServerCatalogMetadata(params: CatalogPageParams = {}) {
+  const landing = landingFromParams(params)
+  if (landing) {
+    // New landing pages: indexability follows verified inventory (see catalog-landing-server).
+    const context = await getLandingSeoContext(landing)
+    const { page } = resolveCatalogState(params)
+    const pastEnd = context?.inventory !== undefined && (page - 1) * PAGE_SIZE >= context.inventory && page > 1
+    return buildCatalogMetadata(pastEnd ? { ...params, pagination_empty: "1" } : params, context)
+  }
   const { filters, page } = resolveCatalogState(params)
   if (page > 1 && resolveCatalogSeo(params).indexable) {
     try {
