@@ -1,3 +1,4 @@
+import Image from "next/image"
 import Link from "next/link"
 import HeroListingCarousel from "@/components/home/HeroListingCarousel"
 import type { HeroListingItem } from "@/components/home/HeroListingCarousel"
@@ -28,9 +29,26 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
     <section className="bg-white px-3 pb-4 pt-2 sm:px-4 sm:pb-8 sm:pt-4">
       <div className="ui-container !px-0">
         <div
-          className="relative overflow-hidden rounded-[24px] border sm:rounded-[30px] border-[#e8ded3] bg-[#ead0bd] bg-cover bg-center bg-no-repeat shadow-[0_18px_60px_rgba(7,63,59,0.08)]"
-          style={{ backgroundImage: "url('/brand/samosell-hero-bg.jpg')" }}
+          className="relative overflow-hidden rounded-[24px] border sm:rounded-[30px] border-[#e8ded3] bg-[#ecccb8] shadow-[0_18px_60px_rgba(7,63,59,0.08)]"
         >
+          {/* The whole photo is always visible: it scales proportionally (never cropped)
+              and sits bottom-right; its left/top edges fade into the wall-coloured box. */}
+          <Image
+            src="/brand/samosell-hero-bg.jpg"
+            alt=""
+            aria-hidden="true"
+            width={1600}
+            height={900}
+            priority
+            unoptimized
+            className="pointer-events-none absolute bottom-0 right-0 h-auto max-h-full w-auto max-w-full select-none"
+            style={{
+              maskImage: "linear-gradient(to right, transparent 0%, #000 22%), linear-gradient(to bottom, transparent 0%, #000 14%)",
+              WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 22%), linear-gradient(to bottom, transparent 0%, #000 14%)",
+              maskComposite: "intersect",
+              WebkitMaskComposite: "source-in",
+            }}
+          />
           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,251,246,0.94)_0%,rgba(255,251,246,0.86)_55%,rgba(255,251,246,0.55)_100%)] sm:bg-[linear-gradient(90deg,rgba(255,251,246,0.95)_0%,rgba(255,251,246,0.78)_34%,rgba(255,251,246,0.06)_56%,rgba(255,251,246,0.00)_100%)]" />
 
           <div className={`relative grid items-center gap-4 px-4 pt-4 sm:min-h-[300px] sm:gap-6 sm:px-9 sm:py-8 lg:gap-10 lg:px-12 lg:py-9 ${carouselItems.length > 0 ? "pb-10 lg:grid-cols-[0.82fr_1.18fr]" : "pb-4 lg:grid-cols-1"}`}>
