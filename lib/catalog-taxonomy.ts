@@ -66,6 +66,8 @@ export const COSMETICS_ITEM_OPTIONS: CatalogItemOption[] = [
   { value: "lipstick", label: "ტუჩსაცხი", genders: ["women", "men", "unisex"], keywords: ["ტუჩსაცხი", "lipstick", "lip gloss"] },
   { value: "mascara", label: "ტუში", genders: ["women", "men", "unisex"], keywords: ["ტუში", "mascara"] },
   { value: "foundation", label: "ტონალური კრემი", genders: ["women", "men", "unisex"], keywords: ["ტონალური", "foundation"] },
+  // Anything outside the types above; shown only on /catalog/cosmetics (no own landing page).
+  { value: "other", label: "სხვა", genders: ["women", "men", "unisex"], keywords: ["კოსმეტიკა", "cosmetics"] },
 ]
 
 export const COSMETICS_TYPE_VALUES: ReadonlySet<string> = new Set(COSMETICS_ITEM_OPTIONS.map((item) => item.value))
