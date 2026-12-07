@@ -190,3 +190,12 @@ describe("collapsed desktop filters", () => {
     expect(source).toContain('renderForm("ui-card hidden p-3 lg:block")')
   })
 })
+
+describe("cosmetics 'other' type", () => {
+  it("offers სხვა as a valid type without creating a landing page", async () => {
+    const { COSMETICS_ITEM_OPTIONS, COSMETICS_TYPE_VALUES } = await import("@/lib/catalog-taxonomy")
+    expect(COSMETICS_ITEM_OPTIONS.at(-1)).toMatchObject({ value: "other", label: "სხვა" })
+    expect(COSMETICS_TYPE_VALUES.has("other")).toBe(true)
+    expect(getCatalogSubcategory("cosmetics", "other")).toBeNull()
+  })
+})
