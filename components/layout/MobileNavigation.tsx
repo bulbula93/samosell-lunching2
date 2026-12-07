@@ -110,7 +110,7 @@ export default function MobileNavigation({
           <button
             type="button"
             aria-label={ka.nav.closeMenu}
-            className="absolute inset-0 bg-text/40 backdrop-blur-[2px]"
+            className="samosell-menu-backdrop absolute inset-0 bg-text/40 backdrop-blur-[2px]"
             onClick={() => setOpen(false)}
           />
           <div
@@ -119,35 +119,48 @@ export default function MobileNavigation({
             role="dialog"
             aria-modal="true"
             aria-label="მობილური ნავიგაცია"
-            className="absolute inset-y-0 right-0 flex h-[100dvh] w-[min(92vw,390px)] flex-col overflow-y-auto overscroll-contain bg-bg shadow-[-24px_0_60px_rgba(7,63,59,0.18)]"
+            className="samosell-menu-drawer absolute inset-y-0 left-0 flex h-[100dvh] w-[min(86vw,360px)] flex-col overflow-y-auto overscroll-contain rounded-r-[28px] bg-white shadow-[24px_0_60px_rgba(7,63,59,0.18)]"
           >
-            <div className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-bg/95 px-5 py-4 backdrop-blur">
-              <Link href="/" onClick={() => setOpen(false)} className="font-logo text-2xl font-black tracking-[-0.04em] text-brand">
-                {ka.brand}
+            <div
+              className="sticky top-0 z-20 flex items-center justify-between bg-white/95 px-5 pb-3 backdrop-blur"
+              style={{ paddingTop: "calc(1rem + env(safe-area-inset-top))" }}
+            >
+              <Link
+                href="/"
+                onClick={() => setOpen(false)}
+                aria-label="SAMOSELL-ის მთავარ გვერდზე დაბრუნება"
+                className="inline-flex min-h-11 items-center"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- same static SVG logo as the header */}
+                <img src="/brand/samosell-header-logo.svg" alt="Samo$ell" width={164} height={50} className="h-[34px] w-auto" />
               </Link>
               <button
                 ref={closeButtonRef}
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={ka.nav.closeMenu}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-2xl text-text"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface-alt text-text transition hover:bg-brand-soft"
               >
-                ×
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
               </button>
             </div>
 
-            <div className="border-b border-line p-5">
+            <div className="px-5 pb-4 pt-1">
               <MarketplaceSearch compact id="mobile-menu-marketplace-search" />
             </div>
 
-            <nav aria-label="მობილური კატეგორიები" className="p-3">
+            <nav aria-label="მობილური კატეგორიები" className="border-t border-line/70 px-3 py-3">
               <Link
                 href="/catalog"
                 onClick={() => setOpen(false)}
-                className="flex min-h-12 items-center rounded-xl px-4 text-base font-bold text-text transition hover:bg-brand-soft"
+                className="flex min-h-12 items-center justify-between rounded-2xl bg-brand-soft/60 px-4 text-base font-black text-brand transition hover:bg-brand-soft"
               >
-                {ka.nav.catalog}
+                <span>{ka.nav.catalog}</span>
+                <span aria-hidden="true" className="text-lg">→</span>
               </Link>
+              <p className="px-4 pb-1 pt-4 text-[11px] font-black uppercase tracking-[0.14em] text-text-soft">კატეგორიები</p>
               {items.map((item) => {
                 const isPerfume = item.href === "/catalog/perfume"
                 return (
@@ -155,10 +168,10 @@ export default function MobileNavigation({
                     key={`${item.label}-${item.href}`}
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className={`flex min-h-12 items-center rounded-xl px-4 text-base font-medium transition ${
+                    className={`flex min-h-12 items-center justify-between rounded-2xl px-4 text-[15px] font-semibold transition ${
                       isPerfume
                         ? "text-[#b95a20] hover:bg-[#fff4ec]"
-                        : "text-text-soft hover:bg-brand-soft hover:text-brand"
+                        : "text-text hover:bg-brand-soft/60 hover:text-brand"
                     }`}
                   >
                     {isPerfume ? (
@@ -173,14 +186,15 @@ export default function MobileNavigation({
                         </span>
                         <span>{item.label}</span>
                       </span>
-                    ) : item.label}
+                    ) : <span>{item.label}</span>}
+                    <span aria-hidden="true" className="text-lg text-text-soft/60">›</span>
                   </Link>
                 )
               })}
             </nav>
 
             <div
-              className="mt-auto space-y-3 border-t border-line p-5"
+              className="mt-auto space-y-3 border-t border-line/70 bg-[#fafbfa] p-5"
               style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
             >
               <Link prefetch={false} href="/dashboard/listings/new" onClick={() => setOpen(false)} className="ui-btn-primary w-full">
