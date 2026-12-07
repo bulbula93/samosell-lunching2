@@ -188,6 +188,59 @@ export const CATEGORY_SEO = {
   },
 } as const satisfies Record<string, CategorySeoEntry>
 
+export type LandingSeoEntry = { h1: string; title: string; description: string; intro: string }
+
+// New landing pages (perfume audiences, cosmetics). Each title/H1/description is
+// unique and targets one Georgian query. Titles get "| SamoSell" from the layout template.
+export const LANDING_SEO: Record<string, LandingSeoEntry> = {
+  "perfume/women": {
+    h1: "ქალის სუნამოები",
+    title: "ქალის სუნამოები საქართველოში",
+    description: "ქალის სუნამოები SamoSell-ზე: ახალი და გახსნილი ფლაკონები ბრენდის, მოცულობისა და ფასის მიხედვით. დაუკავშირდი გამყიდველს პირდაპირ.",
+    intro: "ქალისთვის განკუთვნილი სუნამოები, რომლებიც გამყიდველებმა განათავსეს. შეარჩიე ბრენდი, მოცულობა და კონცენტრაცია.",
+  },
+  "perfume/men": {
+    h1: "მამაკაცის სუნამოები",
+    title: "მამაკაცის სუნამოები საქართველოში",
+    description: "მამაკაცის სუნამოები ონლაინ — ახალი და ნაწილობრივ გამოყენებული ფლაკონები. გაფილტრე ბრენდით, მოცულობით და ფასით, მიწერე გამყიდველს.",
+    intro: "მამაკაცისთვის განკუთვნილი სუნამოები ერთ გვერდზე. შეადარე მოცულობა, მდგომარეობა და ფასი.",
+  },
+  "perfume/unisex": {
+    h1: "უნისექს სუნამოები",
+    title: "უნისექს სუნამოები ონლაინ",
+    description: "უნისექს სუნამოები, რომლებიც ქალსაც და მამაკაცსაც უხდება. ნახე განცხადებები ბრენდისა და მოცულობის მიხედვით და დაუკავშირდი გამყიდველს.",
+    intro: "სურნელები ყველასთვის — უნისექს სუნამოები ბრენდის, მოცულობისა და კონცენტრაციის მიხედვით.",
+  },
+  cosmetics: {
+    h1: "კოსმეტიკა",
+    title: "კოსმეტიკა ონლაინ — ტუჩსაცხები, ტუში, ტონალური კრემი",
+    description: "კოსმეტიკა SamoSell-ზე: ტუჩსაცხები, ტუში და ტონალური კრემები. ნახე მდგომარეობა და ფასი, დაუკავშირდი გამყიდველს პირდაპირ.",
+    intro: "მაკიაჟის საშუალებები ცალკე სექციაში. აირჩიე ტიპი და ნახე აქტიური განცხადებები.",
+  },
+  "cosmetics/lipsticks": {
+    h1: "ტუჩსაცხები",
+    title: "ტუჩსაცხები — ყიდვა ონლაინ",
+    description: "ტუჩსაცხები და ტუჩის საღებავები SamoSell-ზე. შეამოწმე ფერი, მდგომარეობა და ფასი, დაუკავშირდი გამყიდველს ჩატით.",
+    intro: "ტუჩსაცხები გამყიდველებისგან. ყიდვამდე დააზუსტე ფერი, ვადა და მდგომარეობა.",
+  },
+  "cosmetics/mascara": {
+    h1: "ტუში",
+    title: "ტუში წამწამებისთვის — ყიდვა ონლაინ",
+    description: "ტუში წამწამებისთვის SamoSell-ზე: იპოვე სასურველი ბრენდი, ნახე ფასი და მდგომარეობა, მიწერე გამყიდველს პირდაპირ.",
+    intro: "წამწამების ტუში ერთ გვერდზე. სასურველია, ტუში იყოს ახალი და გაუხსნელი — დააზუსტე გამყიდველთან.",
+  },
+  "cosmetics/foundation": {
+    h1: "ტონალური კრემი",
+    title: "ტონალური კრემი — ყიდვა ონლაინ",
+    description: "ტონალური კრემები SamoSell-ზე: შეადარე ბრენდი, ტონი და ფასი. დაუკავშირდი გამყიდველს და დააზუსტე ვადა და მდგომარეობა.",
+    intro: "ტონალური კრემები სხვადასხვა ბრენდისგან. ყიდვამდე გამყიდველს ჰკითხე ტონი და ვარგისიანობის ვადა.",
+  },
+}
+
+export function getLandingSeo(key?: string | null) {
+  return key ? LANDING_SEO[key] ?? null : null
+}
+
 export function getCategorySeo(category?: string) {
   return INDEXABLE_CATALOG_CATEGORIES.some((item) => item.value === category)
     ? CATEGORY_SEO[category as keyof typeof CATEGORY_SEO]

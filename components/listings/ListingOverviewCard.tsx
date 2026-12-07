@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { getCatalogItemLabel, MATERIAL_TYPED_CATEGORIES } from "@/lib/catalog-taxonomy"
 import FavoriteToggleForm from "@/components/favorites/FavoriteToggleForm"
 import MobileListingActionBar from "@/components/listings/MobileListingActionBar"
 import ReviewSummary from "@/components/reviews/ReviewSummary"
@@ -96,7 +97,10 @@ function buildDetailItems(listing: CatalogListing) {
       ? { label: ka.listingDetail.color, value: listing.color }
       : null,
     listing.material
-      ? { label: ka.listingDetail.material, value: listing.material }
+      ? MATERIAL_TYPED_CATEGORIES.has(listing.category_slug ?? "")
+        // Perfume concentration / cosmetics type are stored in `material`.
+        ? { label: "ტიპი", value: getCatalogItemLabel(listing.material) }
+        : { label: ka.listingDetail.material, value: listing.material }
       : null,
     // "კატეგორია: ქალებისთვის" already says who it is for — only show gender when it adds information.
     listing.gender && !SECTION_CATEGORY_SLUGS.has(listing.category_slug ?? "")

@@ -3,6 +3,7 @@ import {
   getCatalogItemKeywords,
   getCatalogItemLabel,
   getCatalogSectionLabel,
+  MATERIAL_TYPED_CATEGORIES,
   TOP_LEVEL_CATEGORY_SLUGS,
 } from "@/lib/catalog-taxonomy"
 import { normalizeListingPublicId } from "@/lib/listings"
@@ -114,7 +115,7 @@ export function getCatalogDatabaseFilters(
       // must still appear on /catalog/kids — the section is matched separately below.
       section = category
       gender = ""
-    } else if (category === "accessories" || category === "vintage" || category === "perfume") {
+    } else if (category === "accessories" || category === "vintage" || category === "perfume" || category === "cosmetics") {
       categorySlug = category
     } else if (category === "footwear" || category === "bags") {
       addItemKeywords(itemKeywords, category)
@@ -124,7 +125,7 @@ export function getCatalogDatabaseFilters(
     }
   }
 
-  if (category !== "perfume") addItemKeywords(itemKeywords, filters.item_type)
+  if (!MATERIAL_TYPED_CATEGORIES.has(category)) addItemKeywords(itemKeywords, filters.item_type)
 
   const publicId = normalizeListingPublicId(filters.q)
 
@@ -187,7 +188,7 @@ export function applyCatalogFilters<T>(
 
   // Brand is exposed for perfume mode and remains backward-compatible for legacy URLs.
   if (filters.brand) next = next.eq("brand_name", filters.brand) as T & CatalogFilterable
-  if (filters.category === "perfume" && filters.item_type) {
+  if (MATERIAL_TYPED_CATEGORIES.has(filters.category) && filters.item_type) {
     next = next.eq("material", filters.item_type) as T & CatalogFilterable
   }
   if (filters.size) next = next.eq("size_label", filters.size) as T & CatalogFilterable

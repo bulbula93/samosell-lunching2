@@ -3,6 +3,7 @@
 import Link from "next/link"
 import BrandCombobox from "@/components/dashboard/BrandCombobox"
 import { PERFUME_BRAND_NAMES } from "@/lib/perfume-brands"
+import { COSMETICS_ITEM_OPTIONS } from "@/lib/catalog-taxonomy"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
@@ -103,6 +104,8 @@ const genderOptions: ToggleOption[] = [
   { value: "kids", label: "ბავშვებისთვის" },
   { value: "unisex", label: "უნისექსი" },
 ]
+
+const cosmeticsTypeOptions = COSMETICS_ITEM_OPTIONS.map((item) => ({ value: item.value, label: item.label }))
 
 const perfumeConcentrationOptions = [
   { value: "parfum", label: "Parfum / Extrait" },
@@ -338,6 +341,7 @@ export default function CreateListingForm({
   )
   const selectedCategorySlug = selectedCategory?.slug ?? ""
   const isPerfume = selectedCategorySlug === "perfume"
+  const isCosmetics = selectedCategorySlug === "cosmetics"
   const filteredSizes = useMemo(() => {
     const byLabel = new Map<string, SizeOption>()
     for (const item of sizes) {
@@ -966,7 +970,21 @@ export default function CreateListingForm({
         <h2 id={`${formPrefix}-optional-heading`} className="text-lg font-black text-text">დამატებითი ინფორმაცია</h2>
         <p className="mt-1 text-sm text-text-soft">ზუსტი პირადი მისამართი არ მიუთითო — ქალაქი საკმარისია.</p>
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          {!isPerfume ? (
+          {isCosmetics ? (
+              <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                <SelectField
+                  id={materialId}
+                  label="კოსმეტიკის ტიპი"
+                  value={material}
+                  onChange={(value) => { setMaterial(value); clearFieldError("material") }}
+                  options={cosmeticsTypeOptions}
+                  placeholder="აირჩიე ტიპი"
+                  error={fieldErrors.material}
+                />
+                <SelectField id={colorId} label="ფერი / ტონი" value={color} onChange={(value) => { setColor(value); clearFieldError("color") }} options={colorOptions} placeholder="აირჩიე ფერი" error={fieldErrors.color} />
+              </div>
+            ) : null}
+            {!isPerfume && !isCosmetics ? (
             <>
               <SelectField
                 id={colorId}

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import CatalogView from "../catalog-view"
-import { isCatalogCategory } from "@/lib/catalog-urls"
-import { type CatalogPageParams } from "@/lib/catalog-seo"
+import { getCatalogLanding, isCatalogCategory } from "@/lib/catalog-urls"
+import { LANDING_PARAM, type CatalogPageParams } from "@/lib/catalog-seo"
 import { buildServerCatalogMetadata } from "@/lib/catalog-seo-server"
 
 type Props = {
@@ -12,8 +12,16 @@ type Props = {
 async function resolveParams(props: Props) {
   const { category } = await props.params
   if (!isCatalogCategory(category)) notFound()
-  const search = (await props.searchParams) ?? {}
-  return { ...search, ...(search.category !== undefined ? { category_query: search.category } : {}), category }
+  const { [LANDING_PARAM]: _ignored, ...search } = (await props.searchParams) ?? {}
+  void _ignored
+  // Gated sections (cosmetics) are new landings; existing categories stay as they are.
+  const landing = getCatalogLanding(category)
+  return {
+    ...search,
+    ...(search.category !== undefined ? { category_query: search.category } : {}),
+    category,
+    ...(landing ? { [LANDING_PARAM]: landing.key } : {}),
+  }
 }
 
 export async function generateMetadata(props: Props) {

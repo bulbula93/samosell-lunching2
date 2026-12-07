@@ -6,7 +6,7 @@ export type CatalogItemOption = {
 }
 
 export type CatalogSectionOption = {
-  value: "women" | "men" | "accessories" | "kids" | "perfume"
+  value: "women" | "men" | "accessories" | "kids" | "perfume" | "cosmetics"
   label: string
 }
 
@@ -15,6 +15,7 @@ export const CATALOG_SECTION_OPTIONS: CatalogSectionOption[] = [
   { value: "men", label: "მამაკაცებისთვის" },
   { value: "accessories", label: "აქსესუარები" },
   { value: "perfume", label: "პარფიუმერია" },
+  { value: "cosmetics", label: "კოსმეტიკა" },
   { value: "kids", label: "ბავშვებისთვის" },
 ]
 
@@ -59,7 +60,20 @@ export const PERFUME_ITEM_OPTIONS: CatalogItemOption[] = [
   { value: "body-mist", label: "Body Mist", genders: ["women", "men", "unisex"], keywords: ["body mist", "mist", "სუნამო"] },
 ]
 
-const ALL_ITEM_OPTIONS = [...CATALOG_ITEM_OPTIONS, ...PERFUME_ITEM_OPTIONS]
+// Cosmetics types are stored in listings.material, the same column perfume uses
+// for concentration, so no schema change is needed. Values are validated server-side.
+export const COSMETICS_ITEM_OPTIONS: CatalogItemOption[] = [
+  { value: "lipstick", label: "ტუჩსაცხი", genders: ["women", "men", "unisex"], keywords: ["ტუჩსაცხი", "lipstick", "lip gloss"] },
+  { value: "mascara", label: "ტუში", genders: ["women", "men", "unisex"], keywords: ["ტუში", "mascara"] },
+  { value: "foundation", label: "ტონალური კრემი", genders: ["women", "men", "unisex"], keywords: ["ტონალური", "foundation"] },
+]
+
+export const COSMETICS_TYPE_VALUES: ReadonlySet<string> = new Set(COSMETICS_ITEM_OPTIONS.map((item) => item.value))
+
+/** Categories whose sub-type lives in listings.material and is filtered by exact match. */
+export const MATERIAL_TYPED_CATEGORIES: ReadonlySet<string> = new Set(["perfume", "cosmetics"])
+
+const ALL_ITEM_OPTIONS = [...CATALOG_ITEM_OPTIONS, ...PERFUME_ITEM_OPTIONS, ...COSMETICS_ITEM_OPTIONS]
 
 export function getCatalogItemOptions(gender?: string) {
   const normalized = gender === "women" || gender === "men" || gender === "unisex" || gender === "kids" ? gender : ""
@@ -76,6 +90,9 @@ export function getCatalogItemOptionsForSection(section?: string) {
   }
   if (section === "perfume") {
     return PERFUME_ITEM_OPTIONS
+  }
+  if (section === "cosmetics") {
+    return COSMETICS_ITEM_OPTIONS
   }
   return CATALOG_ITEM_OPTIONS
 }

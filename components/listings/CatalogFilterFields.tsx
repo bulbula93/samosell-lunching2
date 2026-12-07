@@ -549,7 +549,7 @@ export default function CatalogFilterFields({
       <div className={mobile ? "grid gap-4" : "grid gap-3 md:grid-cols-2 xl:grid-cols-6"}>
         {showItemType ? (
           <PlayfulSelect
-            label="ნივთის ტიპი"
+            label={selectedCategory === "cosmetics" ? "კოსმეტიკის ტიპი" : "ნივთის ტიპი"}
             name="item_type"
             value={selectedItemType}
             onChange={handleItemTypeChange}
@@ -560,14 +560,19 @@ export default function CatalogFilterFields({
           <input type="hidden" name="item_type" value="" />
         )}
 
-        <PlayfulSelect
-          label={selectedCategory === "footwear" ? "ფეხსაცმლის ზომა" : "ზომა"}
-          name="size"
-          value={selectedSize}
-          onChange={setSelectedSize}
-          options={sizeOptions}
-          icon="size"
-        />
+        {selectedCategory === "cosmetics" ? (
+          // Cosmetics have no sizes; keep the field so an existing size filter can be cleared.
+          <input type="hidden" name="size" value="" />
+        ) : (
+          <PlayfulSelect
+            label={selectedCategory === "footwear" ? "ფეხსაცმლის ზომა" : "ზომა"}
+            name="size"
+            value={selectedSize}
+            onChange={setSelectedSize}
+            options={sizeOptions}
+            icon="size"
+          />
+        )}
 
         {generalBrands.length > 0 ? (
           <PlayfulSelect

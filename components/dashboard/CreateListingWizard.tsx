@@ -6,6 +6,7 @@ import SmartImage from "@/components/shared/SmartImage"
 import { trackGrowth, listingAttempt, clearListingAttempt } from "@/lib/growth/client"
 import type { PublishFailure } from "@/lib/growth/shared"
 import { PERFUME_BRAND_NAMES } from "@/lib/perfume-brands"
+import { COSMETICS_ITEM_OPTIONS } from "@/lib/catalog-taxonomy"
 import { useBrowserConsent } from "@/components/privacy/useBrowserConsent"
 import { useUnsavedListingChanges } from "@/components/dashboard/useUnsavedListingChanges"
 import { SETTINGS_EVENT } from "@/lib/browser-preferences"
@@ -94,6 +95,8 @@ const genderOptions: ToggleOption[] = [
   { value: "kids", label: "ბავშვებისთვის" },
   { value: "unisex", label: "უნისექსი" },
 ]
+
+const cosmeticsTypeOptions = COSMETICS_ITEM_OPTIONS.map((item) => ({ value: item.value, label: item.label }))
 
 const perfumeConcentrationOptions = [
   { value: "parfum", label: "Parfum / Extrait" },
@@ -455,6 +458,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
   const listingCategories = buildListingCategoryOptions(categories)
   const selectedCategory = listingCategories.find((item) => item.id === categoryId)
   const isPerfume = selectedCategory?.slug === "perfume"
+  const isCosmetics = selectedCategory?.slug === "cosmetics"
   const filteredSizes = useMemo(() => {
     const byLabel = new Map<string, SizeOption>()
     for (const item of sizes) {
@@ -1270,7 +1274,21 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
   />
 ) : null}
             </div>
-            {!isPerfume ? (
+            {isCosmetics ? (
+              <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                <SelectField
+                  id={materialId}
+                  label="კოსმეტიკის ტიპი"
+                  value={material}
+                  onChange={(value) => { setMaterial(value); clearFieldError("material") }}
+                  options={cosmeticsTypeOptions}
+                  placeholder="აირჩიე ტიპი"
+                  error={fieldErrors.material}
+                />
+                <SelectField id={colorId} label="ფერი / ტონი" value={color} onChange={(value) => { setColor(value); clearFieldError("color") }} options={colorOptions} placeholder="აირჩიე ფერი" error={fieldErrors.color} />
+              </div>
+            ) : null}
+            {!isPerfume && !isCosmetics ? (
 <details className="mt-5 rounded-2xl border border-line bg-surface-alt/35 p-4">
               <summary className="cursor-pointer text-sm font-black text-brand">+ ფერი და მასალა</summary>
               <div className="mt-4 grid gap-5 sm:grid-cols-2">

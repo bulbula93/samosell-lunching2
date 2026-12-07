@@ -1,6 +1,7 @@
 "use server"
 
 import { createHash } from "node:crypto"
+import { COSMETICS_TYPE_VALUES } from "@/lib/catalog-taxonomy"
 import { recordListingOutcome } from "@/lib/growth/server"
 import { revalidatePath } from "next/cache"
 import { invalidatePublicMarketplace } from "@/lib/public-marketplace-invalidation"
@@ -190,7 +191,8 @@ async function validateLookupValues(
   allowedInactiveBrandId?: string | null,
   allowedInactiveCategoryId?: number | null,
   gender?: string | null,
-  allowedLegacySizeId?: string | null
+  allowedLegacySizeId?: string | null,
+  material?: string | null
 ) {
   const [categoryResult, brandResult, sizeResult] = await Promise.all([
     supabase.from("categories").select("id, slug, is_active").eq("id", categoryId).maybeSingle(),
@@ -242,6 +244,14 @@ async function validateLookupValues(
     )
   ) {
     fieldErrors.sizeId = "ეს ზომა არჩეულ კატეგორიას არ შეესაბამება."
+  }
+  // Cosmetics sub-category pages filter on this value, so it is required and must
+  // be one of the known types; otherwise the product would land in no sub-category.
+  if (
+    (categoryResult.data as { slug?: string | null } | null)?.slug === "cosmetics" &&
+    !COSMETICS_TYPE_VALUES.has(String(material ?? ""))
+  ) {
+    fieldErrors.material = "აირჩიე კოსმეტიკის ტიპი."
   }
   return fieldErrors
 }
@@ -703,7 +713,8 @@ export async function saveListingAction(input: SaveListingInput): Promise<SaveLi
       ownedListing?.brand_id,
       ownedListing?.category_id,
       validation.data.gender,
-      ownedListing?.size_id
+      ownedListing?.size_id,
+      validation.data.material
     )
     if (Object.keys(lookupErrors).length > 0) {
       return {

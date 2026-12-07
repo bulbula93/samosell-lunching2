@@ -9,12 +9,25 @@ export default function CatalogResultsGrid({
   currentPath,
   favoriteIds,
   searchId = null,
+  emptyState,
 }: {
   listings: CatalogListing[]
   currentPath: string
   favoriteIds: string[]
   searchId?: string | null
+  /** Category-specific empty state (new landing pages without filters). */
+  emptyState?: { title: string; description: string; ctaHref: string; ctaLabel: string }
 }) {
+  if (listings.length === 0 && emptyState) {
+    return (
+      <div role="status" className="ui-card border-dashed px-6 py-10 text-center sm:py-14">
+        <h2 className="text-xl font-black text-text sm:text-2xl">{emptyState.title}</h2>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-text-soft">{emptyState.description}</p>
+        <Link prefetch={false} href={emptyState.ctaHref} className="ui-btn-primary mt-6">{emptyState.ctaLabel}</Link>
+      </div>
+    )
+  }
+
   if (listings.length === 0) {
     return (
       <div role="status" className="ui-card border-dashed px-6 py-14 text-center sm:py-20">
