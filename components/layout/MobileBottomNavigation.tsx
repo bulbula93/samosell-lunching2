@@ -77,23 +77,32 @@ export default function MobileBottomNavigation({ userState }: { userState: Marke
   }
 
   const itemClass = (key: NavKey) =>
-    `relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-bold transition ${active(key) ? "text-brand" : "text-text-soft"}`
+    `relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] transition-colors ${active(key) ? "font-bold text-brand" : "font-medium text-text-soft"}`
+
+  // Variant B: the active tab sits in a soft brand-tinted pill so the current page is
+  // obvious without relying on text colour alone.
+  const pillClass = (key: NavKey) =>
+    `relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ${active(key) ? "bg-brand-soft" : "bg-transparent"}`
 
   return (
     <nav
       id="mobile-bottom-navigation"
       aria-label="მობილური სწრაფი ნავიგაცია"
-      className="fixed inset-x-0 bottom-0 z-[70] border-t border-line bg-white/95 px-2 pt-1 shadow-[0_-10px_30px_rgba(7,63,59,0.09)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-[70] border-t border-line bg-white/95 px-2 pt-1 shadow-[0_-4px_16px_rgba(7,63,59,0.05)] backdrop-blur md:hidden"
       style={{ paddingBottom: "max(0.35rem, env(safe-area-inset-bottom))" }}
     >
-      <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
+      <div className="mx-auto grid max-w-lg grid-cols-5 items-center">
         <Link href="/" data-mobile-nav-item aria-current={active("home") ? "page" : undefined} className={itemClass("home")}>
-          <Icon name="home" />
+          <span data-mobile-nav-pill className={pillClass("home")}>
+            <Icon name="home" />
+          </span>
           <span data-mobile-nav-label>მთავარი</span>
         </Link>
 
         <Link href="/catalog" data-mobile-nav-item aria-current={active("catalog") ? "page" : undefined} className={itemClass("catalog")}>
-          <Icon name="catalog" />
+          <span data-mobile-nav-pill className={pillClass("catalog")}>
+            <Icon name="catalog" />
+          </span>
           <span data-mobile-nav-label>კატალოგი</span>
         </Link>
 
@@ -103,19 +112,19 @@ export default function MobileBottomNavigation({ userState }: { userState: Marke
           aria-current={active("sell") ? "page" : undefined}
           aria-label="განცხადების დამატება"
           data-mobile-sell
-          className="relative -top-2 flex min-h-16 flex-col items-center justify-start gap-1 text-[11px] font-black text-brand"
+          className="relative flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-bold text-brand"
         >
-          <span data-mobile-sell-icon className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-brand shadow-[0_8px_24px_rgba(255,122,0,0.22)] ring-4 ring-white">
+          <span data-mobile-sell-icon className={`flex h-9 w-12 items-center justify-center rounded-xl text-brand transition-colors ${active("sell") ? "bg-accent-hover" : "bg-accent"}`}>
             <Icon name="sell" />
           </span>
           <span data-mobile-nav-label>გაყიდე</span>
         </Link>
 
         <Link href={messagesHref} prefetch={userState.signedIn ? false : undefined} data-mobile-nav-item aria-current={active("messages") ? "page" : undefined} className={itemClass("messages")}>
-          <span className="relative">
+          <span data-mobile-nav-pill className={pillClass("messages")}>
             <Icon name="messages" />
             {userState.signedIn && unreadChats > 0 ? (
-              <span className="absolute -right-2.5 -top-2 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-black leading-none text-white ring-2 ring-white">
+              <span className="absolute right-1 -top-1.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-black leading-none text-white ring-2 ring-white">
                 {unreadChats > 99 ? "99+" : unreadChats}
               </span>
             ) : null}
@@ -124,7 +133,9 @@ export default function MobileBottomNavigation({ userState }: { userState: Marke
         </Link>
 
         <Link href={profileHref} prefetch={userState.signedIn ? false : undefined} data-mobile-nav-item aria-current={active("profile") ? "page" : undefined} className={itemClass("profile")}>
-          <Icon name="profile" />
+          <span data-mobile-nav-pill className={pillClass("profile")}>
+            <Icon name="profile" />
+          </span>
           <span data-mobile-nav-label>პროფილი</span>
         </Link>
       </div>

@@ -128,15 +128,13 @@ body {
   }
 
   #mobile-bottom-navigation [data-mobile-sell] {
-    top: 0;
     min-height: 3.25rem;
-    justify-content: center;
+    gap: 0;
   }
 
   #mobile-bottom-navigation [data-mobile-sell-icon] {
     width: 2.75rem;
-    height: 2.75rem;
-    box-shadow: 0 6px 18px rgba(7, 90, 83, 0.22);
+    height: 2rem;
   }
 }
 
