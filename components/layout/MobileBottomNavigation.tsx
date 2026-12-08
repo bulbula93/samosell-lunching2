@@ -7,21 +7,32 @@ import type { MarketplaceUserState } from "@/components/layout/MobileNavigation"
 
 type NavKey = "home" | "catalog" | "sell" | "messages" | "profile"
 
+// Outline icons from Tabler Icons v3 (MIT, https://tabler.io/icons), inlined so the nav
+// ships no icon dependency: home-2, hanger, plus, message-dots, user-circle.
+const ICON_PATHS: Record<NavKey, string[]> = {
+  home: ["M5 12l-2 0l9 -9l9 9l-2 0", "M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7", "M10 12h4v4h-4l0 -4"],
+  catalog: ["M14 6a2 2 0 1 0 -4 0c0 1.667 .67 3 2 4h-.008l7.971 4.428a2 2 0 0 1 1.029 1.749v.823a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-.823a2 2 0 0 1 1.029 -1.749l7.971 -4.428"],
+  sell: ["M12 5v14", "M5 12h14"],
+  messages: ["M12 11v.01", "M8 11v.01", "M16 11v.01", "M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3l12 0"],
+  profile: ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0", "M6.168 18.849a4 4 0 0 1 3.832 -2.849h4a4 4 0 0 1 3.834 2.855"],
+}
+
 function Icon({ name }: { name: NavKey }) {
-  const common = "h-5 w-5"
-  if (name === "home") {
-    return <svg aria-hidden="true" viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="1.8"><path strokeLinecap="round" strokeLinejoin="round" d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" /></svg>
-  }
-  if (name === "catalog") {
-    return <svg aria-hidden="true" viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="1.8"><path strokeLinecap="round" strokeLinejoin="round" d="M4 5h6v6H4V5Zm10 0h6v6h-6V5ZM4 15h6v4H4v-4Zm10 0h6v4h-6v-4Z" /></svg>
-  }
-  if (name === "sell") {
-    return <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" d="M12 5v14M5 12h14" /></svg>
-  }
-  if (name === "messages") {
-    return <svg aria-hidden="true" viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="1.8"><path strokeLinecap="round" strokeLinejoin="round" d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" /></svg>
-  }
-  return <svg aria-hidden="true" viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="1.8"><path strokeLinecap="round" strokeLinejoin="round" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 9a7 7 0 0 0-14 0" /></svg>
+  const sell = name === "sell"
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className={sell ? "h-6 w-6" : "h-[22px] w-[22px]"}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={sell ? 2 : 1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {ICON_PATHS[name].map((d) => <path key={d} d={d} />)}
+    </svg>
+  )
 }
 
 /** Listing detail and listing create/edit pages have their own fixed bottom bar. */
