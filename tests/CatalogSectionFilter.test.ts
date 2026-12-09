@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { applyCatalogFilters, getCatalogDatabaseFilters } from "@/lib/catalog-page"
+import { applyCatalogFilters, catalogSectionClause, getCatalogDatabaseFilters } from "@/lib/catalog-page"
 
 function recorder() {
   const calls: Array<[string, ...unknown[]]> = []
@@ -9,14 +9,27 @@ function recorder() {
 }
 
 describe("section pages (women / men / kids)", () => {
-  it.each(["women", "men", "kids"])("/catalog/%s matches gender OR section category", (section) => {
+  it.each([
+    ["women", "gender.eq.women,category_slug.eq.women,and(gender.eq.unisex,or(category_slug.is.null,category_slug.not.in.(men,kids)))"],
+    ["men", "gender.eq.men,category_slug.eq.men,and(gender.eq.unisex,or(category_slug.is.null,category_slug.not.in.(women,kids)))"],
+    ["kids", "gender.eq.kids,category_slug.eq.kids"],
+  ])("/catalog/%s matches gender OR section category (+ unisex for adults)", (section, clause) => {
     const filters = { category: section }
     const db = getCatalogDatabaseFilters(filters)
     expect(db).toMatchObject({ section, gender: "" })
     const { q, calls } = recorder()
     applyCatalogFilters(q as never, filters)
-    expect(calls).toContainEqual(["or", `gender.eq.${section},category_slug.eq.${section}`])
+    expect(calls).toContainEqual(["or", clause])
     expect(calls.some(c => c[0] === "eq" && c[1] === "gender")).toBe(false)
+  })
+
+  it("men + footwear item type keeps the keyword filter and includes unisex shoes", () => {
+    const filters = { category: "men", item_type: "footwear" }
+    const { q, calls } = recorder()
+    applyCatalogFilters(q as never, filters)
+    const orCalls = calls.filter(c => c[0] === "or").map(c => String(c[1]))
+    expect(orCalls.some(c => c.includes("title.ilike.%ფეხსაცმელი%"))).toBe(true)
+    expect(orCalls).toContain(catalogSectionClause("men"))
   })
 
   it("an explicit gender filter without a section still filters by gender only", () => {

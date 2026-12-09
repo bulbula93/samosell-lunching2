@@ -160,6 +160,19 @@ function matchAttribute<T>(
   return query.eq(column, value) as T & CatalogFilterable
 }
 
+/**
+ * PostgREST `or` clause for a women / men / kids section page.
+ * A listing belongs to a section when its gender or its category is that section.
+ * Women and men sections also include unisex listings, except those placed in the
+ * other adult section or in kids (those categories say who the item is for).
+ */
+export function catalogSectionClause(section: Exclude<CatalogDatabaseFilters["section"], "">) {
+  const base = `gender.eq.${section},category_slug.eq.${section}`
+  if (section === "kids") return base
+  const excluded = [section === "women" ? "men" : "women", "kids"].join(",")
+  return `${base},and(gender.eq.unisex,or(category_slug.is.null,category_slug.not.in.(${excluded})))`
+}
+
 export function applyCatalogFilters<T>(
   query: T,
   filters: Record<string, string>,
@@ -209,7 +222,7 @@ export function applyCatalogFilters<T>(
   if (filters.city) next = matchAttribute(next, "city", filters.city, variants.city)
   if (filters.condition) next = next.eq("condition", filters.condition) as T & CatalogFilterable
   if (databaseFilters.section) {
-    next = next.or(`gender.eq.${databaseFilters.section},category_slug.eq.${databaseFilters.section}`) as T & CatalogFilterable
+    next = next.or(catalogSectionClause(databaseFilters.section)) as T & CatalogFilterable
   } else if (databaseFilters.gender) {
     next = next.eq("gender", databaseFilters.gender) as T & CatalogFilterable
   }
