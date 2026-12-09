@@ -1,5 +1,6 @@
 import PromotionExpiry from "@/components/shared/PromotionExpiry"
 import Link from "next/link"
+import HomeVipRail from "@/components/home/HomeVipRail"
 import MarketplaceProductCard from "@/components/listings/MarketplaceProductCard"
 import { ka } from "@/lib/i18n/ka"
 import { HOME_SECTION_CARD_LIMIT } from "@/lib/home-sections"
@@ -53,11 +54,9 @@ export default function HomeProductsSection({
             ))}
           </div>
         ) : layout === "horizontal" ? (
-          <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 [scrollbar-width:thin]">
-            {cards.map((card, index) => (
-              <div key={`${title}-rail-${items[index]?.id ?? index}`} className="w-[76vw] max-w-[260px] shrink-0 snap-start sm:w-[240px] lg:w-[250px]">{card}</div>
-            ))}
-          </div>
+          <HomeVipRail itemKeys={cards.map((_, index) => `${title}-rail-${items[index]?.id ?? index}`)}>
+            {cards}
+          </HomeVipRail>
         ) : (
           <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-5">
             {mobileLimit
