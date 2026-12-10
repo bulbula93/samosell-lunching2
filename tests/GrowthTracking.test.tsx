@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react"
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest"
 import { saveBrowserConsent, parseConsent, CONSENT_COOKIE } from "@/lib/browser-preferences"
-import { growthContext, clearGrowthStorage, listingAttempt, clearListingAttempt, trackGrowth } from "@/lib/growth/client"
+import { growthContext, clearGrowthStorage, listingAttempt, clearListingAttempt, trackGrowth, noteLandingTouch, resetLandingTouchForTests } from "@/lib/growth/client"
 import { growthPeriod, safePath, cleanTouch, META_MAPPING, GROWTH_KEY, type GrowthEvent } from "@/lib/growth/shared"
 import { growthWritesEnabled } from "@/lib/growth/server"
 import { metaServerPayload } from "@/lib/growth/meta-server"
@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => nav.path, useSearchParams
 vi.mock("next/headers", () => ({ cookies: vi.fn() }))
 const pixel = "123456789"
 beforeEach(() => {
-  vi.unstubAllEnvs(); vi.restoreAllMocks(); clearGrowthStorage(); localStorage.clear(); sessionStorage.clear()
+  vi.unstubAllEnvs(); vi.restoreAllMocks(); clearGrowthStorage(); resetLandingTouchForTests(); localStorage.clear(); sessionStorage.clear()
   document.cookie = `${CONSENT_COOKIE}=; Path=/; Max-Age=0`
   window.history.replaceState({}, "", "/sell")
   nav.path = "/sell"; nav.query = new URLSearchParams()
@@ -159,4 +159,37 @@ it("shows unavailable metrics instead of fake zeros and has a spend empty state"
   expect(screen.getByRole("heading", { name: "Growth / Analytics" })).toBeInTheDocument()
   expect(screen.getByText(/Not connected · Meta spend/)).toBeInTheDocument()
   expect(screen.queryByLabelText("Growth metrics")).not.toBeInTheDocument()
+})
+
+describe("Landing attribution before consent", () => {
+  const setReferrer = (value: string) => Object.defineProperty(document, "referrer", { value, configurable: true })
+  afterEach(() => setReferrer(""))
+  it("keeps the paid-campaign UTM when consent is given after the first navigation", () => {
+    setReferrer("https://l.facebook.com/")
+    history.replaceState({}, "", "/?utm_source=facebook&utm_medium=paid_social&utm_campaign=dec26_traffic&fbclid=abc")
+    noteLandingTouch()
+    expect(growthContext()).toBeNull(); expect(localStorage.getItem(GROWTH_KEY)).toBeNull() // nothing stored pre-consent
+    history.replaceState({}, "", "/catalog/women")
+    noteLandingTouch()
+    saveBrowserConsent(false, true)
+    const context = growthContext()!
+    expect(context.first_touch).toEqual({ utm_source: "facebook", utm_medium: "paid_social", utm_campaign: "dec26_traffic", referrer: "https://l.facebook.com" })
+    expect(context.last_touch.utm_campaign).toBe("dec26_traffic")
+  })
+  it("does not record own site or Google sign-in as an acquisition referrer", () => {
+    saveBrowserConsent(false, true)
+    setReferrer("https://accounts.google.com/")
+    expect(growthContext()!.first_touch).toEqual({})
+    clearGrowthStorage(); setReferrer("https://samosell.ge/catalog")
+    expect(growthContext()!.first_touch).toEqual({})
+    clearGrowthStorage(); setReferrer("https://www.google.com/")
+    expect(growthContext()!.first_touch).toEqual({ referrer: "https://www.google.com" })
+  })
+  it("a later tagged visit still updates last touch but never first touch", () => {
+    history.replaceState({}, "", "/?utm_source=instagram&utm_campaign=reel_a"); noteLandingTouch()
+    saveBrowserConsent(false, true); growthContext()
+    history.replaceState({}, "", "/sell?utm_source=facebook&utm_campaign=dec26_traffic")
+    const next = growthContext()!
+    expect(next.first_touch.utm_source).toBe("instagram"); expect(next.last_touch.utm_source).toBe("facebook")
+  })
 })

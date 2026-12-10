@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useBrowserConsent } from "@/components/privacy/useBrowserConsent"
-import { clearGrowthStorage, growthContext, trackGrowth } from "@/lib/growth/client"
+import { clearGrowthStorage, growthContext, noteLandingTouch, trackGrowth } from "@/lib/growth/client"
 
 export default function GrowthInstrumentation() {
   const pathname = usePathname()
@@ -12,6 +12,7 @@ export default function GrowthInstrumentation() {
   const previous = useRef(false)
   const anonymous = useRef<string | null>(null)
   useEffect(() => {
+    noteLandingTouch()
     if (!consent?.analytics) { clearGrowthStorage(); last.current = ""; return }
     // Auth codes/queries never enter event payloads. Query changes still represent navigation.
     const key = `${pathname}?${search.toString()}`
