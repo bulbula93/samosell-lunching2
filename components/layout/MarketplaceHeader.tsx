@@ -14,6 +14,8 @@ import MobileNavigation, {
   type MarketplaceUserState,
 } from "@/components/layout/MobileNavigation"
 import { ka } from "@/lib/i18n/ka"
+import { isSantaHatSeason } from "@/lib/seasonal"
+import SantaHat from "@/components/layout/SantaHat"
 
 function NotificationBell({ count }: { count: number }) {
   return (
@@ -98,6 +100,7 @@ export default function MarketplaceHeader({
   const isChatThread = pathname.startsWith("/dashboard/chats/")
   const isListingCreateRoute = pathname === "/dashboard/listings/new"
   const hideMobileMarketplaceSearch = isChatRoute || isListingCreateRoute
+  const showSantaHat = isSantaHatSeason()
   const headerRef = useRef<HTMLElement>(null)
   // On phones the 128px header slides away while reading and returns on scroll-up.
   const hiddenOnScroll = useHideOnScroll(headerRef, !isChatThread)
@@ -118,13 +121,16 @@ export default function MarketplaceHeader({
           aria-label="SAMOSELL-ის მთავარ გვერდზე დაბრუნება"
           className="inline-flex min-h-11 shrink-0 items-center"
         >
-          <img
-            src="/brand/samosell-header-logo.svg"
-            alt="Samo$ell"
-            width={164}
-            height={50}
-            className="h-[34px] w-auto sm:h-[42px]"
-          />
+          <span className="relative inline-block">
+            <img
+              src="/brand/samosell-header-logo.svg"
+              alt="Samo$ell"
+              width={164}
+              height={50}
+              className="block h-[34px] w-auto sm:h-[42px]"
+            />
+            {showSantaHat ? <SantaHat /> : null}
+          </span>
         </Link>
 
         <div className="hidden min-w-0 flex-1 md:block">
