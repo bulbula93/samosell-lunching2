@@ -24,6 +24,9 @@ import { tbcProviderStatusLabel } from "@/lib/tbc"
 import ModerationSubmitButton from "@/components/moderation/ModerationSubmitButton"
 import BoostCheckoutRecovery from "@/components/payments/BoostCheckoutRecovery"
 import type { BoostOrder, BoostProduct } from "@/types/boost"
+import type { CatalogListing } from "@/types/marketplace"
+import BoostPreviewDialog from "@/components/dashboard/BoostPreviewDialog"
+import BoostPlacementPreview from "@/components/dashboard/BoostPlacementPreview"
 
 type PromoteBoostOrderRow = Omit<BoostOrder, "product_name" | "placement" | "duration_days"> & {
   listing_boost_products?: { name?: string | null; placement?: string | null; duration_days?: number | null } | null
@@ -104,7 +107,7 @@ export default async function DashboardListingPromotePage({
 
   await reconcileExpiredBoostOrders()
 
-  const [{ data: listing }, { data: products }, { data: orders }, { count: freeVipUsedCount }] = await Promise.all([
+  const [{ data: listing }, { data: products }, { data: orders }, { count: freeVipUsedCount }, { data: catalogRow }] = await Promise.all([
     supabase
       .from("listings")
       .select("id, seller_id, slug, title, status, cover_image_url, price, currency, is_vip, vip_until, promoted_until, featured_until, featured_slot, home_banner_until, home_banner_slot")
@@ -156,11 +159,33 @@ export default async function DashboardListingPromotePage({
       .select("id", { count: "exact", head: true })
       .eq("seller_id", user.id)
       .eq("payment_method", "promo_first_vip"),
+    // Card data for the package previews (own listing; the view is security_invoker).
+    supabase
+      .from("listings_catalog")
+      .select("*")
+      .eq("id", id)
+      .eq("seller_id", user.id)
+      .maybeSingle(),
   ])
 
   if (!listing) notFound()
 
   const state = promotionStateFromListing(listing)
+  const previewItem: CatalogListing = (catalogRow as CatalogListing | null) ?? {
+    id: listing.id,
+    slug: listing.slug,
+    title: listing.title,
+    price: Number(listing.price),
+    currency: listing.currency,
+    condition: "",
+    city: null,
+    is_vip: false,
+    brand_name: null,
+    size_label: null,
+    category_name: "",
+    seller_username: null,
+    cover_image_url: listing.cover_image_url,
+  }
   const freeVipAvailable = isFirstFreeVipEnabled() && (freeVipUsedCount ?? 0) === 0 && listing.status === "active"
   const typedProducts = (products ?? []) as BoostProduct[]
   const orderRows = (orders ?? []) as PromoteBoostOrderRow[]
@@ -336,7 +361,12 @@ export default async function DashboardListingPromotePage({
 
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
                   <div className="text-xs leading-5 text-text-soft">{flittEnabled || tbcEnabled ? "გადახდის დადასტურების შემდეგ პაკეტი ავტომატურად გააქტიურდება." : "აირჩიე ხელმისაწვდომი გადახდის მეთოდი."}</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                  <BoostPreviewDialog packageName={packageName}>
+                    <BoostPlacementPreview placement={product.placement} item={previewItem} />
+                  </BoostPreviewDialog>
                   {paymentAvailable && listing.status === "active" ? <ModerationSubmitButton className="ui-btn-primary" idleLabel={boostProductCta(product.placement)} pendingLabel="შეკვეთა მზადდება…" /> : <button disabled className="ui-btn-secondary disabled:opacity-60">{listing.status !== "active" ? "ჯერ გამოაქვეყნე განცხადება" : "გადახდა დროებით მიუწვდომელია"}</button>}
+                  </div>
                 </div>
               </form>
             )

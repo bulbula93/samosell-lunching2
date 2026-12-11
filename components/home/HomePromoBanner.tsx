@@ -21,14 +21,18 @@ export default function HomePromoBanner({ bannerItems }: { bannerItems: CatalogL
           aria-label={`${featured.title} — სარეკლამო განცხადების ნახვა`}
           className="group relative block min-h-[300px] overflow-hidden rounded-3xl bg-brand text-white shadow-[0_24px_60px_rgba(7,63,59,0.16)] sm:min-h-[360px]"
         >
-          <SmartImage
-            src={featured.cover_image_url}
-            alt={featured.title}
-            wrapperClassName="absolute inset-0 h-full w-full"
-            className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.025]"
-            fallbackLabel="სარეკლამო განცხადება"
-            sizes="(max-width: 768px) 100vw, 1440px"
-          />
+          {/* SmartImage's wrapper is always `relative`, so position it via an absolute frame
+              (an `absolute` wrapper class lost to `relative` and the photo had 0 height). */}
+          <div className="absolute inset-0">
+            <SmartImage
+              src={featured.cover_image_url}
+              alt={featured.title}
+              wrapperClassName="h-full w-full"
+              className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.025]"
+              fallbackLabel="სარეკლამო განცხადება"
+              sizes="(max-width: 768px) 100vw, 1440px"
+            />
+          </div>
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,63,59,0.96)_0%,rgba(7,63,59,0.78)_44%,rgba(7,63,59,0.12)_82%)]" />
           <div className="relative z-10 flex min-h-[300px] max-w-2xl flex-col justify-end p-7 sm:min-h-[360px] sm:p-12">
             <div className="flex flex-wrap items-center gap-3">
