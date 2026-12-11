@@ -259,6 +259,15 @@ export default function MarketplaceSearch({
               </Link>
             ) : null}
 
+            {hasQuery ? (
+              <button
+                type="submit"
+                className="mb-1 flex min-h-12 w-full items-center gap-3 rounded-xl bg-brand-soft/60 px-3 text-left text-sm font-black text-brand transition hover:bg-brand-soft"
+              >
+                <span aria-hidden="true">⌕</span>
+                <span className="min-w-0 flex-1 truncate">მოძებნე „{query.trim()}“ ყველა განცხადებაში</span>
+              </button>
+            ) : null}
             {suggestions.length > 0 ? (
               <section>
                 <p className="px-2 pb-1 pt-1 text-[11px] font-black uppercase tracking-[0.13em] text-text-soft">
@@ -286,9 +295,8 @@ export default function MarketplaceSearch({
               </section>
             ) : hasQuery ? (
               <div className="px-4 py-5 text-center">
-                <p className="text-sm font-bold text-text">მსგავსი ბრენდი ან კატეგორია ვერ მოიძებნა</p>
-                <p className="mt-1 text-xs leading-5 text-text-soft">
-                  სცადე ნივთის სახელით ძიება ან შეცვალე საძიებო სიტყვა.
+                <p className="text-xs leading-5 text-text-soft">
+                  ბრენდი ან კატეგორია ვერ მოიძებნა — ზემოთ შეგიძლია ყველა განცხადებაში მოძებნო.
                 </p>
               </div>
             ) : null}

@@ -50,8 +50,8 @@ export default function MobileBottomNavigation({ userState }: { userState: Marke
   const hideForOwnActionBar = hidesMobileBottomNavigation(pathname)
   const hidden = hideForChatThread || hideForOwnActionBar
   const sellHref = userState.signedIn ? "/dashboard/listings/new" : "/login?next=%2Fdashboard%2Flistings%2Fnew"
-  const messagesHref = userState.signedIn ? "/dashboard/chats" : "/login"
-  const profileHref = userState.signedIn ? "/dashboard/profile" : "/login"
+  const messagesHref = userState.signedIn ? "/dashboard/chats" : "/login?next=%2Fdashboard%2Fchats"
+  const profileHref = userState.signedIn ? "/dashboard/profile" : "/login?next=%2Fdashboard%2Fprofile"
   const unreadChats = userState.unreadChats ?? 0
 
   useEffect(() => {

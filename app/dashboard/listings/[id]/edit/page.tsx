@@ -83,7 +83,7 @@ export default async function DashboardEditListingPage({ params }: { params: Pro
     <main className="min-h-screen bg-bg px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         {!isValidSellerPhone(sellerPhone) ? (
-          <ProfilePhoneRequiredCard />
+          <ProfilePhoneRequiredCard userId={user.id} />
         ) : (
           <>
             <style>{`section[aria-labelledby$="-contact-heading"] { display: none; }`}</style>

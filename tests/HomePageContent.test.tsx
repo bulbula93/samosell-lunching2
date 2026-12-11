@@ -47,7 +47,7 @@ describe("HomePageContent", () => {
     // title; the free-selling message lives in the subheading and the CTA.
     expect(screen.getByRole("heading", { level: 1, name: ka.home.title })).toBeInTheDocument()
     expect(screen.getByText(/0% საკომისიო გაყიდვაზე/)).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "გაყიდე უფასოდ" })).toHaveAttribute("href", "/sell")
+    expect(screen.getByRole("link", { name: "დაამატე ნივთი" })).toHaveAttribute("href", "/login?next=%2Fdashboard%2Flistings%2Fnew")
     expect(screen.getByRole("heading", { name: "VIP განცხადებები" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: ka.home.latest })).toBeInTheDocument()
     expect(screen.queryByText(/აქტიური განცხადება SAMOSELL-ზე/)).not.toBeInTheDocument()
@@ -121,7 +121,7 @@ describe("HomePageContent", () => {
     expect(screen.queryByText("VIP MAX სივრცე")).not.toBeInTheDocument()
     expect(screen.queryByText("აქ გამოჩნდება აქტიური VIP MAX განცხადებები დიდი ვიზუალური პრეზენტაციით.")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "გააქტიურე VIP MAX" })).not.toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "გაყიდე უფასოდ" })).toHaveAttribute("href", "/sell")
+    expect(screen.getByRole("link", { name: "დაამატე ნივთი" })).toHaveAttribute("href", "/login?next=%2Fdashboard%2Flistings%2Fnew")
     expect(screen.getByRole("link", { name: "იყიდე" })).toHaveAttribute("href", "/catalog")
   })
 

@@ -73,6 +73,7 @@ type Props = {
   brands: Option[]
   sizes: SizeOption[]
   initialSellerPhone: string
+  freeVipEligible?: boolean
   userId?: string
 }
 
@@ -269,7 +270,7 @@ function uploadErrorStatus(error: unknown): number | undefined {
   return Number.isInteger(value) && value >= 100 && value <= 599 ? value : undefined
 }
 
-export default function CreateListingWizard({ categories, brands, sizes, initialSellerPhone, userId = "" }: Props) {
+export default function CreateListingWizard({ categories, brands, sizes, initialSellerPhone, userId = "", freeVipEligible = false }: Props) {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
   const formPrefix = useId().replace(/:/g, "")
@@ -895,7 +896,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
               {published ? (
                 <>
                   <Link href={`/listing/${successResult.slug}`} className="ui-btn-primary">ნახე განცხადება</Link>
-                  <Link href={`/dashboard/listings/${successResult.listingId}/promote`} className="ui-btn-secondary">გახადე VIP · პირველი უფასოა</Link>
+                  <Link href={`/dashboard/listings/${successResult.listingId}/promote`} className="ui-btn-secondary">{freeVipEligible ? "გახადე VIP · პირველი უფასოა" : "VIP პაკეტების ნახვა"}</Link>
                 </>
               ) : (
                 <Link href="/dashboard/listings" className="ui-btn-primary">ჩემი განცხადებები</Link>

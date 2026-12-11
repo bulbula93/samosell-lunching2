@@ -183,7 +183,7 @@ describe("support contact action", () => {
     })
 
     expect(result.ok).toBe(true)
-    expect(result.message).toContain("Support Inbox-ში შენახულია")
+    expect(result.message).toContain("მოთხოვნა შენახულია და პასუხს ელფოსტაზე გამოგიგზავნით")
     expect(result.message).not.toContain("500")
   })
 })

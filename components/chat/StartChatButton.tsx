@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useActionState, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import {
   startChatAction,
@@ -8,6 +8,7 @@ import {
 } from "@/app/dashboard/chats/actions"
 import SearchAttributionInput from "@/components/search/SearchAttributionInput"
 import { CHAT_MESSAGE_MAX_LENGTH } from "@/lib/chats"
+import { consumeChatIntent } from "@/lib/resume-chat"
 import Avatar from "@/components/shared/Avatar"
 import SmartImage from "@/components/shared/SmartImage"
 
@@ -160,6 +161,13 @@ export default function StartChatButton({
     setClientRequestId(crypto.randomUUID())
     setOpen(true)
   }
+
+  useEffect(() => {
+    // A guest who chose "message seller" and then signed in lands back here: open the composer.
+    // No cleanup on purpose: React strict mode re-runs effects and the intent is consumed once.
+    if (consumeChatIntent(listingSlug)) queueMicrotask(openComposer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listingSlug])
 
   if (!open) {
     return (

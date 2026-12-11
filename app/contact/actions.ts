@@ -144,7 +144,7 @@ export async function sendSupportMessageAction(
     console.error("[support] ticket stored but email notification failed")
     return {
       ok: true,
-      message: `მოთხოვნა მიღებულია (Ticket ${ticketReference}). Email შეტყობინება ვერ გაიგზავნა, მაგრამ მოთხოვნა Support Inbox-ში შენახულია.`,
+      message: `მოთხოვნა მიღებულია (Ticket ${ticketReference}). გუნდს ავტომატური შეტყობინება ვერ გაუგზავნეთ, მაგრამ მოთხოვნა შენახულია და პასუხს ელფოსტაზე გამოგიგზავნით.`,
     }
   }
 

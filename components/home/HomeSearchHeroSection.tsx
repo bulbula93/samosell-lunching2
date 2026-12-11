@@ -73,8 +73,11 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
                 >
                   იყიდე
                 </Link>
-                <Link href="/sell" className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-brand px-6 text-sm font-black text-white transition hover:bg-brand-hover">გაყიდე უფასოდ</Link>
+                <Link href="/login?next=%2Fdashboard%2Flistings%2Fnew" prefetch={false} className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-brand px-6 text-sm font-black text-white transition hover:bg-brand-hover">დაამატე ნივთი</Link>
               </div>
+              <p className="mt-2 text-xs sm:text-sm">
+                <Link href="/sell" className="font-bold text-brand underline underline-offset-4">როგორ მუშაობს?</Link>
+              </p>
 
             </div>
 

@@ -50,7 +50,7 @@ export default function SupportContactCard({
           </div>
           <h2 className="mt-2 text-2xl font-black text-neutral-900">მოგვწერე პირდაპირ საიტიდან</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-600">
-            წერილისთვის ცალკე ელფოსტის აპი არ გაიხსნება. მოთხოვნა Support Inbox-ში შეინახება და {supportEmail}-ზე notification-იც გაიგზავნება.
+            წერილისთვის ცალკე ელფოსტის აპი არ გაიხსნება. პასუხს ელფოსტაზე გამოგიგზავნით. პირდაპირ მისაწერი მისამართია {supportEmail}.
           </p>
         </div>
       </div>
@@ -60,6 +60,13 @@ export default function SupportContactCard({
           <p className="text-sm leading-6 text-neutral-700">
             საიტიდან მხარდაჭერასთან მოსაწერად ჯერ შედი ანგარიშში. ასე პასუხიც შენს ანგარიშზე მიბმულ ელფოსტაზე მოვა.
           </p>
+          <div className="mt-4 rounded-xl bg-neutral-50 p-4">
+            <p className="text-sm font-bold text-neutral-900">ანგარიშში ვერ შედიხარ?</p>
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+              <Link href="/forgot-password" className="text-brand underline underline-offset-4">პაროლის აღდგენა</Link>
+              <a href={`mailto:${supportEmail}`} className="text-brand underline underline-offset-4">მოგვწერე ელფოსტაზე</a>
+            </div>
+          </div>
           <Link href="/login?next=%2Fcontact" className="mt-4 inline-flex rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-neutral-800">
             ანგარიშში შესვლა
           </Link>

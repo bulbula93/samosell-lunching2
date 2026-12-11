@@ -211,7 +211,7 @@ describe("#3 homepage", () => {
     render(<HomePageContent data={data} />)
     expect(screen.queryByText("გამოაჩინე განცხადება დიდ სარეკლამო სივრცეში")).toBeNull()
     expect(screen.getByRole("link", { name: "იყიდე" })).toHaveAttribute("href", "/catalog")
-    expect(screen.getByRole("link", { name: "გაყიდე უფასოდ" })).toHaveAttribute("href", "/sell")
+    expect(screen.getByRole("link", { name: "დაამატე ნივთი" })).toHaveAttribute("href", "/login?next=%2Fdashboard%2Flistings%2Fnew")
 
     expect(read("components", "dashboard", "HomeBannerOfferCard.tsx")).toContain("გამოაჩინე განცხადება დიდ სარეკლამო სივრცეში")
     expect(read("app", "dashboard", "listings", "page.tsx")).toContain("<HomeBannerOfferCard />")

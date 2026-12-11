@@ -32,6 +32,28 @@ type PromoteBoostOrderRow = Omit<BoostOrder, "product_name" | "placement" | "dur
   listing_boost_products?: { name?: string | null; placement?: string | null; duration_days?: number | null } | null
 }
 
+type FlashTone = "success" | "pending" | "error"
+
+function flashTone(value?: string): FlashTone {
+  switch (value) {
+    case "tbc_sync_active":
+    case "free_vip_activated":
+      return "success"
+    case "requested":
+    case "already_requested":
+    case "tbc_sync_pending":
+      return "pending"
+    default:
+      return "error"
+  }
+}
+
+const FLASH_TONE_CLASSES: Record<FlashTone, string> = {
+  success: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  pending: "border-amber-200 bg-amber-50 text-amber-900",
+  error: "border-red-200 bg-red-50 text-red-800",
+}
+
 function flashLabel(value?: string) {
   switch (value) {
     case "requested":
@@ -92,6 +114,7 @@ export default async function DashboardListingPromotePage({
   const { id } = await params
   const query = (await searchParams) ?? {}
   const flash = typeof query.flash === "string" ? flashLabel(query.flash) : ""
+  const flashToneClass = FLASH_TONE_CLASSES[flashTone(typeof query.flash === "string" ? query.flash : undefined)]
   const payment = getBoostPaymentConfig()
   const tbcEnabled = payment.tbcCheckoutEnabled
   const flittEnabled = payment.flittCheckoutEnabled
@@ -210,7 +233,7 @@ export default async function DashboardListingPromotePage({
         }
       />
 
-      {flash ? <div className="mt-6 rounded-[1.2rem] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{flash}</div> : null}
+      {flash ? <div role={flashToneClass === FLASH_TONE_CLASSES.error ? "alert" : "status"} className={`mt-6 rounded-[1.2rem] border px-4 py-3 text-sm font-semibold ${flashToneClass}`}>{flash}</div> : null}
 
       {freeVipAvailable ? (
         <section data-free-first-vip className="mt-6 flex flex-col gap-4 rounded-[1.5rem] border border-brand/20 bg-brand-soft px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
@@ -402,22 +425,22 @@ export default async function DashboardListingPromotePage({
               <BoostCheckoutRecovery order={order} nextPath={`/dashboard/listings/${listing.id}/promote`} enabled={flittEnabled && listing.status === "active"} />
               {flittEnabled && order.payment_provider === "flitt" ? (
                 <div className="mt-4 flex flex-wrap gap-2">
+                  <Link href={`/payment/result?order=${encodeURIComponent(order.id)}`} className={order.status === "pending_payment" ? "ui-btn-primary" : "ui-btn-secondary"}>სტატუსის შემოწმება</Link>
                   {order.provider_checkout_url && order.status === "pending_payment" ? (
-                    <a href={order.provider_checkout_url} target="_blank" rel="noreferrer" className="ui-btn-primary">Flitt-ით გადახდის გაგრძელება</a>
+                    <a href={order.provider_checkout_url} target="_blank" rel="noreferrer" className="ui-btn-secondary">Flitt-ით გადახდის გაგრძელება</a>
                   ) : null}
-                  <Link href={`/payment/result?order=${encodeURIComponent(order.id)}`} className="ui-btn-secondary">Flitt სტატუსის გადამოწმება</Link>
                 </div>
               ) : null}
               {tbcEnabled && order.payment_provider === "tbc_checkout" ? (
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {order.provider_checkout_url && order.status === "pending_payment" ? (
-                    <a href={order.provider_checkout_url} target="_blank" rel="noreferrer" className="ui-btn-primary">TBC-ით გადახდის გაგრძელება</a>
-                  ) : null}
                   <form action={refreshBoostOrderStatusAction}>
                     <input type="hidden" name="orderId" value={order.id} suppressHydrationWarning />
                     <input type="hidden" name="nextPath" value={`/dashboard/listings/${listing.id}/promote`} suppressHydrationWarning />
-                    <ModerationSubmitButton className="ui-btn-secondary" idleLabel="სტატუსის გადამოწმება" pendingLabel="სტატუსი მოწმდება…" />
+                    <ModerationSubmitButton className={order.status === "pending_payment" ? "ui-btn-primary" : "ui-btn-secondary"} idleLabel="სტატუსის გადამოწმება" pendingLabel="სტატუსი მოწმდება…" />
                   </form>
+                  {order.provider_checkout_url && order.status === "pending_payment" ? (
+                    <a href={order.provider_checkout_url} target="_blank" rel="noreferrer" className="ui-btn-secondary">TBC-ით გადახდის გაგრძელება</a>
+                  ) : null}
                 </div>
               ) : null}
             </div>

@@ -3,6 +3,7 @@ import {
   markNotificationReadAction,
   openNotificationAction,
 } from "@/app/dashboard/notifications/actions"
+import Link from "next/link"
 import PushPwaSettings from "@/components/pwa/PushPwaSettings"
 import UiPageHeader from "@/components/shared/UiPageHeader"
 import UiEmptyState from "@/components/shared/UiEmptyState"
@@ -57,19 +58,43 @@ function readStatusLabel(type: string) {
   return "წაკითხულია"
 }
 
-export default async function DashboardNotificationsPage() {
+const PAGE_SIZE = 40
+const MAX_PAGE = 400
+
+export default async function DashboardNotificationsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ filter?: string | string[]; n?: string | string[] }>
+}) {
   const { supabase } = await requireAuthenticatedUser("/dashboard/notifications")
-  const { data, error } = await supabase
+  const params = (await searchParams) ?? {}
+  const onlyUnread = params.filter === "unread"
+  const requested = Number(Array.isArray(params.n) ? params.n[0] : params.n)
+  const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, MAX_PAGE) : PAGE_SIZE
+
+  let listQuery = supabase
     .from("notifications")
     .select("id, type, title, body, href, read_at, created_at")
     .not("type", "in", "(chat_started,chat_message)")
-    .order("created_at", { ascending: false })
-    .limit(80)
+  if (onlyUnread) listQuery = listQuery.is("read_at", null)
+  const [{ data, error }, unreadResult] = await Promise.all([
+    // One extra row tells us whether "show more" is needed.
+    listQuery.order("created_at", { ascending: false }).limit(limit + 1),
+    supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .not("type", "in", "(chat_started,chat_message)")
+      .is("read_at", null),
+  ])
 
   if (error) throw new Error("Notifications could not be loaded.")
 
-  const notifications = (data ?? []) as NotificationRow[]
-  const unreadCount = notifications.filter((item) => !item.read_at).length
+  const rows = (data ?? []) as NotificationRow[]
+  const hasMore = rows.length > limit
+  const notifications = rows.slice(0, limit)
+  const unreadCount = unreadResult.count ?? notifications.filter((item) => !item.read_at).length
+  const filterHref = (unread: boolean) => (unread ? "/dashboard/notifications?filter=unread" : "/dashboard/notifications")
+  const moreHref = `/dashboard/notifications?${onlyUnread ? "filter=unread&" : ""}n=${Math.min(limit + PAGE_SIZE, MAX_PAGE)}`
 
   return (
     <main className="min-h-screen bg-bg px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
@@ -86,6 +111,13 @@ export default async function DashboardNotificationsPage() {
             </form>
           ) : null}
         />
+
+        <nav aria-label="შეტყობინებების ფილტრი" className="mt-6 flex gap-2 text-sm font-bold">
+          <Link href={filterHref(false)} aria-current={!onlyUnread ? "page" : undefined}
+            className={`inline-flex min-h-10 items-center rounded-full border px-4 ${!onlyUnread ? "border-brand bg-brand text-white" : "border-line bg-white text-text"}`}>ყველა</Link>
+          <Link href={filterHref(true)} aria-current={onlyUnread ? "page" : undefined}
+            className={`inline-flex min-h-10 items-center rounded-full border px-4 ${onlyUnread ? "border-brand bg-brand text-white" : "border-line bg-white text-text"}`}>წაუკითხავი ({unreadCount})</Link>
+        </nav>
 
         <div className="mt-6"><PushPwaSettings /></div>
 
@@ -146,6 +178,11 @@ export default async function DashboardNotificationsPage() {
             })}
           </section>
         )}
+        {hasMore ? (
+          <div className="mt-6 text-center">
+            <Link href={moreHref} className="ui-btn-secondary">მეტის ნახვა</Link>
+          </div>
+        ) : null}
       </div>
     </main>
   )

@@ -31,7 +31,7 @@ export type ListingManagementItem = {
 
 const DETAIL_VISIBLE_STATUSES = new Set<ListingStatus>(["active", "reserved", "sold"])
 
-export default function ListingManagementCard({ item, filter }: { item: ListingManagementItem; filter?: string }) {
+export default function ListingManagementCard({ item, filter, freeVipEligible = false }: { item: ListingManagementItem; filter?: string; freeVipEligible?: boolean }) {
   const promotionBadges = activePromotionBadges(item)
   const canOpenDetail = DETAIL_VISIBLE_STATUSES.has(item.status)
   const canPromote = item.status === "active"
@@ -85,7 +85,7 @@ export default function ListingManagementCard({ item, filter }: { item: ListingM
                   href={`/dashboard/listings/${item.id}/promote`}
                   className="inline-flex min-h-11 items-center justify-center rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-black text-amber-900 transition hover:border-amber-400 hover:bg-amber-100"
                 >
-                  ★ გახადე VIP · პირველი უფასოა
+                  {freeVipEligible ? "★ გახადე VIP · პირველი უფასოა" : "★ VIP პაკეტების ნახვა"}
                 </Link>
               ) : null}
               <Link href={`/dashboard/listings/${item.id}/edit`} className="ui-btn-primary">

@@ -42,8 +42,8 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); vi.unstubAllGlobals(
 
 async function enterAccount() {
   const user = userEvent.setup()
-  await user.type(screen.getByLabelText("Email"), "owner@example.com")
-  await user.type(screen.getByLabelText("Password"), "password123")
+  await user.type(screen.getByLabelText("ელფოსტა"), "owner@example.com")
+  await user.type(screen.getByLabelText("პაროლი"), "password123")
   await user.type(screen.getByLabelText("გაიმეორე პაროლი"), "password123")
   await user.click(screen.getByRole("button", { name: "შექმენი ანგარიში და გააგრძელე" }))
 }
@@ -84,7 +84,7 @@ describe("Store registration continuation", () => {
   it("starts the builder for a confirmed session and keeps the original listing destination", async () => {
     db.signUp.mockResolvedValue({ data: { session: { access_token: "test" } }, error: null })
     render(<RegisterForm nextPath="/dashboard/listings/new" />)
-    await userEvent.click(screen.getByRole("radio", { name: /^მაღაზია/ }))
+    await userEvent.click(screen.getByRole("button", { name: "მაღაზიის გახსნა" }))
     await enterAccount()
     expect(db.push).toHaveBeenCalledWith(getStoreSetupPath("/dashboard/listings/new"))
     expect(db.refresh).toHaveBeenCalledOnce()
@@ -93,12 +93,12 @@ describe("Store registration continuation", () => {
   it("carries store selection through Google and existing-account login, then restores the individual route", async () => {
     const user = userEvent.setup()
     render(<RegisterForm nextPath="/dashboard/listings/new" />)
-    await user.click(screen.getByRole("radio", { name: /^მაღაზია/ }))
+    await user.click(screen.getByRole("button", { name: "მაღაზიის გახსნა" }))
     const next = getStoreSetupPath("/dashboard/listings/new")
     expect(screen.getByRole("link", { name: /შესვლა/ })).toHaveAttribute("href", `/login?next=${encodeURIComponent(next)}`)
     await user.click(screen.getByRole("button", { name: /Google/ }))
     expect(new URL(db.oauth.mock.calls[0][0].options.redirectTo).searchParams.get("next")).toBe(next)
-    await user.click(screen.getByRole("radio", { name: /^ფიზიკური გამყიდველი/ }))
+    await user.click(screen.getByRole("radio", { name: /^პირადი ანგარიში/ }))
     expect(screen.getByRole("button", { name: "რეგისტრაცია" })).toBeVisible()
     expect(screen.getByRole("link", { name: /შესვლა/ })).toHaveAttribute("href", "/login?next=%2Fdashboard%2Flistings%2Fnew")
   })
