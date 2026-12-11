@@ -15,7 +15,7 @@ import PerfumeBrandCarousel from "@/components/listings/PerfumeBrandCarousel"
 import CatalogPagination from "@/components/listings/CatalogPagination"
 import CategorySeoContent from "@/components/listings/CategorySeoContent"
 import CatalogPageHeader from "@/components/listings/CatalogPageHeader"
-import CatalogResultsGrid from "@/components/listings/CatalogResultsGrid"
+import CatalogResultsGrid, { MID_SLOT_CLASS } from "@/components/listings/CatalogResultsGrid"
 import {
   PAGE_SIZE,
   applyCatalogFilters,
@@ -393,7 +393,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
               favoriteIds={favoriteIds}
               searchId={searchId}
               emptyState={landingEmptyState}
-              midSlot={<AdSlotRow placementKeys={["catalog_feed_left", "catalog_feed_right"]} pagePath={currentPath} className="mt-7 sm:mt-9" contained={false} />}
+              midSlot={<AdSlotRow placementKeys={["catalog_feed_left", "catalog_feed_right"]} pagePath={currentPath} className={MID_SLOT_CLASS} contained={false} />}
             />
           </div> : null}
 

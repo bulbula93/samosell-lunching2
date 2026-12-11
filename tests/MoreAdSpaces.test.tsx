@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { render } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import CatalogResultsGrid, { MID_SLOT_AFTER } from "@/components/listings/CatalogResultsGrid"
+import CatalogResultsGrid, { MID_SLOT_CLASS } from "@/components/listings/CatalogResultsGrid"
 import { AD_PLACEMENT_KEYS, isAdPagePathAllowed } from "@/lib/ads"
 import { AD_PLACEMENT_LABELS } from "@/lib/admin-ads"
 import { makeListing } from "@/tests/fixtures"
@@ -23,12 +23,16 @@ describe("new ad spaces", () => {
     expect(isAdPagePathAllowed("stores_top_left", "/")).toBe(false)
   })
 
-  it("catalog grid puts the mid slot after 12 cards, keeping order and positions", () => {
-    const { container } = render(<CatalogResultsGrid listings={list(20)} currentPath="/catalog" favoriteIds={[]} midSlot={<aside data-testid="mid" />} />)
-    const nodes = Array.from(container.querySelectorAll("[data-catalog-position], [data-testid=mid]"))
-    expect(nodes[MID_SLOT_AFTER].getAttribute("data-testid")).toBe("mid")
-    expect(nodes[MID_SLOT_AFTER + 1].getAttribute("data-catalog-position")).toBe(String(MID_SLOT_AFTER + 1))
-    expect(container.querySelectorAll("[data-catalog-position]")).toHaveLength(20)
+  it("catalog mid slot sits on a row boundary: after 12 cards, after 10 on 5-column xl", () => {
+    const { container, getByTestId } = render(<CatalogResultsGrid listings={list(20)} currentPath="/catalog" favoriteIds={[]} midSlot={<aside data-testid="mid" className={MID_SLOT_CLASS} />} />)
+    const cards = container.querySelectorAll<HTMLElement>("[data-catalog-position]")
+    expect(cards).toHaveLength(20)
+    expect(cards[11].style.order).toBe("22")
+    expect(cards[12].style.order).toBe("24")
+    expect(cards[9].style.order).toBe("18")
+    expect(cards[10].style.order).toBe("20")
+    expect(getByTestId("mid").className).toContain("order-[23]")
+    expect(getByTestId("mid").className).toContain("xl:order-[19]")
   })
 
   it("no mid slot when 12 or fewer cards", () => {
