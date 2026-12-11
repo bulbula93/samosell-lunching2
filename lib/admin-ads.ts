@@ -101,6 +101,13 @@ export function createAdSchedule(days: number, now = new Date()) {
 
 /** The home ad slot shows one ad at a time; paid + admin campaigns share at most this many seats. */
 export const HOME_AD_SEATS = 3
+/**
+ * SamoSell house ads (own promos used as fillers) use a negative priority.
+ * They never take a seat: paid and partner campaigns (priority >= 0) always
+ * outrank them in rotation and per-placement selection, and they are not
+ * counted when checking whether the home rotation is full.
+ */
+export const HOUSE_AD_PRIORITY_CEILING = 0
 
 /** Weekly home page views at which paid home ads are worth re-enabling (launch-phase rule). */
 export const PAID_ADS_HOME_VIEWS_THRESHOLD = 2000
