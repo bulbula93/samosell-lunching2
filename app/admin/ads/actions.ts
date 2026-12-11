@@ -8,6 +8,7 @@ import {
   createAdSchedule,
   HOME_AD_PLACEMENT_KEYS,
   HOME_AD_SEATS,
+  HOUSE_AD_PRIORITY_CEILING,
   isAdId,
   isHomeAdPlacement,
   parseAdminAdDurationDays,
@@ -180,6 +181,8 @@ export async function launchAdminAdAction(formData: FormData) {
           .eq("is_active", true)
           .in("placement_key", [...HOME_AD_PLACEMENT_KEYS])
           .neq("id", adId)
+          // House ads (negative priority) are fillers and never take a seat.
+          .gte("priority", HOUSE_AD_PRIORITY_CEILING)
           .or(`ends_at.is.null,ends_at.gt.${nowIso}`),
         admin
           .from("ad_orders")
