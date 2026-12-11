@@ -2,7 +2,7 @@ export const ka = {
   brand: "SAMOSELL",
   nav: {
     catalog: "კატალოგი",
-    searchPlaceholder: "მოძებნე ნივთი, ბრენდი, კატეგორია ან ID",
+    searchPlaceholder: "ნივთი ან ბრენდი",
     search: "ძებნა",
     login: "შესვლა",
     register: "რეგისტრაცია",

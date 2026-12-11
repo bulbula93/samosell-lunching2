@@ -160,12 +160,12 @@ export default async function AdminReportsPage({
   let listingReportsQuery = supabase
     .from("admin_listing_reports")
     .select(LISTING_REPORT_SELECT)
-    .order("created_at", { ascending: false })
+    .order("created_at", { ascending: sort === "oldest" })
     .limit(PAGE_SIZE * 2)
   let userReportsQuery = supabase
     .from("admin_user_reports")
     .select(USER_REPORT_SELECT)
-    .order("created_at", { ascending: false })
+    .order("created_at", { ascending: sort === "oldest" })
     .limit(PAGE_SIZE * 2)
 
   if (status !== "all") {
@@ -218,7 +218,7 @@ export default async function AdminReportsPage({
       )
       .order("created_at", { ascending: false })
       .limit(10),
-    storyReportsQuery.order("created_at", { ascending: false }).limit(PAGE_SIZE * 2),
+    storyReportsQuery.order("created_at", { ascending: sort === "oldest" }).limit(PAGE_SIZE * 2),
     supabase.from("story_reports").select("status, reason, story_owner_id, created_at").in("status", ["open", "reviewing"]).limit(TRIAGE_SCAN_LIMIT),
     supabase.from("story_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
     supabase.from("story_reports").select("id", { count: "exact", head: true }).eq("status", "reviewing"),

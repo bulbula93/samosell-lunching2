@@ -3,6 +3,7 @@ import {
   restoreSellerAction,
   reviewModerationReportAction,
 } from "@/app/moderation/actions"
+import ListingDecisionControls from "@/components/moderation/ListingDecisionControls"
 import ModerationSubmitButton from "@/components/moderation/ModerationSubmitButton"
 import { formatPrice, listingStatusLabel } from "@/lib/listings"
 import {
@@ -133,31 +134,10 @@ export default function AdminReviewCard({
             />
           </div>
 
-          <div>
-            <label
-              htmlFor={`listing-decision-${item.id}`}
-              className="mb-2 block text-sm font-semibold text-text"
-            >
-              გადაწყვეტილება
-            </label>
-            <select
-              id={`listing-decision-${item.id}`}
-              name="decision"
-              defaultValue={item.status === "open" ? "reviewing" : "resolved"}
-              className="ui-input"
-            >
-              <option value="reviewing">გადაიყვანე განხილვაში</option>
-              <option value="resolved">მონიშნე მოგვარებულად</option>
-              <option value="dismissed">უარყავი რეპორტი</option>
-              <option value="hide_listing">დამალე განცხადება</option>
-              <option value="suspend_user">შეზღუდე გამყიდველი</option>
-            </select>
-          </div>
-
-          <ModerationSubmitButton
-            idleLabel="შენახვა"
-            pendingLabel="ინახება…"
-            className="ui-btn-primary min-h-12 self-end px-6"
+          <ListingDecisionControls
+            id={item.id}
+            defaultValue={item.status === "open" ? "reviewing" : "resolved"}
+            sellerLabel={sellerLabel}
           />
         </form>
       ) : null}

@@ -22,6 +22,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
   const [loading, setLoading] = useState(false)
+  const wantsToMessage = /^\/listing\//.test(nextPath ?? "")
   const continuePath = getRegistrationContinuePath(sellerType, nextPath)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -88,22 +89,37 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
 
   return (
     <div className="space-y-4">
-      <fieldset disabled={loading} className="space-y-3">
-        <legend className="mb-3 text-sm font-bold text-brand">როგორ გინდა გაყიდვა?</legend>
-        <div className="grid grid-cols-2 gap-3">
-          {([
-            { value: "individual", label: "ფიზიკური გამყიდველი", hint: "შენი პირადი კარადიდან" },
-            { value: "store", label: "მაღაზია", hint: "ბრენდი ან ონლაინ მაღაზია" },
-          ] as const).map(({ value, label, hint }) => (
-            <label key={value} className={`cursor-pointer rounded-2xl border p-3 transition focus-within:ring-2 focus-within:ring-brand/30 ${sellerType === value ? "border-brand/35 bg-brand-soft/50" : "border-line bg-white hover:border-brand/25"}`}>
-              <input type="radio" name="seller-type" value={value} checked={sellerType === value}
-                onChange={() => { setSellerType(value); setError(""); setSuccess("") }} className="mb-2 h-4 w-4 accent-brand" />
-              <span className="block text-sm font-bold text-brand">{label}</span>
-              <span className="mt-1 block text-xs leading-5 text-text-soft">{hint}</span>
-            </label>
-          ))}
+      {sellerType === "individual" ? (
+        <div className="space-y-2">
+          <p className="rounded-2xl border border-brand/20 bg-brand-soft/50 p-3 text-sm font-bold text-brand">
+            პირადი ანგარიში — ყიდვა და გაყიდვა
+            <span className="mt-1 block text-xs font-normal leading-5 text-text-soft">
+              {wantsToMessage ? "შექმენი ანგარიში, რომ გამყიდველს მისწერო." : "ერთი ანგარიში ნივთის საყიდლადაც და გასაყიდადაც."}
+            </span>
+          </p>
+          <button type="button" onClick={() => { setSellerType("store"); setError(""); setSuccess("") }}
+            className="text-xs font-bold text-brand underline underline-offset-4">
+            მაღაზიის გახსნა
+          </button>
         </div>
-      </fieldset>
+      ) : (
+        <fieldset disabled={loading} className="space-y-3">
+          <legend className="mb-3 text-sm font-bold text-brand">ანგარიშის ტიპი</legend>
+          <div className="grid grid-cols-2 gap-3">
+            {([
+              { value: "individual", label: "პირადი ანგარიში", hint: "ყიდვა და გაყიდვა" },
+              { value: "store", label: "მაღაზია", hint: "ბრენდი ან ონლაინ მაღაზია" },
+            ] as const).map(({ value, label, hint }) => (
+              <label key={value} className={`cursor-pointer rounded-2xl border p-3 transition focus-within:ring-2 focus-within:ring-brand/30 ${sellerType === value ? "border-brand/35 bg-brand-soft/50" : "border-line bg-white hover:border-brand/25"}`}>
+                <input type="radio" name="seller-type" value={value} checked={sellerType === value}
+                  onChange={() => { setSellerType(value); setError(""); setSuccess("") }} className="mb-2 h-4 w-4 accent-brand" />
+                <span className="block text-sm font-bold text-brand">{label}</span>
+                <span className="mt-1 block text-xs leading-5 text-text-soft">{hint}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {sellerType === "store" ? <p className="rounded-2xl bg-[#fff8f0] p-4 text-sm leading-6 text-text-soft">შექმენი ანგარიში — შემდეგ შენს მაღაზიას კონსტრუქტორში ააწყობ, დაამატებ ქავერს, ლოგოს და საკონტაქტო ინფორმაციას</p> : null}
       <SocialAuthButtons mode="register" nextPath={continuePath} />
 
@@ -121,7 +137,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
       </div>
 
       <div>
-        <label htmlFor="register-username" className="mb-2 block text-sm font-semibold">Username</label>
+        <label htmlFor="register-username" className="mb-2 block text-sm font-semibold">მომხმარებლის სახელი</label>
         <input
           id="register-username"
           type="text"
@@ -133,7 +149,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
       </div>
 
       <div>
-        <label htmlFor="register-email" className="mb-2 block text-sm font-semibold">Email</label>
+        <label htmlFor="register-email" className="mb-2 block text-sm font-semibold">ელფოსტა</label>
         <input
           id="register-email"
           autoComplete="email"
@@ -147,7 +163,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
       </div>
 
       <div>
-        <label htmlFor="register-password" className="mb-2 block text-sm font-semibold">Password</label>
+        <label htmlFor="register-password" className="mb-2 block text-sm font-semibold">პაროლი</label>
         <input
           id="register-password"
           autoComplete="new-password"

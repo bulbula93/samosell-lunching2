@@ -6,6 +6,7 @@ import ListingManagementCard, {
 } from "@/components/dashboard/ListingManagementCard"
 import MyListingsPagination from "@/components/dashboard/MyListingsPagination"
 import { requireAuthenticatedUser } from "@/lib/auth"
+import { isFirstFreeVipAvailableFor } from "@/lib/free-vip-eligibility"
 import { normalizeListingPublicId } from "@/lib/listings"
 import {
   MY_LISTINGS_FILTERS,
@@ -105,7 +106,8 @@ export default async function DashboardListingsPage({
     .order("created_at", { ascending: false })
     .range(rangeFrom, rangeTo)
 
-  const [listingsResponse, ...countResponses] = await Promise.all([
+  const [freeVipEligible, listingsResponse, ...countResponses] = await Promise.all([
+    isFirstFreeVipAvailableFor(supabase, user.id),
     listingsQuery,
     ...MY_LISTINGS_FILTERS.map((filter) =>
       countQueryForFilter(supabase, user.id, filter.value)
@@ -233,7 +235,7 @@ export default async function DashboardListingsPage({
           <>
             <section aria-label="ჩემი განცხადებების სია" className="mt-6 space-y-4">
               {listings.map((item) => (
-                <ListingManagementCard key={item.id} item={item} filter={activeFilter} />
+                <ListingManagementCard key={item.id} item={item} filter={activeFilter} freeVipEligible={freeVipEligible} />
               ))}
             </section>
             <MyListingsPagination

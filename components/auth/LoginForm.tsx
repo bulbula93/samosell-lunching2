@@ -99,7 +99,7 @@ export default function LoginForm({
         <div>
           <label htmlFor="login-email" className="mb-2 flex items-center gap-2 text-sm font-black text-brand">
             <FieldIcon kind="email" />
-            <span className="underline decoration-[#8bdcc8] decoration-2 underline-offset-4">Email</span>
+            <span className="underline decoration-[#8bdcc8] decoration-2 underline-offset-4">ელფოსტა</span>
           </label>
           <input
             id="login-email"
@@ -117,7 +117,7 @@ export default function LoginForm({
           <div className="mb-2 flex items-center justify-between gap-3">
             <label htmlFor="login-password" className="flex items-center gap-2 text-sm font-black text-brand">
               <FieldIcon kind="password" />
-              <span className="underline decoration-[#ffc45b] decoration-2 underline-offset-4">Password</span>
+              <span className="underline decoration-[#ffc45b] decoration-2 underline-offset-4">პაროლი</span>
             </label>
             <Link
               href="/forgot-password"
@@ -167,7 +167,7 @@ export default function LoginForm({
         <button
           type="submit"
           disabled={loading}
-          className="group mt-1 flex h-12 w-full items-center justify-center gap-3 rounded-2xl bg-[#ff6f0f] px-5 font-black text-white shadow-[0_8px_24px_rgba(255,111,15,0.22)] transition hover:-translate-y-0.5 hover:bg-[#ed6208] hover:shadow-[0_12px_28px_rgba(255,111,15,0.28)] active:translate-y-0 disabled:cursor-wait disabled:opacity-60"
+          className="group mt-1 flex h-12 w-full items-center justify-center gap-3 rounded-2xl bg-brand px-5 font-black text-white shadow-[0_8px_24px_rgba(7,63,59,0.22)] transition hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[0_12px_28px_rgba(7,63,59,0.28)] active:translate-y-0 disabled:cursor-wait disabled:opacity-60"
         >
           <span>{loading ? "იტვირთება..." : "შედი"}</span>
           {!loading ? (

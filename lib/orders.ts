@@ -63,7 +63,7 @@ export function marketplaceOrderStatusDescription(status: MarketplaceOrderStatus
     case "delivered":
       return "მყიდველმა ნივთის მიღება დაადასტურა."
     case "completed":
-      return "შეკვეთის lifecycle დასრულებულია."
+      return "შეკვეთა დასრულდა."
     case "cancelled":
       return "შეკვეთა გადახდამდე გაუქმდა."
     case "disputed":

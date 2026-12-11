@@ -28,7 +28,7 @@ export default async function RegisterPage({
   return (
     <AuthCard
       title="ახალი ანგარიში"
-      subtitle="აირჩიე ანგარიშის ტიპი და დაიწყე გაყიდვა SamoSell-ზე"
+      subtitle={/^\/listing\//.test(next) ? "შექმენი ანგარიში, რომ გამყიდველს მისწერო. შემდეგ იმავე ნივთზე დაგაბრუნებთ." : "შექმენი ანგარიში და დაიწყე ყიდვა ან გაყიდვა SamoSell-ზე"}
     >
       <RegisterForm nextPath={next} />
     </AuthCard>

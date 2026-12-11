@@ -2,6 +2,7 @@ import AdSlotRow from "@/components/ads/AdSlotRow"
 import CreateListingWizard from "@/components/dashboard/CreateListingWizard"
 import ProfilePhoneRequiredCard from "@/components/dashboard/ProfilePhoneRequiredCard"
 import { requireAuthenticatedUser } from "@/lib/auth"
+import { isFirstFreeVipAvailableFor } from "@/lib/free-vip-eligibility"
 import { getProfileCompletion } from "@/lib/profile-completion"
 
 export default async function DashboardNewListingPage() {
@@ -31,18 +32,20 @@ export default async function DashboardNewListingPage() {
     store_phone: profile?.store_phone,
   })
   const sellerPhone = profile?.store_phone ?? ""
+  const freeVipEligible = completion.canPublishListing && await isFirstFreeVipAvailableFor(supabase, user.id)
 
   return (
     <main className="min-h-screen bg-bg px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
       <div className="mx-auto w-full max-w-5xl space-y-6">
         {!completion.canPublishListing ? (
-          <ProfilePhoneRequiredCard />
+          <ProfilePhoneRequiredCard userId={user.id} />
         ) : (
           <CreateListingWizard
             categories={categoriesResult.data ?? []}
             brands={brandsResult.data ?? []}
             sizes={sizesResult.data ?? []}
             initialSellerPhone={sellerPhone}
+            freeVipEligible={freeVipEligible}
             userId={user.id}
           />
         )}

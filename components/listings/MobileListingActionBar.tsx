@@ -1,4 +1,5 @@
 import Link from "next/link"
+import LoginToMessageLink from "@/components/listings/LoginToMessageLink"
 import StartChatButton from "@/components/chat/StartChatButton"
 import { ka } from "@/lib/i18n/ka"
 import { listingPriceLabel } from "@/lib/listings"
@@ -81,9 +82,10 @@ export default function MobileListingActionBar({
         ) : null}
 
         {isActive && !isOwner && !isAuthenticated ? (
-          <Link
+          <LoginToMessageLink
             href={`/login?next=${encodeURIComponent(listingReturnPath)}`}
-            aria-label={ka.listingDetail.loginToMessage}
+            listingSlug={listingSlug}
+            ariaLabel={ka.listingDetail.loginToMessage}
             className="ui-btn-primary min-h-12 min-w-0 w-full px-3 text-center md:px-4"
           >
             <span className="flex flex-col items-center gap-0.5 md:hidden">
@@ -91,7 +93,7 @@ export default function MobileListingActionBar({
               <span className="text-[11px] font-normal">საჭიროა შესვლა</span>
             </span>
             <span className="hidden md:inline">{ka.listingDetail.loginToMessage}</span>
-          </Link>
+          </LoginToMessageLink>
         ) : null}
 
         {messagingUnavailable ? (

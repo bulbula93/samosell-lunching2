@@ -80,7 +80,7 @@ describe("admin phase 3 support ticketing", () => {
     expect(persistAt).toBeGreaterThan(-1)
     expect(emailAt).toBeGreaterThan(persistAt)
     expect(contactAction).toContain("ticket stored but email notification failed")
-    expect(contactAction).toContain("Support Inbox-ში შენახულია")
+    expect(contactAction).toContain("მოთხოვნა შენახულია და პასუხს ელფოსტაზე გამოგიგზავნით")
   })
 
   it("surfaces support in admin operations and system readiness", () => {
