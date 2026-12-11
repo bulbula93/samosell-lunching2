@@ -14,6 +14,12 @@ export const AD_PLACEMENT_KEYS = [
   "sell_bottom_right",
   "profile_inline_left",
   "profile_inline_right",
+  "home_mid_left",
+  "home_mid_right",
+  "catalog_feed_left",
+  "catalog_feed_right",
+  "stores_top_left",
+  "stores_top_right",
 ] as const
 
 export type AdPlacementKey = (typeof AD_PLACEMENT_KEYS)[number]
@@ -64,12 +70,16 @@ export function isAdPagePathAllowed(placementKey: AdPlacementKey, pagePath: stri
   switch (placementKey) {
     case "home_hero_left":
     case "home_hero_right":
+    case "home_mid_left":
+    case "home_mid_right":
       return pagePath === "/"
     case "listing_after_details_left":
     case "listing_after_details_right":
       return pagePath.startsWith("/listing/")
     case "catalog_top_left":
     case "catalog_top_right":
+    case "catalog_feed_left":
+    case "catalog_feed_right":
       return pagePath === "/catalog" || pagePath.startsWith("/catalog?") || Boolean(categoryFromCatalogPath(pagePath.split("?")[0]))
     case "sell_bottom_left":
     case "sell_bottom_right":
@@ -77,6 +87,9 @@ export function isAdPagePathAllowed(placementKey: AdPlacementKey, pagePath: stri
     case "profile_inline_left":
     case "profile_inline_right":
       return pagePath.startsWith("/seller/")
+    case "stores_top_left":
+    case "stores_top_right":
+      return pagePath === "/stores"
   }
 }
 

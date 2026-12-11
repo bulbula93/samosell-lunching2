@@ -22,6 +22,12 @@ export const AD_PLACEMENT_LABELS: Record<AdPlacementKey, string> = {
   sell_bottom_right: "ახალი განცხადება — ფორმის ქვემოთ მარჯვენა",
   profile_inline_left: "გამყიდველის გვერდი — მარცხენა",
   profile_inline_right: "გამყიდველის გვერდი — მარჯვენა",
+  home_mid_left: "მთავარი — ახალი განცხადებების შემდეგ მარცხენა",
+  home_mid_right: "მთავარი — ახალი განცხადებების შემდეგ მარჯვენა",
+  catalog_feed_left: "კატალოგი — განცხადებებს შორის (12-ის შემდეგ) მარცხენა",
+  catalog_feed_right: "კატალოგი — განცხადებებს შორის (12-ის შემდეგ) მარჯვენა",
+  stores_top_left: "მაღაზიები — სიის თავში მარცხენა",
+  stores_top_right: "მაღაზიები — სიის თავში მარჯვენა",
 }
 
 export type AdminAdInput = {

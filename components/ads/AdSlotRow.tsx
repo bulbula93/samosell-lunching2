@@ -37,6 +37,7 @@ function RowLayout({
           placementKey={placementKey}
           ad={ads[placementKey]}
           pagePath={pagePath}
+          variant={sold.length === 1 ? "wide" : "compact"}
         />
       ))}
     </div>

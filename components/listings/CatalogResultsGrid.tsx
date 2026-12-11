@@ -1,8 +1,15 @@
 import Link from "next/link"
+import type { ReactNode } from "react"
 import MarketplaceProductCard from "@/components/listings/MarketplaceProductCard"
 import CatalogEngagementObserver from "@/components/listings/CatalogEngagementObserver"
 import { ka } from "@/lib/i18n/ka"
 import type { CatalogListing } from "@/types/marketplace"
+
+const GRID = "grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-7 lg:grid-cols-4 xl:grid-cols-5"
+/** 12 fills whole rows at 2, 3 and 4 columns (10 at 5 columns, see MID_SLOT_CLASS). */
+export const MID_SLOT_AFTER = 12
+/** Grid-item classes for the mid slot: CSS order 23 = after card 12, 19 = after card 10 (xl, 5 columns). */
+export const MID_SLOT_CLASS = "col-span-full order-[23] xl:order-[19] py-2 sm:py-3"
 
 export default function CatalogResultsGrid({
   listings,
@@ -10,6 +17,7 @@ export default function CatalogResultsGrid({
   favoriteIds,
   searchId = null,
   emptyState,
+  midSlot,
 }: {
   listings: CatalogListing[]
   currentPath: string
@@ -17,6 +25,8 @@ export default function CatalogResultsGrid({
   searchId?: string | null
   /** Category-specific empty state (new landing pages without filters). */
   emptyState?: { title: string; description: string; ctaHref: string; ctaLabel: string }
+  /** Grid item (use MID_SLOT_CLASS) shown after the first row-aligned block of cards; must hide itself when empty. */
+  midSlot?: ReactNode
 }) {
   if (listings.length === 0 && emptyState) {
     return (
@@ -39,11 +49,16 @@ export default function CatalogResultsGrid({
     )
   }
 
+  const showMid = Boolean(midSlot) && listings.length > MID_SLOT_AFTER
+
   return (
     <CatalogEngagementObserver>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-7 lg:grid-cols-4 xl:grid-cols-5">
+      {/* One grid; cards get even CSS order values and the mid slot an odd one, so the
+          full-width slot lands on a row boundary: after 12 cards at 2/3/4 columns, after
+          10 at 5 columns (xl). The slot must be a grid item that hides itself when empty. */}
+      <div className={GRID}>
         {listings.map((item, index) => (
-          <div key={item.id} data-catalog-listing-id={item.id} data-catalog-position={index + 1} className="min-w-0">
+          <div key={item.id} data-catalog-listing-id={item.id} data-catalog-position={index + 1} className="min-w-0" style={showMid ? { order: index * 2 } : undefined}>
             <MarketplaceProductCard
               item={item}
               currentPath={currentPath}
@@ -53,6 +68,7 @@ export default function CatalogResultsGrid({
             />
           </div>
         ))}
+        {showMid ? midSlot : null}
       </div>
     </CatalogEngagementObserver>
   )
