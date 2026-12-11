@@ -8,9 +8,9 @@ import { requireAdminUser } from "@/lib/auth"
 import {
   isReportStatus,
   reportPriority,
-  reportPriorityScore,
   type ModerationPriority,
 } from "@/lib/moderation"
+import { buildModerationQueue, moderationSearchText } from "@/lib/moderation-queue"
 import type {
   AdminListingReport,
   AdminUserReport,
@@ -19,6 +19,8 @@ import type {
 
 const PAGE_SIZE = 30
 const TRIAGE_SCAN_LIMIT = 5000
+// The whole filtered queue is loaded (up to this cap) before sorting and paging.
+const QUEUE_SCAN_LIMIT = 2000
 
 const LISTING_REPORT_SELECT =
   "id, listing_id, reporter_id, seller_id, reason, details, status, moderation_note, reviewed_by, reviewed_at, created_at, updated_at, listing_slug, listing_title, listing_status, price, currency, cover_image_url, reporter_username, reporter_full_name, seller_username, seller_full_name, seller_is_suspended"
@@ -31,9 +33,9 @@ type PriorityFilter = "all" | "high"
 type AgeFilter = "all" | "overdue"
 type SortMode = "priority" | "newest" | "oldest"
 type QueueEntry =
-  | { kind: "listing"; item: AdminListingReport; priority: ModerationPriority }
-  | { kind: "user"; item: AdminUserReport; priority: ModerationPriority }
-  | { kind: "story"; item: StoryReport; priority: ModerationPriority }
+  | { kind: "listing"; item: AdminListingReport; priority: ModerationPriority; searchText: string }
+  | { kind: "user"; item: AdminUserReport; priority: ModerationPriority; searchText: string }
+  | { kind: "story"; item: StoryReport; priority: ModerationPriority; searchText: string }
 
 function flashLabel(value?: string) {
   switch (value) {
@@ -80,6 +82,7 @@ function reportsHref({
   age,
   sort,
   q,
+  page = 1,
 }: {
   kind: QueueKind
   status: string
@@ -87,12 +90,14 @@ function reportsHref({
   age: AgeFilter
   sort: SortMode
   q: string
+  page?: number
 }) {
   const params = new URLSearchParams({ kind, status })
   if (priority === "high") params.set("priority", "high")
   if (age === "overdue") params.set("age", "overdue")
   if (sort !== "priority") params.set("sort", sort)
   if (q) params.set("q", q)
+  if (page > 1) params.set("page", String(page))
   return `/admin/reports?${params.toString()}`
 }
 
@@ -126,6 +131,7 @@ export default async function AdminReportsPage({
     age?: string | string[]
     sort?: string | string[]
     q?: string | string[]
+    page?: string | string[]
     flash?: string | string[]
   }>
 }) {
@@ -147,31 +153,34 @@ export default async function AdminReportsPage({
   const rawQuery = typeof params.q === "string" ? params.q : ""
   const q = rawQuery.trim().toLocaleLowerCase("ka-GE").slice(0, 100)
   const flashRaw = typeof params.flash === "string" ? params.flash : ""
+  const requestedPage = typeof params.page === "string" ? Number.parseInt(params.page, 10) : 1
+  const statusList = status === "all" ? ["open", "reviewing", "resolved", "dismissed"] : [status]
   const { supabase } = await requireAdminUser("/dashboard")
   const referenceTime = new Date().toISOString()
   const overdueCutoff = new Date(
     new Date(referenceTime).getTime() - 24 * 60 * 60 * 1000,
   ).toISOString()
+  // Each source is filtered by status (and age) in the database and loaded in full up to
+  // QUEUE_SCAN_LIMIT, so sorting and paging below see the whole queue, not a first slice.
+  const emptyRows = Promise.resolve({ data: [], error: null })
+  const ageStatuses = age === "overdue" ? statusList.filter((value) => value === "open" || value === "reviewing") : statusList
   let storyReportsQuery = supabase.from("admin_story_reports")
     .select("id, story_id, story_owner_id, reason, details, status, media_path, media_type, caption, owner_username, owner_full_name, created_at")
-    .in("status", status === "all" ? ["open", "reviewing", "resolved", "dismissed"] : [status])
-  if (priority === "high") storyReportsQuery = storyReportsQuery.in("reason", ["nudity", "scam", "harassment", "impersonation", "prohibited"])
-
+    .in("status", ageStatuses)
   let listingReportsQuery = supabase
     .from("admin_listing_reports")
     .select(LISTING_REPORT_SELECT)
-    .order("created_at", { ascending: sort === "oldest" })
-    .limit(PAGE_SIZE * 2)
+    .in("status", ageStatuses)
   let userReportsQuery = supabase
     .from("admin_user_reports")
     .select(USER_REPORT_SELECT)
-    .order("created_at", { ascending: sort === "oldest" })
-    .limit(PAGE_SIZE * 2)
-
-  if (status !== "all") {
-    listingReportsQuery = listingReportsQuery.eq("status", status)
-    userReportsQuery = userReportsQuery.eq("status", status)
+    .in("status", ageStatuses)
+  if (age === "overdue") {
+    storyReportsQuery = storyReportsQuery.lte("created_at", overdueCutoff)
+    listingReportsQuery = listingReportsQuery.lte("created_at", overdueCutoff)
+    userReportsQuery = userReportsQuery.lte("created_at", overdueCutoff)
   }
+  const ascending = sort === "oldest"
 
   const [
     listingReportsResponse,
@@ -191,8 +200,12 @@ export default async function AdminReportsPage({
     storyCountsResponse,
     storyOpen, storyReviewing, storyResolved, storyDismissed,
   ] = await Promise.all([
-    listingReportsQuery,
-    userReportsQuery,
+    ageStatuses.length > 0 && (kind === "all" || kind === "listing")
+      ? listingReportsQuery.order("created_at", { ascending }).limit(QUEUE_SCAN_LIMIT)
+      : emptyRows,
+    ageStatuses.length > 0 && (kind === "all" || kind === "user")
+      ? userReportsQuery.order("created_at", { ascending }).limit(QUEUE_SCAN_LIMIT)
+      : emptyRows,
     supabase.from("listing_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
     supabase.from("listing_reports").select("id", { count: "exact", head: true }).eq("status", "reviewing"),
     supabase.from("listing_reports").select("id", { count: "exact", head: true }).eq("status", "resolved"),
@@ -218,7 +231,9 @@ export default async function AdminReportsPage({
       )
       .order("created_at", { ascending: false })
       .limit(10),
-    storyReportsQuery.order("created_at", { ascending: sort === "oldest" }).limit(PAGE_SIZE * 2),
+    ageStatuses.length > 0 && (kind === "all" || kind === "story")
+      ? storyReportsQuery.order("created_at", { ascending }).limit(QUEUE_SCAN_LIMIT)
+      : emptyRows,
     supabase.from("story_reports").select("status, reason, story_owner_id, created_at").in("status", ["open", "reviewing"]).limit(TRIAGE_SCAN_LIMIT),
     supabase.from("story_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
     supabase.from("story_reports").select("id", { count: "exact", head: true }).eq("status", "reviewing"),
@@ -273,85 +288,44 @@ export default async function AdminReportsPage({
       (row) => reportPriority("user", row.reason) === "high",
     ).length + storyCounts.filter(row => ["open", "reviewing"].includes(row.status) && reportPriority("story", row.reason) === "high").length
 
-  let queue: QueueEntry[] = [
+  const scanLimitReached = [listingReports, userReports, storyReports].some((rows) => rows.length >= QUEUE_SCAN_LIMIT)
+  const allEntries: QueueEntry[] = [
     ...listingReports.map((item) => ({
       kind: "listing" as const,
       item,
       priority: reportPriority("listing", item.reason),
+      searchText: moderationSearchText([
+        item.listing_title, item.listing_slug, item.reporter_username, item.reporter_full_name,
+        item.seller_username, item.seller_full_name, item.reason, item.details,
+      ]),
     })),
     ...userReports.map((item) => ({
       kind: "user" as const,
       item,
       priority: reportPriority("user", item.reason),
+      searchText: moderationSearchText([
+        item.reported_username, item.reported_full_name, item.reporter_username, item.reporter_full_name,
+        item.context_listing_title, item.reason, item.details,
+      ]),
     })),
-    ...storyReports.map(item => ({ kind: "story" as const, item, priority: reportPriority("story", item.reason) })),
+    ...storyReports.map((item) => ({
+      kind: "story" as const,
+      item,
+      priority: reportPriority("story", item.reason),
+      searchText: moderationSearchText([item.owner_username, item.caption, item.reason, item.details]),
+    })),
   ]
-
-  if (kind !== "all") queue = queue.filter((entry) => entry.kind === kind)
-  if (priority === "high") queue = queue.filter((entry) => entry.priority === "high")
-  if (age === "overdue") {
-    queue = queue.filter(
-      (entry) =>
-        ["open", "reviewing"].includes(entry.item.status) &&
-        new Date(entry.item.created_at).getTime() <= new Date(overdueCutoff).getTime(),
-    )
-  }
-
-  if (q) {
-    queue = queue.filter((entry) => {
-      let fields: Array<string | null | undefined>
-
-      if (entry.kind === "listing") {
-        fields = [
-          entry.item.listing_title,
-          entry.item.listing_slug,
-          entry.item.reporter_username,
-          entry.item.reporter_full_name,
-          entry.item.seller_username,
-          entry.item.seller_full_name,
-          entry.item.reason,
-          entry.item.details,
-        ]
-      } else if (entry.kind === "user") {
-        fields = [
-          entry.item.reported_username,
-          entry.item.reported_full_name,
-          entry.item.reporter_username,
-          entry.item.reporter_full_name,
-          entry.item.context_listing_title,
-          entry.item.reason,
-          entry.item.details,
-        ]
-      } else {
-        fields = [
-          entry.item.owner_username,
-          entry.item.caption,
-          entry.item.reason,
-          entry.item.details,
-        ]
-      }
-
-      return fields
-        .filter(Boolean)
-        .join(" ")
-        .toLocaleLowerCase("ka-GE")
-        .includes(q)
-    })
-  }
-
-  queue.sort((left, right) => {
-    const leftTime = new Date(left.item.created_at).getTime()
-    const rightTime = new Date(right.item.created_at).getTime()
-
-    if (sort === "newest") return rightTime - leftTime
-    if (sort === "oldest") return leftTime - rightTime
-
-    const priorityDelta =
-      reportPriorityScore(right.priority) - reportPriorityScore(left.priority)
-    if (priorityDelta !== 0) return priorityDelta
-    return rightTime - leftTime
+  const queuePage = buildModerationQueue(allEntries, {
+    kind,
+    priority,
+    age,
+    sort,
+    q,
+    overdueCutoffMs: new Date(overdueCutoff).getTime(),
+    page: Number.isFinite(requestedPage) ? requestedPage : 1,
+    pageSize: PAGE_SIZE,
   })
-  queue = queue.slice(0, PAGE_SIZE)
+  const queue = queuePage.items
 
   const storyPaths = queue.filter(entry => entry.kind === "story").map(entry => entry.item.media_path)
   const { data: signedMedia } = storyPaths.length ? await supabase.storage.from("story-media").createSignedUrls(storyPaths, 60) : { data: [] }
@@ -521,6 +495,31 @@ export default async function AdminReportsPage({
           </div>
         ) : null}
       </section>
+
+      {!queueError && queuePage.total > 0 ? (
+        <nav aria-label="რიგის გვერდები" className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <span className="text-text-soft">
+            ნაჩვენებია {queuePage.firstIndex + 1}–{queuePage.firstIndex + queue.length} / სულ {queuePage.total}
+          </span>
+          <div className="flex gap-2">
+            {queuePage.page > 1 ? (
+              <Link className="ui-btn-secondary" href={reportsHref({ kind, status, priority, age, sort, q: rawQuery, page: queuePage.page - 1 })}>
+                ← წინა
+              </Link>
+            ) : null}
+            {queuePage.page < queuePage.pageCount ? (
+              <Link className="ui-btn-secondary" href={reportsHref({ kind, status, priority, age, sort, q: rawQuery, page: queuePage.page + 1 })}>
+                შემდეგი →
+              </Link>
+            ) : null}
+          </div>
+        </nav>
+      ) : null}
+      {scanLimitReached ? (
+        <p role="note" className="mt-3 text-sm text-amber-800">
+          რიგში {QUEUE_SCAN_LIMIT}-ზე მეტი ჩანაწერია ერთ ტიპში. დააზუსტე სტატუსი ან ტიპი, რომ ყველა მათგანი ნახო.
+        </p>
+      ) : null}
 
       <section aria-labelledby="moderation-audit-heading" className="mt-10">
         <div className="ui-card p-6">

@@ -42,6 +42,7 @@ describe("phase 8 moderation UX", () => {
     expect(adminQueue).toContain("მხოლოდ მაღალი რისკი")
     expect(adminQueue).toContain("listingTargetCounts")
     expect(adminQueue).toContain("userTargetCounts")
-    expect(adminQueue).toContain("reportPriorityScore")
+    expect(adminQueue).toContain("buildModerationQueue")
+    expect(read("lib/moderation-queue.ts")).toContain("reportPriorityScore")
   })
 })
