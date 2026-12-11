@@ -42,3 +42,10 @@ describe("new ad spaces", () => {
     expect(read("app", "stores", "page.tsx")).toContain('"stores_top_left", "stores_top_right"')
   })
 })
+
+describe("single sold slot layout", () => {
+  it("a lone sold slot uses the wide banner (bigger image column)", () => {
+    const row = read("components", "ads", "AdSlotRow.tsx")
+    expect(row).toContain('variant={sold.length === 1 ? "wide" : "compact"}')
+  })
+})
