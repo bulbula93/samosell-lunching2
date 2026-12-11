@@ -15,7 +15,7 @@ describe("mobile layout polish", () => {
     const hero = read("components", "home", "HomeSearchHeroSection.tsx")
     // Compact hero (audit #3): smaller headline and paddings so listings appear sooner on phones.
     expect(hero).toContain("max-w-none text-balance text-[1.45rem]")
-    expect(hero).toContain("sm:text-[clamp(2rem,3.6vw,3.25rem)]")
+    expect(hero).toContain("sm:text-[clamp(1.9rem,3.1vw,2.8rem)]")
     expect(hero).toContain("mt-3 grid grid-cols-2 gap-2.5")
     expect(hero).not.toContain("min-h-[380px]")
     expect(hero).not.toContain("text-[1.8rem]")

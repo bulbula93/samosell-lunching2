@@ -554,6 +554,15 @@ export default function CatalogFilterFields({
     { value: "unisex", label: "უნისექსი" },
   ]
 
+  const moreActiveCount = [
+    showItemType ? values.item_type : "",
+    values.city,
+    values.color,
+    values.condition,
+    values.sale_type === "gift" ? "gift" : "",
+    values.vip === "1" ? "vip" : "",
+  ].filter(Boolean).length
+
   return (
     <div className="space-y-4 lg:space-y-3">
       <input type="hidden" name="category" value={selectedCategory} />
@@ -571,90 +580,218 @@ export default function CatalogFilterFields({
         </div>
       ) : null}
 
-      <div className={mobile ? "grid gap-4" : "grid gap-3 md:grid-cols-2 xl:grid-cols-6"}>
-        {showItemType ? (
+      {mobile ? (
+        <>
+        <div className={mobile ? "grid gap-4" : "grid gap-3 md:grid-cols-2 xl:grid-cols-6"}>
+          {showItemType ? (
+            <PlayfulSelect
+              label="ნივთის ტიპი"
+              name="item_type"
+              value={selectedItemType}
+              onChange={handleItemTypeChange}
+              options={itemTypeOptions}
+              icon="item"
+            />
+          ) : (
+            <input type="hidden" name="item_type" value="" />
+          )}
+
           <PlayfulSelect
-            label="ნივთის ტიპი"
-            name="item_type"
-            value={selectedItemType}
-            onChange={handleItemTypeChange}
-            options={itemTypeOptions}
-            icon="item"
+            label={selectedCategory === "footwear" ? "ფეხსაცმლის ზომა" : "ზომა"}
+            name="size"
+            value={selectedSize}
+            onChange={setSelectedSize}
+            options={sizeOptions}
+            icon="size"
           />
-        ) : (
-          <input type="hidden" name="item_type" value="" />
-        )}
 
-        <PlayfulSelect
-          label={selectedCategory === "footwear" ? "ფეხსაცმლის ზომა" : "ზომა"}
-          name="size"
-          value={selectedSize}
-          onChange={setSelectedSize}
-          options={sizeOptions}
-          icon="size"
-        />
+          {generalBrands.length > 0 ? (
+            <PlayfulSelect
+              label="ბრენდი"
+              name="brand"
+              value={selectedBrandFilter}
+              onChange={setSelectedBrandFilter}
+              options={generalBrandOptions}
+              icon="brand"
+            />
+          ) : null}
 
-        {generalBrands.length > 0 ? (
           <PlayfulSelect
-            label="ბრენდი"
-            name="brand"
-            value={selectedBrandFilter}
-            onChange={setSelectedBrandFilter}
-            options={generalBrandOptions}
-            icon="brand"
+            label="მდებარეობა"
+            name="city"
+            value={selectedCityFilter}
+            onChange={setSelectedCityFilter}
+            options={cityOptions}
+            icon="city"
           />
-        ) : null}
 
-        <PlayfulSelect
-          label="მდებარეობა"
-          name="city"
-          value={selectedCityFilter}
-          onChange={setSelectedCityFilter}
-          options={cityOptions}
-          icon="city"
-        />
-
-        <PlayfulSelect
-          label="ფერი"
-          name="color"
-          value={selectedColorFilter}
-          onChange={setSelectedColorFilter}
-          options={colorOptions}
-          icon="color"
-        />
-
-        {hideSort ? (
-          <input type="hidden" name="sort" value={selectedSortFilter} />
-        ) : (
           <PlayfulSelect
-            label="დალაგება"
-            name="sort"
-            value={selectedSortFilter}
-            onChange={setSelectedSortFilter}
-            options={sortSelectOptions}
-            icon="sort"
+            label="ფერი"
+            name="color"
+            value={selectedColorFilter}
+            onChange={setSelectedColorFilter}
+            options={colorOptions}
+            icon="color"
           />
-        )}
-      </div>
 
-
-      <div className={mobile ? "grid gap-4" : "grid items-end gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.85fr)]"}>
-        <div>
-          <FilterLabel>მდგომარეობა</FilterLabel>
-          <PillGroup
-            name="condition"
-            value={selectedConditionFilter}
-            onChange={setSelectedConditionFilter}
-            options={conditionOptions}
-            compact={!mobile}
-          />
+          {hideSort ? (
+            <input type="hidden" name="sort" value={selectedSortFilter} />
+          ) : (
+            <PlayfulSelect
+              label="დალაგება"
+              name="sort"
+              value={selectedSortFilter}
+              onChange={setSelectedSortFilter}
+              options={sortSelectOptions}
+              icon="sort"
+            />
+          )}
         </div>
 
-        <PriceAndVip
-          values={values}
-          mobile={mobile}
-        />
-      </div>
+
+        <div className={mobile ? "grid gap-4" : "grid items-end gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.85fr)]"}>
+          <div>
+            <FilterLabel>მდგომარეობა</FilterLabel>
+            <PillGroup
+              name="condition"
+              value={selectedConditionFilter}
+              onChange={setSelectedConditionFilter}
+              options={conditionOptions}
+              compact={!mobile}
+            />
+          </div>
+
+          <PriceAndVip
+            values={values}
+            mobile={mobile}
+          />
+        </div>
+        </>
+      ) : (
+        <>
+          {/* Desktop: the four filters people use most stay in view; the rest open under "მეტი ფილტრები". */}
+          <div className="grid items-end gap-3 md:grid-cols-2 xl:grid-cols-[repeat(2,minmax(0,1fr))_minmax(0,1.6fr)_minmax(0,1fr)]">
+            <PlayfulSelect
+              label={selectedCategory === "footwear" ? "ფეხსაცმლის ზომა" : "ზომა"}
+              name="size"
+              value={selectedSize}
+              onChange={setSelectedSize}
+              options={sizeOptions}
+              icon="size"
+            />
+            {generalBrands.length > 0 ? (
+              <PlayfulSelect
+                label="ბრენდი"
+                name="brand"
+                value={selectedBrandFilter}
+                onChange={setSelectedBrandFilter}
+                options={generalBrandOptions}
+                icon="brand"
+              />
+            ) : (
+              <span aria-hidden="true" />
+            )}
+            <PriceRange values={values} />
+            {hideSort ? (
+              <input type="hidden" name="sort" value={selectedSortFilter} />
+            ) : (
+              <PlayfulSelect
+                label="დალაგება"
+                name="sort"
+                value={selectedSortFilter}
+                onChange={setSelectedSortFilter}
+                options={sortSelectOptions}
+                icon="sort"
+              />
+            )}
+          </div>
+
+          <details className="group/more" open={moreActiveCount > 0}>
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl border border-line bg-white px-4 text-sm font-semibold text-brand transition hover:border-brand/35 hover:bg-brand-soft/45 [&::-webkit-details-marker]:hidden">
+              <span>მეტი ფილტრები</span>
+              {moreActiveCount > 0 ? (
+                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-2 text-xs font-bold text-white" aria-label={`${moreActiveCount} აქტიური`}>{moreActiveCount}</span>
+              ) : null}
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-text-soft transition group-open/more:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+            </summary>
+            <div className="mt-3 space-y-3">
+              <div className="grid gap-3 md:grid-cols-3">
+                {showItemType ? (
+                  <PlayfulSelect
+                    label="ნივთის ტიპი"
+                    name="item_type"
+                    value={selectedItemType}
+                    onChange={handleItemTypeChange}
+                    options={itemTypeOptions}
+                    icon="item"
+                  />
+                ) : (
+                  <input type="hidden" name="item_type" value="" />
+                )}
+                <PlayfulSelect
+                  label="მდებარეობა"
+                  name="city"
+                  value={selectedCityFilter}
+                  onChange={setSelectedCityFilter}
+                  options={cityOptions}
+                  icon="city"
+                />
+                <PlayfulSelect
+                  label="ფერი"
+                  name="color"
+                  value={selectedColorFilter}
+                  onChange={setSelectedColorFilter}
+                  options={colorOptions}
+                  icon="color"
+                />
+              </div>
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="min-w-0 flex-1">
+                  <FilterLabel>მდგომარეობა</FilterLabel>
+                  <PillGroup
+                    name="condition"
+                    value={selectedConditionFilter}
+                    onChange={setSelectedConditionFilter}
+                    options={conditionOptions}
+                    compact
+                  />
+                </div>
+                <ExtraToggles values={values} />
+              </div>
+            </div>
+          </details>
+        </>
+      )}
+    </div>
+  )
+}
+
+function PriceRange({ values }: { values: CatalogFilterValues }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <label className="block min-w-0">
+        <FilterLabel>მინ. ფასი (₾)</FilterLabel>
+        <input name="min_price" type="number" inputMode="numeric" min="0" step="1" defaultValue={values.min_price} placeholder="0 ₾" className="ui-input rounded-2xl border-[#dfe8e4] bg-white" />
+      </label>
+      <label className="block min-w-0">
+        <FilterLabel>მაქს. ფასი (₾)</FilterLabel>
+        <input name="max_price" type="number" inputMode="numeric" min="0" step="1" defaultValue={values.max_price} placeholder="ნებისმიერი" className="ui-input rounded-2xl border-[#dfe8e4] bg-white" />
+      </label>
+    </div>
+  )
+}
+
+function ExtraToggles({ values }: { values: CatalogFilterValues }) {
+  return (
+    <div className="flex gap-3">
+      <label className="flex min-h-12 items-center gap-3 rounded-2xl border border-[#f1dfcf] bg-[#fffaf5] px-4 text-sm font-semibold text-[#b75217]">
+        <input type="checkbox" name="sale_type" value="gift" defaultChecked={values.sale_type === "gift"} className="h-5 w-5 accent-[#f06f16]" />
+        ჩუქება
+      </label>
+      <label className="flex min-h-12 items-center gap-3 rounded-2xl border border-[#e3ece8] bg-white px-4 text-sm font-semibold text-brand">
+        <input type="checkbox" name="vip" value="1" defaultChecked={values.vip === "1"} className="h-5 w-5 accent-brand" />
+        მხოლოდ VIP
+      </label>
     </div>
   )
 }
