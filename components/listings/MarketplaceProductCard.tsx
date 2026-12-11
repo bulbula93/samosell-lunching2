@@ -81,7 +81,8 @@ export default function MarketplaceProductCard({
   const listingHref = searchListingHref(item.slug, searchId)
   const priceLabel = listingPriceLabel(item.price, item.currency, item.sale_type)
   const isGift = item.sale_type === "gift"
-  const locationLabel = item.city || ka.product.locationUnknown
+  // Hide the location chip entirely when the seller didn't set a city.
+  const locationLabel = item.city?.trim() || null
   const sizeLabel = item.size_label?.trim() || ""
 
   const sellerIdentity = (
@@ -189,10 +190,12 @@ export default function MarketplaceProductCard({
           <span className="max-w-full rounded-full bg-surface-alt px-2 py-0.5 sm:px-2.5 sm:py-1">
             {conditionLabel(item.condition)}
           </span>
-          <span className="flex max-w-full items-center gap-1 rounded-full bg-surface-alt px-2 py-0.5 sm:px-2.5 sm:py-1">
-            <LocationIcon />
-            <span className="break-words">{locationLabel}</span>
-          </span>
+          {locationLabel ? (
+            <span className="flex max-w-full items-center gap-1 rounded-full bg-surface-alt px-2 py-0.5 sm:px-2.5 sm:py-1">
+              <LocationIcon />
+              <span className="break-words">{locationLabel}</span>
+            </span>
+          ) : null}
         </div>
 
         <div className="mt-auto border-t border-line/75 pt-2.5 sm:pt-3">

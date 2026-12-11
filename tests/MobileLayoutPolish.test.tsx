@@ -51,6 +51,13 @@ describe("mobile layout polish", () => {
     expect(within(meta as HTMLElement).getByText("რუსთავი")).toBeInTheDocument()
   })
 
+  it("card hides the location chip when no city is set", () => {
+    render(<MarketplaceProductCard item={makeListing({ condition: "like_new", city: null })} />)
+    const meta = document.querySelector("[data-card-meta]")!
+    expect(meta.textContent).not.toContain("მდებარეობა")
+    expect(meta.querySelectorAll("svg")).toHaveLength(0)
+  })
+
   it("card has no text below 10px", () => {
     const card = read("components", "listings", "MarketplaceProductCard.tsx")
     expect(card).not.toMatch(/text-\[(8|9)px\]/)
