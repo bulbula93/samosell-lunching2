@@ -462,7 +462,8 @@ export default async function SellerPage({ params }: { params: Promise<{ usernam
                   ) : null}
                 </div>
 
-                <section aria-label="გამყიდველის ნივთები" className="mt-8 border-t border-[#e9e5df] pt-6">
+                {/* On phones the full list follows directly, so this single-card preview would only repeat it. */}
+                <section aria-label="გამყიდველის ნივთები" className={`mt-8 border-t border-[#e9e5df] pt-6 ${sellerListings.length > 0 ? "hidden lg:block" : ""}`}>
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <h2 className="text-base font-bold text-[#073f3b]">ბოლოს დამატებული</h2>
                     {sellerListings.length > 1 ? (
@@ -593,11 +594,14 @@ export default async function SellerPage({ params }: { params: Promise<{ usernam
                 <div className={profile.seller_type === "store" ? "text-[11px] font-semibold uppercase tracking-[0.2em] text-[#a77459]" : "text-sm font-semibold uppercase tracking-[0.2em] text-neutral-500"}>{profile.seller_type === "store" ? "კოლექცია / ნივთები" : "აქტიური შეთავაზებები"}</div>
                 <h2 className={profile.seller_type === "store" ? "mt-3 text-3xl font-semibold tracking-tight text-brand sm:text-4xl" : "mt-2 text-2xl font-black sm:text-3xl"}>{profile.seller_type === "store" ? "მაღაზიის კოლექცია" : "გამყიდველის მიმდინარე განცხადებები"}</h2>
               </div>
-              <Link href="/catalog" className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-text-soft">კატალოგში დაბრუნება</Link>
+              <div className="flex items-center gap-3">
+                {activeListingsCount > 0 ? <span className="text-sm font-bold text-text-soft">{activeListingsCount} ნივთი</span> : null}
+                <Link href="/catalog" className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-text-soft">კატალოგში დაბრუნება</Link>
+              </div>
             </div>
 
             {sellerListings.length > 0 ? (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:gap-6">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 lg:gap-6">
                 {sellerListings.map((item) => (
                   <CatalogListingCard key={item.id} item={item} currentPath={`/seller/${username}`} isFavorited={favoriteIds.has(item.id)} />
                 ))}

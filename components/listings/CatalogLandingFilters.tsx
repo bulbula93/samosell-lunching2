@@ -58,19 +58,16 @@ export default function CatalogLandingFilters({
   const renderForm = (className: string) => (
     <form action="/catalog" className={className}>
       {values.recent === "7" ? <input type="hidden" name="recent" value="7" /> : null}
-      <div className="mb-3 flex items-end gap-3">
-        <label className="min-w-0 flex-1">
-          <span className="mb-1.5 block text-xs font-semibold text-text-soft">ძებნა</span>
-          <input
-            type="search"
-            name="q"
-            defaultValue={values.q}
-            placeholder={ka.nav.searchPlaceholder}
-            className="ui-input"
-          />
-        </label>
-        <button type="submit" className="ui-btn-primary shrink-0 !font-semibold">{ka.catalog.apply}</button>
-        <Link href={catalogFilterResetHref(values)} className="ui-btn-secondary shrink-0 !font-semibold">{ka.catalog.clear}</Link>
+      {/* The header search is the only search field; the current query rides along here so applying filters keeps it. */}
+      {values.q ? <input type="hidden" name="q" value={values.q} /> : null}
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-sm font-semibold text-text-soft">
+          {values.q ? <>ძებნა: <span className="text-text">{values.q}</span></> : "ძებნა ზედა ველიდან — ფილტრები შენარჩუნდება"}
+        </p>
+        <div className="flex shrink-0 gap-2">
+          <button type="submit" className="ui-btn-primary shrink-0 !font-semibold">{ka.catalog.apply}</button>
+          <Link href={catalogFilterResetHref(values)} className="ui-btn-secondary shrink-0 !font-semibold">{ka.catalog.clear}</Link>
+        </div>
       </div>
       <CatalogFilterFields
         key={`${values.category}:${values.item_type}:${values.size}`}

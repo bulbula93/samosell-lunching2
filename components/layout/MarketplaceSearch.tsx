@@ -151,9 +151,27 @@ export default function MarketplaceSearch({
         } else if (index === 0) input?.focus()
         else links[index < 0 ? links.length - 1 : index - 1]?.focus()
       }}
-      onSubmit={() => {
+      onSubmit={(event) => {
         rememberSearch(query)
         setOpen(false)
+        // On catalog pages a new search keeps the section and the selected filters.
+        const form = event.currentTarget
+        const path = window.location.pathname
+        form.querySelectorAll("input[data-kept-filter]").forEach((node) => node.remove())
+        if (path === "/catalog" || path.startsWith("/catalog/")) {
+          form.setAttribute("action", path)
+          new URLSearchParams(window.location.search).forEach((value, key) => {
+            if (key === "q" || key === "page" || key === "search_id") return
+            const hidden = document.createElement("input")
+            hidden.type = "hidden"
+            hidden.name = key
+            hidden.value = value
+            hidden.dataset.keptFilter = "true"
+            form.appendChild(hidden)
+          })
+        } else {
+          form.setAttribute("action", "/catalog")
+        }
       }}
     >
       <label htmlFor={inputId} className="sr-only">
