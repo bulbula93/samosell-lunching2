@@ -17,6 +17,7 @@ import FollowButton from "@/components/stories/FollowButton"
 import StoryRingAvatar from "@/components/stories/StoryRingAvatar"
 import ProfileChatButton from "@/components/sellers/ProfileChatButton"
 import SellerActionIcon from "@/components/sellers/SellerActionIcon"
+import SellerListingsBrowser from "@/components/sellers/SellerListingsBrowser"
 import SellerPhoneReveal from "@/components/sellers/SellerPhoneReveal"
 import StorefrontPanels from "@/components/shared/StorefrontPanels"
 import StoreVipCard, { type StoreVipListing } from "@/components/stores/StoreVipCard"
@@ -601,11 +602,18 @@ export default async function SellerPage({ params }: { params: Promise<{ usernam
             </div>
 
             {sellerListings.length > 0 ? (
-              <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 lg:gap-6">
-                {sellerListings.map((item) => (
+              <SellerListingsBrowser
+                totalCount={activeListingsCount || sellerListings.length}
+                items={sellerListings.map((item) => ({
+                  id: item.id,
+                  size: item.size_label ?? null,
+                  price: typeof item.price === "number" ? item.price : Number(item.price ?? 0),
+                  publishedAt: item.published_at ?? null,
+                }))}
+                cards={sellerListings.map((item) => (
                   <CatalogListingCard key={item.id} item={item} currentPath={`/seller/${username}`} isFavorited={favoriteIds.has(item.id)} />
                 ))}
-              </div>
+              />
             ) : (
               <div className="rounded-[2rem] border border-dashed border-line bg-white p-8 text-text-soft shadow-sm">
                 ამ პროფილს ჯერ აქტიური განცხადებები არ აქვს.

@@ -25,8 +25,10 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
     category_name: item.category_name,
   }))
 
+  const hasCarousel = carouselItems.length > 0
+
   return (
-    <section className="bg-white px-3 pb-4 pt-2 sm:px-4 sm:pb-8 sm:pt-4">
+    <section className="bg-white px-3 pb-4 pt-2 sm:px-4 sm:pb-6 sm:pt-4">
       <div className="ui-container !px-0">
         <div
           className="relative overflow-hidden rounded-[24px] border sm:rounded-[30px] border-[#e8ded3] bg-[#ecccb8] shadow-[0_18px_60px_rgba(7,63,59,0.08)]"
@@ -51,10 +53,10 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
           />
           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,251,246,0.94)_0%,rgba(255,251,246,0.86)_55%,rgba(255,251,246,0.55)_100%)] sm:bg-[linear-gradient(90deg,rgba(255,251,246,0.95)_0%,rgba(255,251,246,0.78)_34%,rgba(255,251,246,0.06)_56%,rgba(255,251,246,0.00)_100%)]" />
 
-          <div className={`relative grid items-center gap-4 px-4 pt-4 sm:min-h-[300px] sm:gap-6 sm:px-9 sm:py-8 lg:gap-10 lg:px-12 lg:py-9 ${carouselItems.length > 0 ? "pb-10 lg:grid-cols-[0.82fr_1.18fr]" : "pb-4 lg:grid-cols-1"}`}>
+          <div className={`relative grid items-center gap-4 px-4 pt-4 sm:gap-6 sm:px-9 sm:py-7 lg:gap-10 lg:px-12 lg:py-7 ${hasCarousel ? "pb-10 sm:min-h-[280px] lg:grid-cols-[0.82fr_1.18fr]" : "pb-4 sm:min-h-[220px] lg:grid-cols-1"}`}>
             <div className="relative z-10 max-w-2xl">
               <p className="hidden text-xs font-black uppercase tracking-[0.22em] text-brand sm:block">{ka.home.eyebrow}</p>
-              <h1 className="max-w-none text-balance text-[1.45rem] font-normal leading-[1.15] tracking-[-0.03em] text-[#172321] sm:mt-4 sm:max-w-[16ch] sm:text-[clamp(2rem,3.6vw,3.25rem)] sm:leading-[1.08] sm:tracking-[-0.04em]">
+              <h1 className={`max-w-none text-balance text-[1.45rem] font-normal leading-[1.15] tracking-[-0.03em] text-[#172321] sm:mt-3 ${hasCarousel ? "sm:max-w-[16ch]" : "sm:max-w-[26ch]"} sm:text-[clamp(1.9rem,3.1vw,2.8rem)] sm:leading-[1.08] sm:tracking-[-0.04em]`}>
                 {ka.home.title}
               </h1>
               <div className="mt-2 max-w-xl sm:mt-4">
@@ -81,7 +83,7 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
 
             </div>
 
-            {carouselItems.length > 0 ? <div className="relative z-10 mx-auto h-[300px] w-full max-w-[760px] sm:h-[360px] lg:h-[380px]">
+            {carouselItems.length > 0 ? <div className="relative z-10 mx-auto h-[300px] w-full max-w-[760px] sm:h-[330px] lg:h-[330px]">
               <HeroListingCarousel items={carouselItems} />
             </div> : null}
           </div>
