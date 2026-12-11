@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import AdSlotRow from "@/components/ads/AdSlotRow"
 import Link from "next/link"
 import SiteHeader from "@/components/layout/SiteHeader"
 import SmartImage from "@/components/shared/SmartImage"
@@ -181,6 +182,8 @@ export default async function StoresPage({ searchParams }: { searchParams?: Prom
               </div>
             </section>
           ) : null}
+
+          <AdSlotRow placementKeys={["stores_top_left", "stores_top_right"]} pagePath="/stores" className="pt-11 sm:pt-16" contained={false} />
 
           <section id="discover-stores" className="scroll-mt-28 pt-11 sm:pt-16">
             <div className="flex flex-wrap items-end justify-between gap-5 border-b border-line pb-5">

@@ -393,6 +393,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
               favoriteIds={favoriteIds}
               searchId={searchId}
               emptyState={landingEmptyState}
+              midSlot={<AdSlotRow placementKeys={["catalog_feed_left", "catalog_feed_right"]} pagePath={currentPath} className="mt-7 sm:mt-9" contained={false} />}
             />
           </div> : null}
 

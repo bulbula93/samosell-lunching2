@@ -4,7 +4,7 @@ import HomePageContent from "@/components/home/HomePageContent"
 import { HomePersonalizationProvider } from "@/components/home/HomePersonalizationProvider"
 import HomeSiteHeader from "@/components/home/HomeSiteHeader"
 import { getMarketplaceNavigationItems } from "@/components/layout/SiteHeader"
-import { getActiveAdRotation } from "@/lib/ad-data"
+import { getActiveAdRotation, getActiveAdsForPlacements } from "@/lib/ad-data"
 import { getPublicHomePageData } from "@/lib/home-page"
 import { absoluteUrl, buildHomeStructuredData, serializeJsonLd } from "@/lib/seo"
 import { SITE_NAME } from "@/lib/site"
@@ -40,9 +40,10 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   // Fail regeneration on a catalog outage: ISR retains the last good page.
-  const [data, heroAds, navigation] = await Promise.all([
+  const [data, heroAds, midAds, navigation] = await Promise.all([
     getPublicHomePageData(),
     getActiveAdRotation(["home_hero_left", "home_hero_right"]),
+    getActiveAdsForPlacements(["home_mid_left", "home_mid_right"]),
     getMarketplaceNavigationItems(),
   ])
   const structuredData = buildHomeStructuredData()
@@ -56,7 +57,7 @@ export default async function Home() {
       <HomePersonalizationProvider>
         <Suspense fallback={<div className="h-[72px] border-b border-line bg-white" aria-hidden="true" />}><HomeSiteHeader items={navigation} /></Suspense>
         <main className="min-h-screen bg-bg text-text">
-          <HomePageContent data={data} heroAds={heroAds} />
+          <HomePageContent data={data} heroAds={heroAds} midAds={midAds} />
         </main>
       </HomePersonalizationProvider>
     </>

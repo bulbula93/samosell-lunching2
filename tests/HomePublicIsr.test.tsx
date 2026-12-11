@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({ catalog: vi.fn(), session: vi.fn() }))
 vi.mock("@/lib/home-page", () => ({ getPublicHomePageData: mocks.catalog }))
-vi.mock("@/lib/ad-data", () => ({ getActiveAdRotation: async () => [] }))
+vi.mock("@/lib/ad-data", () => ({ getActiveAdRotation: async () => [], getActiveAdsForPlacements: async () => ({}) }))
 vi.mock("@/components/layout/SiteHeader", () => ({ getMarketplaceNavigationItems: async () => [] }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.session }))
 import Home, { revalidate } from "@/app/page"
