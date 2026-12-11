@@ -29,6 +29,33 @@ describe("marketplace search state", () => {
     expect(screen.getByRole("link", { name: /fresh dress/ })).toBeInTheDocument()
   })
 
+  it("keeps the catalog section and selected filters when searching from a catalog page", () => {
+    window.history.pushState({}, "", "/catalog/women?min_price=10&vip=1&page=3&q=old")
+    const { container } = render(<MarketplaceSearch />)
+    const form = container.querySelector("form") as HTMLFormElement
+    form.addEventListener("submit", (event) => event.preventDefault())
+    fireEvent.submit(form)
+    expect(form.getAttribute("action")).toBe("/catalog/women")
+    const kept = Array.from(form.querySelectorAll("input[data-kept-filter]")).map((node) => [
+      (node as HTMLInputElement).name,
+      (node as HTMLInputElement).value,
+    ])
+    expect(kept).toEqual([
+      ["min_price", "10"],
+      ["vip", "1"],
+    ])
+  })
+
+  it("searches the whole catalog from a non-catalog page", () => {
+    window.history.pushState({}, "", "/seller/someone?min_price=10")
+    const { container } = render(<MarketplaceSearch />)
+    const form = container.querySelector("form") as HTMLFormElement
+    form.addEventListener("submit", (event) => event.preventDefault())
+    fireEvent.submit(form)
+    expect(form.getAttribute("action")).toBe("/catalog")
+    expect(form.querySelectorAll("input[data-kept-filter]")).toHaveLength(0)
+  })
+
   it("remains usable when recent-search storage is invalid", () => {
     window.localStorage.setItem("samosell:recent-searches", "invalid json")
     render(<MarketplaceSearch />)

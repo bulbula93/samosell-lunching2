@@ -126,25 +126,25 @@ export default async function StoresPage({ searchParams }: { searchParams?: Prom
     <>
       <SiteHeader />
       <main className="min-h-screen bg-bg text-text">
-        <div className="bg-white px-3 pb-8 pt-4 sm:px-4 sm:pb-12">
+        <div className="bg-white px-3 pb-4 pt-3 sm:px-4 sm:pb-12 sm:pt-4">
           <div className="ui-container !px-0">
             <section className="relative overflow-hidden rounded-[30px] border border-[#e8ded3] bg-[#ead0bd] bg-cover bg-center bg-no-repeat shadow-[0_18px_60px_rgba(7,63,59,0.08)]" style={{ backgroundImage: "url('/brand/samosell-shops-boutique.webp')" }}>
               <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,251,246,0.92)_0%,rgba(255,251,246,0.79)_38%,rgba(255,251,246,0.03)_72%,rgba(255,251,246,0.0)_100%)]" />
-              <div className="relative grid items-center lg:min-h-[550px] gap-7 px-6 py-9 sm:px-10 sm:py-12 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12 lg:px-14">
+              <div className="relative grid items-center lg:min-h-[550px] gap-5 px-5 py-6 sm:gap-7 sm:px-10 sm:py-12 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12 lg:px-14">
                 <div className="relative z-10 max-w-2xl">
                   <p className="text-xs font-black tracking-[0.18em] text-brand">SamoSell-ის რჩეული · მაღაზიები</p>
-                  <h1 className="mt-5 max-w-[14ch] text-balance text-[clamp(2.5rem,5vw,4.65rem)] font-normal leading-[1.08] tracking-[-0.04em] text-[#172321]">
+                  <h1 className="mt-3 max-w-[14ch] text-balance text-[clamp(2rem,5vw,4.65rem)] sm:mt-5 font-normal leading-[1.08] tracking-[-0.04em] text-[#172321]">
                     შენი <span className="text-[#b37f65]">ახალი</span> აღმოჩენა.
                   </h1>
-                  <div className="mt-6 max-w-lg rounded-2xl bg-[#fffaf5]/80 px-4 py-3 backdrop-blur-[3px] sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-                    <p className="text-base leading-8 text-text-soft sm:text-lg">ქართული მაღაზიები, გამორჩეული კოლექციები და ნივთები, რომლებსაც ახალი ისტორიის დაწყება შეუძლიათ.</p>
-                    <p className="mt-4 text-sm font-semibold text-text-soft">მეორედ აღმოჩენილი / თავიდან შეყვარებული</p>
+                  <div className="mt-3 max-w-lg rounded-2xl bg-[#fffaf5]/80 px-4 py-3 backdrop-blur-[3px] sm:mt-6 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+                    <p className="text-sm leading-6 text-text-soft sm:text-lg sm:leading-8">ქართული მაღაზიები, გამორჩეული კოლექციები და ნივთები, რომლებსაც ახალი ისტორიის დაწყება შეუძლიათ.</p>
+                    <p className="mt-4 hidden text-sm font-semibold text-text-soft sm:block">მეორედ აღმოჩენილი / თავიდან შეყვარებული</p>
                   </div>
-                  <div className="mt-7 flex flex-wrap gap-3">
-                    <a href="#discover-stores" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-brand px-6 text-sm font-black text-white transition hover:bg-brand-hover">აღმოაჩინე მაღაზიები ↗</a>
-                    <Link href="/for-stores" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-brand/15 bg-white/90 px-6 text-sm font-black text-brand transition hover:border-brand/30 hover:bg-white">გახსენი მაღაზია</Link>
+                  <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3">
+                    <a href="#discover-stores" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-brand px-3 text-sm font-black text-white transition hover:bg-brand-hover sm:px-6">აღმოაჩინე მაღაზიები ↗</a>
+                    <Link href="/for-stores" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-brand/15 bg-white/90 px-3 text-sm font-black text-brand transition hover:border-brand/30 hover:bg-white sm:px-6">გახსენი მაღაზია</Link>
                   </div>
-                  <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-brand">
+                  <div className="mt-8 hidden flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-brand sm:flex">
                     <span>ვინტაჟი</span><span>მეორადი</span><span>დამოუკიდებელი მაღაზიები</span>
                   </div>
                 </div>
@@ -183,9 +183,9 @@ export default async function StoresPage({ searchParams }: { searchParams?: Prom
             </section>
           ) : null}
 
-          <AdSlotRow placementKeys={["stores_top_left", "stores_top_right"]} pagePath="/stores" className="pt-11 sm:pt-16" contained={false} />
+          <AdSlotRow placementKeys={["stores_top_left", "stores_top_right"]} pagePath="/stores" className="pt-6 sm:pt-16" contained={false} />
 
-          <section id="discover-stores" className="scroll-mt-28 pt-11 sm:pt-16">
+          <section id="discover-stores" className="scroll-mt-28 pt-6 sm:pt-16">
             <div className="flex flex-wrap items-end justify-between gap-5 border-b border-line pb-5">
               <div>
                 <p className="text-[11px] uppercase tracking-[0.22em] text-[#ad7558]">აღმოაჩინე / მაღაზიები</p>
