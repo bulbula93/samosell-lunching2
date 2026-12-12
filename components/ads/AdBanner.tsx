@@ -1,3 +1,4 @@
+import Image from "next/image"
 import SmartImage from "@/components/shared/SmartImage"
 import AdImpressionTracker from "@/components/ads/AdImpressionTracker"
 import {
@@ -9,6 +10,55 @@ import {
   type AdRecord,
 } from "@/lib/ads"
 
+/**
+ * SamoSell's own home banners: one solid color per campaign and the phones
+ * cut out of the original artwork (public/ads/house/*-phones.webp), so no
+ * blurred backdrop competes with the card. Partner and paid ads keep their image.
+ */
+const HOUSE_AD_THEMES: Record<string, { card: string; title: string; phones: string; badge: string }> = {
+  "/ads/house/stores.webp": { card: "bg-[#E1F5EE] border-[#bfe6d7]", title: "text-[#085041]", badge: "border-[#085041]/15", phones: "/ads/house/stores-phones.webp" },
+  "/ads/house/sell-free.webp": { card: "bg-[#FAECE7] border-[#f1d3c8]", title: "text-[#712B13]", badge: "border-[#712B13]/15", phones: "/ads/house/sell-free-phones.webp" },
+  "/ads/house/vip.webp": { card: "bg-[#FAEEDA] border-[#f0dcb5]", title: "text-[#633806]", badge: "border-[#633806]/15", phones: "/ads/house/vip-phones.webp" },
+}
+
+function HouseAdBanner({ ad, pagePath, theme, title, description, href, external }: {
+  ad: AdRecord; pagePath: string; theme: (typeof HOUSE_AD_THEMES)[string]
+  title: string; description: string; href: string; external: boolean
+}) {
+  return (
+    <article className={`relative grid overflow-hidden rounded-3xl border sm:min-h-[9.5rem] sm:grid-cols-[minmax(0,1fr)_minmax(13rem,30%)] ${theme.card}`}>
+      <AdImpressionTracker adId={ad.id} placementKey={ad.placement_key} pagePath={pagePath} />
+      <div className="relative z-10 flex min-w-0 flex-col justify-center px-5 py-4 sm:px-7">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`w-fit rounded-full border bg-white/80 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] ${theme.badge} ${theme.title}`}>
+            რეკლამა
+          </span>
+        </div>
+        <h2 className={`mt-2 text-lg font-black leading-tight tracking-[-0.025em] sm:text-xl ${theme.title}`}>{title}</h2>
+        <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-[#4a4a44] sm:line-clamp-1">{description}</p>
+        <a
+          href={href}
+          target={external ? "_blank" : undefined}
+          rel="sponsored noopener noreferrer"
+          className="mt-3 inline-flex min-h-10 w-fit items-center justify-center rounded-xl bg-brand px-4 text-sm font-black text-white transition hover:bg-[#064c47] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          შეთავაზების ნახვა
+        </a>
+      </div>
+      {/* Phones rise from the bottom edge and are clipped by the card. */}
+      <div aria-hidden="true" className="relative h-32 sm:h-auto">
+        <Image
+          src={theme.phones}
+          alt=""
+          fill
+          sizes="(max-width: 640px) 60vw, 280px"
+          className="!top-4 !h-[115%] object-contain object-top sm:!top-5 sm:!h-[120%]"
+        />
+      </div>
+    </article>
+  )
+}
+
 export default function AdBanner({ ad, pagePath, variant = "compact" }: { ad: AdRecord; pagePath: string; variant?: "compact" | "wide" }) {
   const wide = variant === "wide"
   const image = getSafeAdImage(ad.image_url)
@@ -17,6 +67,10 @@ export default function AdBanner({ ad, pagePath, variant = "compact" }: { ad: Ad
   const href = target ? getAdClickHref(ad, pagePath) : ADVERTISE_WITH_US_HREF
   const title = ad.title || ad.advertiser_name || "სპეციალური შეთავაზება"
   const description = ad.description || "აღმოაჩინე SamoSell-ის პარტნიორის შეთავაზება"
+  const houseTheme = wide && ad.image_url ? HOUSE_AD_THEMES[ad.image_url] : undefined
+  if (houseTheme) {
+    return <HouseAdBanner ad={ad} pagePath={pagePath} theme={houseTheme} title={title} description={description} href={href} external={external} />
+  }
 
   return (
     <article className={`relative grid overflow-hidden border border-[#dfd6c2] bg-[#faf5e9] ${wide ? "rounded-3xl sm:min-h-[9.5rem] sm:grid-cols-[minmax(0,1fr)_minmax(12rem,32%)]" : "min-h-[13rem] rounded-[1.75rem] shadow-[0_12px_34px_rgba(31,74,67,0.07)] sm:grid-cols-[minmax(0,1fr)_10rem]"}`}>
