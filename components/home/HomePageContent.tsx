@@ -19,6 +19,6 @@ export default function HomePageContent({data,heroAds=[],midAds={},catalogUnavai
  {/* Mid-page slot: rendered only when sold (fetched with the ISR page, no extra request). */}{midAds.home_mid_left||midAds.home_mid_right?<AdSlotRow placementKeys={["home_mid_left","home_mid_right"]} pagePath="/" ads={midAds} className="mt-8 sm:mt-10"/>:null}
  {/* Only paid banners render here; the seller-facing banner offer lives in /dashboard/listings. */}<HomePromoBanner bannerItems={data.bannerItems}/>
  <HomeProductsSection title={ka.home.popular} description="დალაგებულია რჩეულებისა და ნახვების რაოდენობის მიხედვით" href="/catalog?sort=popular" items={data.popularItems} favoriteIds={[]} layout="rail"/>
- <HomeProductsSection title={ka.home.affordable} description="აქტიური განცხადებები დალაგებულია ფასის ზრდის მიხედვით" href="/catalog?sort=price_asc" items={data.affordableItems} favoriteIds={[]} layout="rail"/>
+ {data.affordableItems.length >= 4 ? <HomeProductsSection title={ka.home.affordable} description="ტანსაცმელი 100 ლარამდე — იაფიდან ძვირისკენ" href="/catalog?sort=price_asc&max_price=99" items={data.affordableItems} favoriteIds={[]} layout="rail"/> : null}
  <HomeProductsSection title={ka.home.vintage} href="/catalog/vintage" items={data.vintageItems} favoriteIds={[]} layout="rail"/><HomeCollectionsSection brands={data.popularBrands}/><HomeHowItWorks/></>
 }
