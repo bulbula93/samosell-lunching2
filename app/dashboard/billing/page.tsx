@@ -169,8 +169,8 @@ export default async function DashboardBillingPage({ searchParams }: { searchPar
         <UiPageHeader
           eyebrow="გადახდები"
           title="გადახდები და VIP"
-          description="აქ ჩანს VIP, TOP, VIP MAX და მთავარი გვერდის ბანერის ყველა შეკვეთა — თანხა, გადახდა, აქტივაცია და მოქმედების ვადა. ახალი VIP ირთვება კონკრეტული განცხადებიდან: „ჩემი განცხადებები“ → ნივთი → VIP."
-          actions={<Link href="/dashboard/listings" className="ui-btn-secondary">განცხადებების მართვა</Link>}
+          description="შენი VIP, TOP, VIP MAX და ბანერის შეკვეთები: თანხა, სტატუსი და ვადა."
+          actions={<Link href="/dashboard/listings" className="ui-btn-primary">VIP-ის ჩართვა</Link>}
         />
 
       {pendingOrders.length > 0 ? (
@@ -181,40 +181,32 @@ export default async function DashboardBillingPage({ searchParams }: { searchPar
             <p>აქტიური მოლოდინის რეჟიმში მყოფი მოთხოვნები: <span className="font-bold">{pendingOrders.length}</span></p>
             <p>გააგრძელე გადახდა შესაბამისი შეკვეთიდან. ბარათით გადახდის დადასტურების შემდეგ პაკეტი ავტომატურად გააქტიურდება; საბანკო გადარიცხვას ადმინი ადასტურებს.</p>
             <p>თუ გადახდა უკვე გააკეთე და სტატუსი ჯერ არ შეცვლილა, მოგვწერე <a href={`mailto:${payment.paymentContactEmail}`} className="font-semibold underline underline-offset-4">{payment.paymentContactEmail}</a>-ზე.</p>
+            {payment.hasBankDetails ? (
+              <div className="mt-3 rounded-2xl bg-white/70 p-3">
+                {payment.bankName ? <p>ბანკი: <span className="font-semibold">{payment.bankName}</span></p> : null}
+                {payment.accountHolder ? <p>მიმღები: <span className="font-semibold">{payment.accountHolder}</span></p> : null}
+                {payment.accountNumber ? <p>IBAN / ანგარიში: <span className="font-mono text-xs sm:text-sm">{payment.accountNumber}</span></p> : null}
+                <p>{payment.note}</p>
+              </div>
+            ) : null}
+            {payment.hasExternalPaymentUrl ? (
+              <p><a href={payment.externalPaymentUrl} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">გარე გადახდის ბმულის გახსნა</a></p>
+            ) : null}
           </div>
         </section>
       ) : null}
 
       {flash ? <div className="mb-6 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">{flash}</div> : null}
 
-      <section className="mb-6 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="ui-card p-5">
-          <div className="ui-eyebrow">როგორ მუშაობს</div>
-          <div className="mt-3 space-y-2 text-sm leading-6 text-text-soft">
-            <p>1. განცხადების VIP განთავსების გვერდიდან ქმნი ახალ მოთხოვნას.</p>
-            <p>2. აქ ამოწმებ შეკვეთას და მის რეფერენსს.</p>
-            <p>3. იხდი ხელმისაწვდომი გადახდის მეთოდით.</p>
-            <p>4. {payment.flittCheckoutEnabled || payment.tbcCheckoutEnabled ? "ბარათით გადახდის დადასტურების შემდეგ VIP განთავსება ავტომატურად აქტიურდება." : "ბარათით გადახდა დროებით მიუწვდომელია."}</p>
-          </div>
-        </div>
-        <div className="ui-card p-5">
-          <div className="ui-eyebrow">გადახდის მონაცემები</div>
-          <div className="mt-3 space-y-2 text-sm leading-6 text-text-soft">
-            {payment.bankName ? <p>ბანკი: <span className="font-semibold text-text">{payment.bankName}</span></p> : null}
-            {payment.accountHolder ? <p>მიმღები: <span className="font-semibold text-text">{payment.accountHolder}</span></p> : null}
-            {payment.accountNumber ? <p>IBAN / ანგარიში: <span className="font-mono text-xs text-text sm:text-sm">{payment.accountNumber}</span></p> : null}
-            {payment.hasExternalPaymentUrl ? (
-              <p>
-                <a href={payment.externalPaymentUrl} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">
-                  გარე გადახდის ბმულის გახსნა
-                </a>
-              </p>
-            ) : null}
-            {payment.hasBankDetails ? <p>{payment.note}</p> : <p>გადახდის გასაგრძელებლად გამოიყენე შესაბამისი შეკვეთის ბარათი.</p>}
-          </div>
-        </div>
-      </section>
 
+      {counts.all === 0 ? (
+        <section className="mt-6 ui-card p-6 text-center sm:p-10">
+          <div aria-hidden="true" className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-lg font-black text-brand">VIP</div>
+          <h2 className="mt-4 text-2xl font-black text-text">VIP ჯერ არ ჩაგირთავს</h2>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-text-soft">VIP შენს ნივთს კატალოგში და ძებნაში წინ წამოწევს, ასე მეტი მყიდველი ნახავს. ირთვება კონკრეტული განცხადებიდან.</p>
+          <Link href="/dashboard/listings" className="ui-btn-primary mt-6 inline-flex">აირჩიე განცხადება VIP-ისთვის</Link>
+        </section>
+      ) : <>
       <div className="mb-6 mt-6 flex gap-2 overflow-x-auto pb-1">
         {tabs.map((tab) => <Link key={tab.key} href={tab.key === "all" ? "/dashboard/billing" : `/dashboard/billing?status=${tab.key}`} className={`ui-nav-chip ${activeTab === tab.key ? "!border-brand !bg-brand !text-white" : ""}`}>{tab.label} ({counts[tab.key] ?? 0})</Link>)}
       </div>
@@ -266,8 +258,9 @@ export default async function DashboardBillingPage({ searchParams }: { searchPar
               <Link href={`/dashboard/listings/${order.listing_id}/promote`} className="ui-btn-secondary">მართვა</Link>
             </div>
           </div>
-        )) : <UiEmptyState icon="VIP" title="ამ ფილტრში შეკვეთა ვერ მოიძებნა" description="შეცვალე სტატუსის ფილტრი ან შექმენი ახალი VIP შეკვეთა კონკრეტული განცხადებიდან." />}
+        )) : <UiEmptyState icon="VIP" title="ამ ფილტრში შეკვეთა ვერ მოიძებნა" description="აირჩიე სხვა ფილტრი ზემოთ." />}
       </div>
+      </>}
       <div className="mt-8 flex flex-wrap gap-4 text-sm"><Link href="/payment-terms" className="font-semibold text-brand underline">გადახდის პირობები</Link><Link href="/refund-policy" className="font-semibold text-brand underline">დაბრუნების პოლიტიკა</Link></div>
       </div>
     </main>
