@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import ProfileForm from "@/components/dashboard/ProfileForm"
-import { loadEditableProfile } from "@/lib/profile-editor-server"
+import { loadEditableProfile, loadProfileModeSnapshots } from "@/lib/profile-editor-server"
 import { getStoreSetupContinuePath, getStoreSetupPath } from "@/lib/store-onboarding"
 import { createClient } from "@/lib/supabase/server"
 
@@ -16,7 +16,7 @@ export default async function StoreSetupPage({ searchParams }: {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(`/login?next=${encodeURIComponent(getStoreSetupPath(continuePath))}`)
 
-  const profile = await loadEditableProfile(supabase, user.id)
+  const [profile, modeSnapshots] = await Promise.all([loadEditableProfile(supabase, user.id), loadProfileModeSnapshots(supabase, user.id)])
   return (
     <main className="ui-container pb-16 pt-9">
       <div className="mb-7 max-w-3xl">
@@ -24,7 +24,7 @@ export default async function StoreSetupPage({ searchParams }: {
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-brand sm:text-4xl">შექმენი შენი მაღაზიის მთავარი ბლოკი</h1>
         <p className="mt-4 text-sm leading-7 text-text-soft">ანგარიში მზადაა — ახლა დაამატე მაღაზიის სახელი, ტექსტები, ქავერი და საკონტაქტო ინფორმაცია, ცვლილებებს წინასწარ ნახვაში მაშინვე დაინახავ</p>
       </div>
-      <ProfileForm startStoreSetup userId={user.id} initialProfile={profile} continuePath={continuePath} />
+      <ProfileForm key={profile.seller_type} startStoreSetup userId={user.id} initialProfile={profile} modeSnapshots={modeSnapshots} continuePath={continuePath} />
     </main>
   )
 }

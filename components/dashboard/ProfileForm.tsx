@@ -16,6 +16,15 @@ import { isValidSellerPhone, normalizeSellerPhone, SELLER_PHONE_MAX_LENGTH } fro
 import { isTikTokLiveActive, normalizeTikTokUsername } from "@/lib/tiktok"
 import StoreSetupEditor, { type StoreSetupValues } from "@/components/stores/StoreSetupEditor"
 import type { EditableProfile } from "@/lib/profile-editor"
+import {
+  applyProfileModeSnapshot,
+  otherProfileMode,
+  snapshotFromProfile,
+  snapshotImageUrls,
+  toProfileMode,
+  type ProfileMode,
+  type ProfileModeSnapshots,
+} from "@/lib/profile-mode-snapshot"
 import { getStoreSetupContinuePath, STORE_SETUP_PATH } from "@/lib/store-onboarding"
 import { isReadOnlyPreview } from "@/lib/preview-read-only"
 
@@ -25,12 +34,18 @@ type ProfileFormProps = {
   continuePath?: string
   userId: string
   initialProfile: EditableProfile
+  modeSnapshots?: ProfileModeSnapshots
 }
 
 const sellerTypeOptions = [
   { value: "individual", label: "ფიზიკური პირი", helper: "ყიდი პირადი კარადიდან ან კერძო ანგარიშით." },
   { value: "store", label: "მაღაზია", helper: "ბრენდის, შოურუმის ან ონლაინ მაღაზიის პროფილი." },
 ] as const
+
+// Module-level so the timestamp is never read during render.
+function buildUploadPath(userId: string, suffix: string, file: File) {
+  return `${userId}/${Date.now()}-${suffix}.${getFileExtension(file)}`
+}
 
 const AVATAR_BUCKET = "avatars"
 const BRANDING_BUCKET = "store-branding"
@@ -120,29 +135,35 @@ function AssetCard({
   )
 }
 
-export default function ProfileForm({ userId, initialProfile, startStoreSetup = false, previewOnly = false, continuePath }: ProfileFormProps) {
+export default function ProfileForm({ userId, initialProfile, modeSnapshots = {}, startStoreSetup = false, previewOnly = false, continuePath }: ProfileFormProps) {
   const router = useRouter()
-  const [username, setUsername] = useState(initialProfile.username)
-  const [fullName, setFullName] = useState(initialProfile.full_name)
-  const [bio, setBio] = useState(initialProfile.bio)
-  const [city, setCity] = useState(initialProfile.city)
-  const [avatarUrl, setAvatarUrl] = useState(initialProfile.avatar_url)
-  const [sellerType, setSellerType] = useState(startStoreSetup ? "store" : initialProfile.seller_type || "individual")
-  const [storeLogoUrl, setStoreLogoUrl] = useState(initialProfile.store_logo_url)
-  const [storeBannerUrl, setStoreBannerUrl] = useState(initialProfile.store_banner_url)
-  const [storeHero, setStoreHero] = useState<StoreHeroContent>(() => normalizeStoreHero(initialProfile.store_hero))
-  const [storePhone, setStorePhone] = useState(initialProfile.store_phone)
-  const [storeWhatsapp, setStoreWhatsapp] = useState(initialProfile.store_whatsapp)
-  const [storeTelegram, setStoreTelegram] = useState(initialProfile.store_telegram)
-  const [storeInstagram, setStoreInstagram] = useState(initialProfile.store_instagram)
-  const [storeFacebook, setStoreFacebook] = useState(initialProfile.store_facebook)
-  const [storeWebsite, setStoreWebsite] = useState(initialProfile.store_website)
-  const [storeHours, setStoreHours] = useState(initialProfile.store_hours)
-  const [storeAddress, setStoreAddress] = useState(initialProfile.store_address)
-  const [hasPhysicalStore, setHasPhysicalStore] = useState(Boolean(initialProfile.store_address?.trim() || initialProfile.store_map_url?.trim()))
-  const [storeMapUrl, setStoreMapUrl] = useState(initialProfile.store_map_url)
-  const [tiktokUsername, setTikTokUsername] = useState(initialProfile.tiktok_username)
-  const [tiktokLiveUntil, setTikTokLiveUntil] = useState(initialProfile.tiktok_live_until)
+  // The account type saved in the database right now.
+  const savedMode = toProfileMode(initialProfile.seller_type)
+  const startMode: ProfileMode = startStoreSetup ? "store" : savedMode
+  // Entering a type that was used before restores its hidden data.
+  const [seed] = useState(() => startMode === savedMode ? initialProfile : applyProfileModeSnapshot(initialProfile, startMode, modeSnapshots[startMode]))
+  const restoredFromSnapshot = startMode !== savedMode && Boolean(modeSnapshots[startMode])
+  const [username, setUsername] = useState(seed.username)
+  const [fullName, setFullName] = useState(seed.full_name)
+  const [bio, setBio] = useState(seed.bio)
+  const [city, setCity] = useState(seed.city)
+  const [avatarUrl, setAvatarUrl] = useState(seed.avatar_url)
+  const [sellerType, setSellerType] = useState<ProfileMode>(startMode)
+  const [storeLogoUrl, setStoreLogoUrl] = useState(seed.store_logo_url)
+  const [storeBannerUrl, setStoreBannerUrl] = useState(seed.store_banner_url)
+  const [storeHero, setStoreHero] = useState<StoreHeroContent>(() => normalizeStoreHero(seed.store_hero))
+  const [storePhone, setStorePhone] = useState(seed.store_phone)
+  const [storeWhatsapp, setStoreWhatsapp] = useState(seed.store_whatsapp)
+  const [storeTelegram, setStoreTelegram] = useState(seed.store_telegram)
+  const [storeInstagram, setStoreInstagram] = useState(seed.store_instagram)
+  const [storeFacebook, setStoreFacebook] = useState(seed.store_facebook)
+  const [storeWebsite, setStoreWebsite] = useState(seed.store_website)
+  const [storeHours, setStoreHours] = useState(seed.store_hours)
+  const [storeAddress, setStoreAddress] = useState(seed.store_address)
+  const [hasPhysicalStore, setHasPhysicalStore] = useState(Boolean(seed.store_address?.trim() || seed.store_map_url?.trim()))
+  const [storeMapUrl, setStoreMapUrl] = useState(seed.store_map_url)
+  const [tiktokUsername, setTikTokUsername] = useState(seed.tiktok_username)
+  const [tiktokLiveUntil, setTikTokLiveUntil] = useState(seed.tiktok_live_until)
 
   const [selectedAvatarFile, setSelectedAvatarFile] = useState<File | null>(null)
   const [selectedLogoFile, setSelectedLogoFile] = useState<File | null>(null)
@@ -228,7 +249,7 @@ export default function ProfileForm({ userId, initialProfile, startStoreSetup = 
 
   async function uploadPublicImage(bucket: string, file: File, suffix: string) {
     const supabase = createClient()
-    const filePath = `${userId}/${Date.now()}-${suffix}.${getFileExtension(file)}`
+    const filePath = buildUploadPath(userId, suffix, file)
     const { error: uploadError } = await supabase.storage.from(bucket).upload(filePath, file, {
       cacheControl: "3600",
       upsert: true,
@@ -236,6 +257,23 @@ export default function ProfileForm({ userId, initialProfile, startStoreSetup = 
     if (uploadError) throw uploadError
     const { data: publicUrlData } = supabase.storage.from(bucket).getPublicUrl(filePath)
     return { filePath, publicUrl: publicUrlData.publicUrl }
+  }
+
+  function switchToIndividual() {
+    if (sellerType === "individual") return
+    // Show the personal profile as it was before the store (or as saved now).
+    const personal = savedMode === "individual"
+      ? initialProfile
+      : applyProfileModeSnapshot(initialProfile, "individual", modeSnapshots.individual)
+    setFullName(personal.full_name)
+    setBio(personal.bio)
+    setCity(personal.city)
+    setAvatarUrl(personal.avatar_url)
+    setRemoveAvatar(false)
+    clearSelectedFile(avatarInputRef, selectedAvatarPreviewUrl, setSelectedAvatarPreviewUrl, setSelectedAvatarFile)
+    setSellerType("individual")
+    setError("")
+    setSuccess("")
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -270,6 +308,12 @@ export default function ProfileForm({ userId, initialProfile, startStoreSetup = 
 
     const supabase = createClient()
 
+    const switchingMode = sellerType !== savedMode
+    const leavingSnapshot = snapshotFromProfile(initialProfile)
+    // Files still used by the hidden type must stay in Storage.
+    const protectedImageUrls = snapshotImageUrls(switchingMode ? leavingSnapshot : modeSnapshots[otherProfileMode(sellerType)])
+    const canDeleteFile = (url: string) => !protectedImageUrls.has(url)
+
     const previousAvatarUrl = avatarUrl
     const previousStoreLogoUrl = storeLogoUrl
     const previousStoreBannerUrl = storeBannerUrl
@@ -288,6 +332,16 @@ export default function ProfileForm({ userId, initialProfile, startStoreSetup = 
       if (sellerType === "store") {
         const { error: heroSchemaError } = await supabase.from("profiles").select("store_hero").eq("id", userId).maybeSingle()
         if (heroSchemaError) throw new Error("მაღაზიის მონაცემების გადამოწმება ვერ მოხერხდა — სცადე ხელახლა")
+      }
+      // Switching type: keep the type being left in the owner-only snapshot table first.
+      // If this fails nothing is changed, so no data can be lost.
+      if (switchingMode) {
+        const { error: snapshotError } = await supabase.from("profile_mode_snapshots").upsert({
+          user_id: userId,
+          mode: savedMode,
+          data: leavingSnapshot,
+        })
+        if (snapshotError) throw new Error("ანგარიშის ტიპის შეცვლა ვერ მოხერხდა — წინა მონაცემები ვერ შეინახა. სცადე ხელახლა")
       }
       if (selectedAvatarFile) {
         const uploaded = await uploadPublicImage(AVATAR_BUCKET, selectedAvatarFile, "avatar")
@@ -344,11 +398,11 @@ export default function ProfileForm({ userId, initialProfile, startStoreSetup = 
       const bannerChanged = removeStoreBanner || previousStoreBannerUrl !== nextStoreBannerUrl
 
       await Promise.allSettled([
-        ...(previousAvatarPath && avatarChanged && previousAvatarPath !== uploadedAvatarPath
+        ...(previousAvatarPath && avatarChanged && previousAvatarPath !== uploadedAvatarPath && canDeleteFile(previousAvatarUrl)
           ? [supabase.storage.from(AVATAR_BUCKET).remove([previousAvatarPath])] : []),
-        ...(previousStoreLogoPath && logoChanged && previousStoreLogoPath !== uploadedLogoPath
+        ...(previousStoreLogoPath && logoChanged && previousStoreLogoPath !== uploadedLogoPath && canDeleteFile(previousStoreLogoUrl)
           ? [supabase.storage.from(BRANDING_BUCKET).remove([previousStoreLogoPath])] : []),
-        ...(previousStoreBannerPath && bannerChanged && previousStoreBannerPath !== uploadedBannerPath
+        ...(previousStoreBannerPath && bannerChanged && previousStoreBannerPath !== uploadedBannerPath && canDeleteFile(previousStoreBannerUrl)
           ? [supabase.storage.from(BRANDING_BUCKET).remove([previousStoreBannerPath])] : []),
       ])
 
@@ -367,6 +421,8 @@ export default function ProfileForm({ userId, initialProfile, startStoreSetup = 
       setSuccess(publicProfileRefreshed ? "პროფილი წარმატებით განახლდა." : "პროფილი შენახულია. საჯარო გვერდი მალე განახლდება.")
       if (startStoreSetup) {
         router.push(getStoreSetupContinuePath(continuePath))
+        router.refresh()
+      } else if (switchingMode) {
         router.refresh()
       }
     } catch (submitError) {
@@ -470,6 +526,12 @@ export default function ProfileForm({ userId, initialProfile, startStoreSetup = 
               }}>ყველაფრის გასუფთავება</button>
               <p className="text-xs leading-6 text-text-soft">ეს არის მაღაზიის შექმნის ფორმის დემო — მონაცემები სერვერზე არ იგზავნება</p>
             </> : <>
+              {savedMode !== "store" ? (
+                <p role="status" className="rounded-2xl border border-brand/20 bg-brand-soft/50 p-4 text-sm leading-6 text-brand">
+                  {restoredFromSnapshot ? <b className="mb-1 block">შენი წინა მაღაზიის მონაცემები აღდგა — შეამოწმე და შეინახე.</b> : null}
+                  ანგარიშს ერთდროულად ერთი ტიპი აქვს: შენახვის შემდეგ შენი ყველა განცხადება მაღაზიის სახელით გამოჩნდება. ფიზიკური პირის პროფილი დაიმალება, არ წაიშლება — პროფილში „ფიზიკურ პირზე“ დაბრუნებისას ისევ ისე აღდგება. იგივე ეხება მაღაზიას.
+                </p>
+              ) : null}
               <p className="text-xs leading-6 text-text-soft">შენახვის შემდეგ მაღაზიის გვერდი მყიდველებისთვის ხელმისაწვდომი გახდება — მოგვიანებით ყველაფრის შეცვლას პროფილიდან შეძლებ</p>
               <button type="submit" disabled={loading} className="ui-btn-primary min-h-12 w-full disabled:opacity-60">{loading ? "ინახება..." : "შეინახე მაღაზია და გააგრძელე"}</button>
             </>}
@@ -522,7 +584,7 @@ export default function ProfileForm({ userId, initialProfile, startStoreSetup = 
                     router.push(STORE_SETUP_PATH)
                     return
                   }
-                  setSellerType(option.value)
+                  switchToIndividual()
                 }}
                 className={active
                   ? "rounded-[1.5rem] border border-brand/30 bg-brand-soft/55 px-4 py-4 text-left shadow-sm transition"
@@ -534,6 +596,21 @@ export default function ProfileForm({ userId, initialProfile, startStoreSetup = 
             )
           })}
         </div>
+        <p className="mt-3 rounded-2xl bg-[#fff8f0] p-4 text-sm leading-6 text-text-soft">
+          ანგარიშს ერთდროულად ერთი ტიპი აქვს. ტიპის შეცვლისას წინა პროფილი samosell.ge-ზე <b>დაიმალება, მაგრამ არ წაიშლება</b> — უკან დაბრუნებისას ისევ ისე აღდგება. შენი განცხადებები ყოველთვის აქტიური ტიპით ჩანს.
+        </p>
+        {sellerType !== savedMode && sellerType === "individual" ? (
+          <p role="status" className="mt-3 rounded-2xl border border-[#e9964f]/40 bg-[#fff1e3] p-4 text-sm font-semibold leading-6 text-[#8a4b1f]">
+            შენახვის შემდეგ შენი მაღაზიის გვერდი (ლოგო, ბანერი, ტექსტები, კონტაქტები) samosell.ge-ზე დაიმალება და განცხადებები ფიზიკური პირის სახელით გამოჩნდება. მაღაზია შენახული დარჩება — „მაღაზიაზე“ დაბრუნებით ისევ აღადგენ.
+          </p>
+        ) : null}
+        {sellerType !== savedMode && sellerType === "store" ? (
+          <p role="status" className="mt-3 rounded-2xl border border-brand/20 bg-brand-soft/50 p-4 text-sm font-semibold leading-6 text-brand">
+            {restoredFromSnapshot
+              ? "შენი წინა მაღაზიის მონაცემები აღდგა — შეამოწმე და შეინახე. ფიზიკური პირის პროფილი დაიმალება, მაგრამ შენახული დარჩება."
+              : "შენახვის შემდეგ განცხადებები მაღაზიის სახელით გამოჩნდება. ფიზიკური პირის პროფილი დაიმალება, მაგრამ შენახული დარჩება — უკან დაბრუნებისას აღდგება."}
+          </p>
+        ) : null}
       </section>
 
       <section>

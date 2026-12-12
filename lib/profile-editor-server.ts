@@ -2,6 +2,7 @@ import "server-only"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { EMPTY_EDITABLE_PROFILE, type EditableProfile } from "@/lib/profile-editor"
 import { normalizeStoreHero } from "@/lib/store-hero"
+import { normalizeProfileModeSnapshot, type ProfileMode, type ProfileModeSnapshots } from "@/lib/profile-mode-snapshot"
 
 export async function loadEditableProfile(supabase: SupabaseClient, userId: string): Promise<EditableProfile> {
   const { data, error } = await supabase.from("profiles")
@@ -22,4 +23,21 @@ export async function loadEditableProfile(supabase: SupabaseClient, userId: stri
     ...Object.fromEntries(Object.entries(data ?? {}).map(([key, value]) => [key, value ?? ""])),
     store_hero: normalizeStoreHero(heroResponse?.data?.store_hero),
   }
+}
+
+/**
+ * Loads the owner's hidden account-type data (RLS: owner only).
+ * Returns {} when the table is not deployed yet; switching then fails safely
+ * with an error instead of losing data.
+ */
+export async function loadProfileModeSnapshots(supabase: SupabaseClient, userId: string): Promise<ProfileModeSnapshots> {
+  const { data, error } = await supabase.from("profile_mode_snapshots").select("mode, data").eq("user_id", userId)
+  if (error) return {}
+  const snapshots: ProfileModeSnapshots = {}
+  for (const row of data ?? []) {
+    const snapshot = normalizeProfileModeSnapshot(row.data)
+    const mode = row.mode === "store" || row.mode === "individual" ? (row.mode as ProfileMode) : null
+    if (snapshot && mode) snapshots[mode] = snapshot
+  }
+  return snapshots
 }

@@ -121,7 +121,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
           </div>
         </fieldset>
       )}
-      {sellerType === "store" ? <p className="rounded-2xl bg-[#fff8f0] p-4 text-sm leading-6 text-text-soft">შექმენი ანგარიში — შემდეგ შენს მაღაზიას კონსტრუქტორში ააწყობ, დაამატებ ქავერს, ლოგოს და საკონტაქტო ინფორმაციას</p> : null}
+      {sellerType === "store" ? <p className="rounded-2xl bg-[#fff8f0] p-4 text-sm leading-6 text-text-soft">შექმენი ანგარიში — შემდეგ შენს მაღაზიას კონსტრუქტორში ააწყობ, დაამატებ ქავერს, ლოგოს და საკონტაქტო ინფორმაციას<span className="mt-2 block text-xs leading-5">ანგარიშს ერთდროულად ერთი ტიპი აქვს: შენი ყველა განცხადება მაღაზიის სახელით გამოჩნდება. პროფილში შეგიძლია ფიზიკურ პირზე გადახვიდე — მაღაზია დაიმალება, არ წაიშლება და დაბრუნებისას ისევ ისე აღდგება.</span></p> : null}
       <SocialAuthButtons mode="register" nextPath={continuePath} />
 
       <form onSubmit={handleSubmit} className="space-y-4">
