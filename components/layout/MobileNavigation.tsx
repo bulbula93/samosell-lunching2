@@ -218,26 +218,17 @@ export default function MobileNavigation({
                       </span>
                     ) : null}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/saved-searches" onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2">
-                    შენახული ძებნები
-                  </Link>
                   <Link prefetch={false} href="/dashboard/chats" onClick={() => setOpen(false)} className="ui-btn-secondary">
                     {ka.nav.messages}
                   </Link>
                   <Link prefetch={false} href="/dashboard/favorites" onClick={() => setOpen(false)} className="ui-btn-secondary">
                     {ka.nav.favorites}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/orders" onClick={() => setOpen(false)} className="ui-btn-secondary">
-                    შეკვეთები
+                  <Link prefetch={false} href="/dashboard" onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2">
+                    ჩემი ანგარიში
                   </Link>
-                  <Link prefetch={false} href="/dashboard/profile" onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2">
-                    {userState.profileLabel}
-                  </Link>
-                  <Link prefetch={false} href="/dashboard/billing" onClick={() => setOpen(false)} className="ui-btn-secondary">
-                    VIP განთავსება
-                  </Link>
-                  <Link prefetch={false} href="/dashboard/reports" onClick={() => setOpen(false)} className="ui-btn-secondary">
-                    რეპორტები
+                  <Link prefetch={false} href="/dashboard/billing" onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2">
+                    გადახდები და VIP
                   </Link>
                   {userState.isAdmin ? (
                     <Link prefetch={false} href="/admin" onClick={() => setOpen(false)} className="ui-btn-secondary col-span-2">

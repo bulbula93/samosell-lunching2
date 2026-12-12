@@ -170,7 +170,10 @@ export default function MarketplaceHeader({
                 </summary>
                 <nav className="absolute right-0 top-[calc(100%+10px)] w-52 rounded-2xl border border-line bg-white p-2 shadow-[0_18px_50px_rgba(7,63,59,0.14)]">
                   <Link prefetch={false} href="/dashboard" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    კაბინეტი
+                    ჩემი ანგარიში
+                  </Link>
+                  <Link prefetch={false} href="/dashboard/listings" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
+                    ჩემი განცხადებები
                   </Link>
                   <Link prefetch={false} href="/dashboard/notifications" className="flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
                     <span>შეტყობინებები</span>
@@ -180,23 +183,8 @@ export default function MarketplaceHeader({
                       </span>
                     ) : null}
                   </Link>
-                  <Link prefetch={false} href="/dashboard/saved-searches" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    შენახული ძებნები
-                  </Link>
-                  <Link prefetch={false} href="/dashboard/profile" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    {ka.nav.profile}
-                  </Link>
-                  <Link prefetch={false} href="/dashboard/listings" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    ჩემი განცხადებები
-                  </Link>
-                  <Link prefetch={false} href="/dashboard/orders" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    შეკვეთები
-                  </Link>
                   <Link prefetch={false} href="/dashboard/billing" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    VIP განთავსება
-                  </Link>
-                  <Link prefetch={false} href="/dashboard/reports" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">
-                    რეპორტები
+                    გადახდები და VIP
                   </Link>
                   {userState.isAdmin ? (
                     <Link prefetch={false} href="/admin" className="block rounded-xl px-4 py-3 text-sm font-semibold hover:bg-brand-soft">

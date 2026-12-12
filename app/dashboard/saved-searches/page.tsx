@@ -4,6 +4,7 @@ import {
   toggleSavedSearchAction,
 } from "@/app/dashboard/saved-searches/actions"
 import { requireAuthenticatedUser } from "@/lib/auth"
+import NotificationsTabs from "@/components/dashboard/NotificationsTabs"
 
 type SavedSearchRow = {
   id: string
@@ -41,6 +42,7 @@ export default async function SavedSearchesPage() {
   return (
     <main className="min-h-screen bg-bg px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
       <div className="mx-auto w-full max-w-5xl">
+        <NotificationsTabs active="saved-searches" />
         <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="ui-eyebrow">ძიების ალერტები</p>

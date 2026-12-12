@@ -168,8 +168,8 @@ export default async function DashboardBillingPage({ searchParams }: { searchPar
       <div className="ui-page-container">
         <UiPageHeader
           eyebrow="გადახდები"
-          title="VIP და გადახდები"
-          description="აქ ჩანს VIP, TOP, VIP MAX და მთავარი გვერდის ბანერის ყველა შეკვეთა — თანხა, გადახდა, აქტივაცია და მოქმედების ვადა."
+          title="გადახდები და VIP"
+          description="აქ ჩანს VIP, TOP, VIP MAX და მთავარი გვერდის ბანერის ყველა შეკვეთა — თანხა, გადახდა, აქტივაცია და მოქმედების ვადა. ახალი VIP ირთვება კონკრეტული განცხადებიდან: „ჩემი განცხადებები“ → ნივთი → VIP."
           actions={<Link href="/dashboard/listings" className="ui-btn-secondary">განცხადებების მართვა</Link>}
         />
 
