@@ -19,22 +19,31 @@ export const revalidate = 600
 const HOME_TITLE = "ახალი და მეორადი ტანსაცმელი ონლაინ — იყიდე და გაყიდე საქართველოში"
 const HOME_DESCRIPTION = "იყიდე და გაყიდე ახალი და მეორადი ტანსაცმელი, ფეხსაცმელი, ჩანთები და სუნამოები მთელ საქართველოში. განცხადება უფასოა, საკომისიო — 0%."
 
+const HOME_SHARE_TITLE = `${SITE_NAME} — ტანსაცმლის ონლაინ ბაზარი`
+const HOME_SHARE_IMAGE = {
+  url: absoluteUrl("/brand/samosell-wardrobe.png"),
+  width: 1200,
+  height: 630,
+  type: "image/png",
+  alt: "SamoSell — იყიდე და გაყიდე. საკიდზე ჩამოკიდებული ტანსაცმელი.",
+}
+
 export const metadata: Metadata = {
   title: HOME_TITLE,
   description: HOME_DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: {
-    title: `${SITE_NAME} — ახალი და მეორადი ტანსაცმელი ონლაინ`,
+    title: HOME_SHARE_TITLE,
     description: HOME_DESCRIPTION,
     url: absoluteUrl("/"),
     type: "website",
-    images: [{ url: absoluteUrl("/og-cover.png") }],
+    images: [HOME_SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_NAME} — ახალი და მეორადი ტანსაცმელი ონლაინ`,
+    title: HOME_SHARE_TITLE,
     description: HOME_DESCRIPTION,
-    images: [absoluteUrl("/og-cover.png")],
+    images: [HOME_SHARE_IMAGE],
   },
 }
 
