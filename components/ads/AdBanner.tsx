@@ -13,21 +13,24 @@ import {
 /**
  * SamoSell's own home banners, in the same sunlit-room style as the home hero:
  * the right side is a crop of a brand scene (each campaign its own part of the
- * room), its left edge fades into the text side, and one phone (cut out of the
- * original artwork) stands in the scene. Partner and paid ads keep their image.
+ * room), its left edge fades into the text side, and a phone stands in the
+ * scene. The phone frame is drawn in CSS (crisp at any size); only the screen
+ * comes from the original artwork, straightened (public/ads/house/*-screen.webp).
+ * Partner and paid ads keep their image.
  */
 type HouseAdTheme = {
   scene: string
   /** Scene width as % of the panel, and which part of it shows (0 = left/top, 100 = right/bottom). */
   zoom: number; x: number; y: number
-  phone: string
-  /** Phone centre as % of the panel width. */
+  screen: string
+  /** Phone centre as % of the panel width, and its tilt in degrees. */
   phoneX: number
+  tilt: number
 }
 const HOUSE_AD_THEMES: Record<string, HouseAdTheme> = {
-  "/ads/house/stores.webp": { scene: "/brand/samosell-ad-bg.jpg", zoom: 135, x: 100, y: 72, phone: "/ads/house/stores-phones.webp", phoneX: 38 },
-  "/ads/house/sell-free.webp": { scene: "/brand/samosell-hero-bg.jpg", zoom: 150, x: 20, y: 55, phone: "/ads/house/sell-free-phones.webp", phoneX: 52 },
-  "/ads/house/vip.webp": { scene: "/brand/samosell-hero-bg.jpg", zoom: 120, x: 100, y: 76, phone: "/ads/house/vip-phones.webp", phoneX: 30 },
+  "/ads/house/stores.webp": { scene: "/brand/samosell-ad-bg.jpg", zoom: 135, x: 100, y: 72, screen: "/ads/house/stores-screen.webp", phoneX: 38, tilt: -4 },
+  "/ads/house/sell-free.webp": { scene: "/brand/samosell-hero-bg.jpg", zoom: 150, x: 20, y: 55, screen: "/ads/house/sell-free-screen.webp", phoneX: 52, tilt: 5 },
+  "/ads/house/vip.webp": { scene: "/brand/samosell-hero-bg.jpg", zoom: 120, x: 100, y: 76, screen: "/ads/house/vip-screen.webp", phoneX: 30, tilt: -6 },
 }
 const HOUSE_AD_CREAM = "#FAF0E7"
 
@@ -66,11 +69,16 @@ function HouseAdBanner({ ad, pagePath, theme, title, description, href, external
         <div className="absolute inset-y-0 left-0 hidden w-[35%] sm:block" style={{ backgroundImage: `linear-gradient(to right, ${HOUSE_AD_CREAM}, transparent)` }} />
         <div className="absolute inset-x-0 top-0 h-10 sm:hidden" style={{ backgroundImage: `linear-gradient(to bottom, ${HOUSE_AD_CREAM}, transparent)` }} />
         {/* The phone stands in the scene and is clipped by the card's bottom edge. */}
-        <div
-          className="absolute top-4 aspect-[245/420] h-[115%] -translate-x-1/2 drop-shadow-[0_12px_18px_rgba(70,40,20,0.28)]"
-          style={{ left: `${theme.phoneX}%` }}
-        >
-          <Image src={theme.phone} alt="" fill sizes="160px" className="object-contain object-top" />
+        <div className="absolute top-4 h-[118%] -translate-x-1/2" style={{ left: `${theme.phoneX}%` }}>
+          <div
+            className="aspect-[49/100] h-full rounded-[1.4rem] bg-[#16211f] p-[5px] shadow-[0_16px_28px_-6px_rgba(70,40,20,0.35),inset_0_0_0_1px_rgba(255,255,255,0.08)]"
+            style={{ transform: `rotate(${theme.tilt}deg)` }}
+          >
+            <div className="relative h-full w-full overflow-hidden rounded-[1.05rem] bg-white">
+              <Image src={theme.screen} alt="" fill sizes="140px" className="object-cover object-top" />
+              <span className="absolute left-1/2 top-[6px] h-[9px] w-[34%] -translate-x-1/2 rounded-full bg-[#16211f]" />
+            </div>
+          </div>
         </div>
       </div>
     </article>
