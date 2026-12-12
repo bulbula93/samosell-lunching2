@@ -137,12 +137,12 @@ export default function MobileFiltersDrawer({
           aria-label={`${ka.catalog.filters} ${activeCount > 0 ? `${activeCount} აქტიური` : "აირჩიე ფილტრები"}`}
           aria-haspopup="dialog"
           aria-expanded={panel === "filters"}
-          className="flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-2xl border border-line bg-white px-3 text-left shadow-[0_6px_18px_rgba(7,63,59,0.05)] transition active:scale-[0.98]"
+          className="flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-2xl border border-line bg-white px-1.5 min-[420px]:px-3 text-left shadow-[0_6px_18px_rgba(7,63,59,0.05)] transition active:scale-[0.98]"
         >
-          <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+          <span aria-hidden="true" className="hidden min-[420px]:flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
             <FilterIcon />
           </span>
-          <span className="min-w-0 truncate text-sm font-semibold text-text">{ka.catalog.filters}</span>
+          <span className="min-w-0 text-sm font-semibold text-text">{ka.catalog.filters}</span>
           {activeCount > 0 ? (
             <span aria-hidden="true" className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-brand px-1.5 text-[10px] font-black text-white">
               {activeCount}
@@ -157,12 +157,12 @@ export default function MobileFiltersDrawer({
           aria-label={`დალაგება ${currentSortLabel}`}
           aria-haspopup="dialog"
           aria-expanded={panel === "sort"}
-          className="flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-2xl border border-line bg-white px-3 text-left shadow-[0_6px_18px_rgba(7,63,59,0.05)] transition active:scale-[0.98]"
+          className="flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-2xl border border-line bg-white px-1.5 min-[420px]:px-3 text-left shadow-[0_6px_18px_rgba(7,63,59,0.05)] transition active:scale-[0.98]"
         >
-          <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#fff0df] text-[#c35f19]">
+          <span aria-hidden="true" className="hidden min-[420px]:flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#fff0df] text-[#c35f19]">
             <SortIcon />
           </span>
-          <span className="min-w-0 truncate text-sm font-semibold text-text">დალაგება</span>
+          <span className="min-w-0 text-sm font-semibold text-text">დალაგება</span>
         </button>
       </div>
 

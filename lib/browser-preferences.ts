@@ -2,7 +2,8 @@ export const CONSENT_COOKIE = "samosell_browser_consent"
 export const CONSENT_KEY = "samosell:browser-consent:v1"
 export const PREFERENCES_EVENT = "samosell:preferences-changed"
 export const SETTINGS_EVENT = "samosell:open-browser-settings"
-export const PERSONALIZATION_KEYS = ["samosell-recently-viewed", "samosell:catalog-filters:v1"]
+export const RECENT_SEARCHES_KEY = "samosell:recent-searches"
+export const PERSONALIZATION_KEYS = [RECENT_SEARCHES_KEY, "samosell-recently-viewed", "samosell:catalog-filters:v1"]
 export const CONSENT_TTL_MS = 180 * 24 * 60 * 60 * 1000
 export const PREFERENCE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 export type BrowserConsent = { version: 1; personalization: boolean; analytics: boolean; marketing?: boolean; updatedAt: number }
@@ -65,8 +66,12 @@ export function saveBrowserConsent(personalization: boolean, analytics: boolean,
   try {
     window.localStorage.setItem(CONSENT_KEY, raw)
     memoryOverridesStorage = false
-    if (!personalization) PERSONALIZATION_KEYS.forEach((key) => window.localStorage.removeItem(key))
   } catch { memoryOverridesStorage = true /* Honor the new choice when storage is full or blocked. */ }
+  if (!personalization) {
+    for (const key of PERSONALIZATION_KEYS) {
+      try { window.localStorage.removeItem(key) } catch { /* Storage may be blocked. */ }
+    }
+  }
   window.dispatchEvent(new Event(PREFERENCES_EVENT))
   window.dispatchEvent(new Event("recently-viewed-updated"))
   // Remove the HttpOnly listing-view identity immediately on analytics withdrawal,

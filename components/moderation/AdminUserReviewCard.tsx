@@ -3,6 +3,7 @@ import {
   restoreSellerAction,
   reviewModerationReportAction,
 } from "@/app/moderation/actions"
+import ModerationDecision from "./ModerationDecision"
 import ModerationSubmitButton from "@/components/moderation/ModerationSubmitButton"
 import {
   MODERATION_NOTE_MAX_LENGTH,
@@ -16,12 +17,14 @@ import type { AdminUserReport } from "@/types/moderation"
 type AdminUserReviewCardProps = {
   item: AdminUserReport
   relatedOpenReports?: number
+  queuePath: string
   referenceTime: string
 }
 
 export default function AdminUserReviewCard({
   item,
   relatedOpenReports = 1,
+  queuePath,
   referenceTime,
 }: AdminUserReviewCardProps) {
   const reportedLabel =
@@ -90,6 +93,7 @@ export default function AdminUserReviewCard({
           ) : null}
           {item.reported_is_suspended ? (
             <form action={restoreSellerAction}>
+              <input type="hidden" name="queuePath" value={queuePath} />
               <input type="hidden" name="reportKind" value="user" />
               <input type="hidden" name="reportId" value={item.id} />
               <ModerationSubmitButton
@@ -130,6 +134,7 @@ export default function AdminUserReviewCard({
         >
           <input type="hidden" name="reportKind" value="user" />
           <input type="hidden" name="reportId" value={item.id} />
+          <input type="hidden" name="queuePath" value={queuePath} />
 
           <div>
             <label
@@ -148,30 +153,11 @@ export default function AdminUserReviewCard({
             />
           </div>
 
-          <div>
-            <label
-              htmlFor={`user-decision-${item.id}`}
-              className="mb-2 block text-sm font-semibold text-text"
-            >
-              გადაწყვეტილება
-            </label>
-            <select
-              id={`user-decision-${item.id}`}
-              name="decision"
-              defaultValue={item.status === "open" ? "reviewing" : "resolved"}
-              className="ui-input"
-            >
-              <option value="reviewing">გადაიყვანე განხილვაში</option>
-              <option value="resolved">მონიშნე მოგვარებულად</option>
-              <option value="dismissed">უარყავი რეპორტი</option>
-              <option value="suspend_user">შეზღუდე მომხმარებელი</option>
-            </select>
-          </div>
-
-          <ModerationSubmitButton
-            idleLabel="შენახვა"
-            pendingLabel="ინახება…"
-            className="ui-btn-primary min-h-12 self-end px-6"
+          <ModerationDecision
+            kind="user"
+            id={item.id}
+            status={item.status}
+            target={item.reported_username ? `@${item.reported_username}` : reportedLabel}
           />
         </form>
       ) : null}

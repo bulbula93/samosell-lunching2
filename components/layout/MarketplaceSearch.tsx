@@ -8,7 +8,8 @@ import {
   type MarketplaceSearchSuggestion,
 } from "@/lib/search-suggestions"
 
-const RECENT_SEARCHES_KEY = "samosell:recent-searches"
+import { allowsPersonalization, readPreference, RECENT_SEARCHES_KEY, removePreference, subscribePreferences, writePreference } from "@/lib/browser-preferences"
+
 const MAX_RECENT_SEARCHES = 5
 
 function normalizeRecentSearch(value: string) {
@@ -16,34 +17,18 @@ function normalizeRecentSearch(value: string) {
 }
 
 function readRecentSearches() {
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(RECENT_SEARCHES_KEY) || "[]")
-    if (!Array.isArray(parsed)) return []
-    return parsed
-      .map((item) => normalizeRecentSearch(String(item ?? "")))
-      .filter(Boolean)
-      .slice(0, MAX_RECENT_SEARCHES)
-  } catch {
-    return []
-  }
+  const stored = readPreference<unknown>(RECENT_SEARCHES_KEY)
+  if (!Array.isArray(stored)) return []
+  return stored.filter((item): item is string => typeof item === "string")
+    .map(normalizeRecentSearch).filter(Boolean).slice(0, MAX_RECENT_SEARCHES)
 }
 
-function saveRecentSearch(query: string, current: string[]) {
-  const normalized = normalizeRecentSearch(query)
-  if (!normalized) return current
-
-  const next = [
-    normalized,
-    ...current.filter((item) => item.toLocaleLowerCase("ka-GE") !== normalized.toLocaleLowerCase("ka-GE")),
-  ].slice(0, MAX_RECENT_SEARCHES)
-
-  try {
-    window.localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next))
-  } catch {
-    // Search remains functional when storage is unavailable.
-  }
-
-  return next
+function searchScope() {
+  const { pathname, search } = window.location
+  const inCatalog = pathname === "/catalog" || pathname.startsWith("/catalog/")
+  const filters = new URLSearchParams(inCatalog ? search : "")
+  for (const key of ["q", "page", "search_id"]) filters.delete(key)
+  return { path: inCatalog ? pathname : "/catalog", filters }
 }
 
 function SuggestionIcon({ kind }: { kind: MarketplaceSearchSuggestion["kind"] }) {
@@ -84,6 +69,14 @@ export default function MarketplaceSearch({
   }
 
   useEffect(() => {
+    // Old versions stored plain arrays even when personalization was declined.
+    if (!allowsPersonalization() || !readPreference(RECENT_SEARCHES_KEY)) {
+      removePreference(RECENT_SEARCHES_KEY)
+    }
+    return subscribePreferences(() => setRecentSearches(readRecentSearches()))
+  }, [])
+
+  useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
       const target = event.target
       if (!(target instanceof Node)) return
@@ -102,17 +95,19 @@ export default function MarketplaceSearch({
   const hasQuery = Boolean(query.trim())
   const showPanel = open && (hasQuery || recentSearches.length > 0 || suggestions.length > 0)
 
-  function rememberSearch(value: string) {
-    setRecentSearches((current) => saveRecentSearch(value, current))
+  const scope = showPanel ? searchScope() : null
+  const scoped = scope && (scope.path !== "/catalog" || scope.filters.size > 0)
+  function searchHref(value: string) {
+    const filters = scope?.filters.toString()
+    return `${scope?.path ?? "/catalog"}?q=${encodeURIComponent(normalizeRecentSearch(value))}${filters ? "&" + filters : ""}`
   }
 
-  function clearRecentSearches() {
-    setRecentSearches([])
-    try {
-      window.localStorage.removeItem(RECENT_SEARCHES_KEY)
-    } catch {
-      // No-op when storage is unavailable.
-    }
+  function rememberSearch(value: string) {
+    const normalized = normalizeRecentSearch(value)
+    if (!normalized || !allowsPersonalization()) return
+    const other = readRecentSearches().filter(item =>
+      item.toLocaleLowerCase("ka-GE") !== normalized.toLocaleLowerCase("ka-GE"))
+    writePreference(RECENT_SEARCHES_KEY, [normalized, ...other].slice(0, MAX_RECENT_SEARCHES))
   }
 
   return (
@@ -156,22 +151,17 @@ export default function MarketplaceSearch({
         setOpen(false)
         // On catalog pages a new search keeps the section and the selected filters.
         const form = event.currentTarget
-        const path = window.location.pathname
+        const { path, filters } = searchScope()
         form.querySelectorAll("input[data-kept-filter]").forEach((node) => node.remove())
-        if (path === "/catalog" || path.startsWith("/catalog/")) {
-          form.setAttribute("action", path)
-          new URLSearchParams(window.location.search).forEach((value, key) => {
-            if (key === "q" || key === "page" || key === "search_id") return
-            const hidden = document.createElement("input")
-            hidden.type = "hidden"
-            hidden.name = key
-            hidden.value = value
-            hidden.dataset.keptFilter = "true"
-            form.appendChild(hidden)
-          })
-        } else {
-          form.setAttribute("action", "/catalog")
-        }
+        form.setAttribute("action", path)
+        filters.forEach((value, key) => {
+          const hidden = document.createElement("input")
+          hidden.type = "hidden"
+          hidden.name = key
+          hidden.value = value
+          hidden.dataset.keptFilter = "true"
+          form.appendChild(hidden)
+        })
       }}
     >
       <label htmlFor={inputId} className="sr-only">
@@ -237,7 +227,7 @@ export default function MarketplaceSearch({
                   </p>
                   <button
                     type="button"
-                    onClick={clearRecentSearches}
+                    onClick={() => removePreference(RECENT_SEARCHES_KEY)}
                     className="min-h-9 rounded-lg px-2 text-xs font-semibold text-brand transition hover:bg-brand-soft"
                   >
                     გასუფთავება
@@ -247,7 +237,7 @@ export default function MarketplaceSearch({
                   {recentSearches.map((item) => (
                     <Link
                       key={item}
-                      href={`/catalog?q=${encodeURIComponent(item)}`}
+                      href={searchHref(item)}
                       onClick={() => {
                         rememberSearch(item)
                         setOpen(false)
@@ -264,7 +254,7 @@ export default function MarketplaceSearch({
 
             {hasQuery ? (
               <Link
-                href={`/catalog?q=${encodeURIComponent(normalizeRecentSearch(query))}`}
+                href={searchHref(query)}
                 onClick={() => {
                   rememberSearch(query)
                   setOpen(false)
@@ -277,14 +267,17 @@ export default function MarketplaceSearch({
               </Link>
             ) : null}
 
-            {hasQuery ? (
-              <button
-                type="submit"
-                className="mb-1 flex min-h-12 w-full items-center gap-3 rounded-xl bg-brand-soft/60 px-3 text-left text-sm font-black text-brand transition hover:bg-brand-soft"
+            {hasQuery && scoped ? (
+              <Link
+                href={`/catalog?q=${encodeURIComponent(normalizeRecentSearch(query))}`}
+                onClick={() => {
+                  rememberSearch(query)
+                  setOpen(false)
+                }}
+                className="mb-1 flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-brand hover:bg-brand-soft"
               >
-                <span aria-hidden="true">⌕</span>
-                <span className="min-w-0 flex-1 truncate">მოძებნე „{query.trim()}“ ყველა განცხადებაში</span>
-              </button>
+                ყველა განცხადებაში ძებნა ფილტრების გარეშე
+              </Link>
             ) : null}
             {suggestions.length > 0 ? (
               <section>
@@ -311,12 +304,6 @@ export default function MarketplaceSearch({
                   ))}
                 </div>
               </section>
-            ) : hasQuery ? (
-              <div className="px-4 py-5 text-center">
-                <p className="text-xs leading-5 text-text-soft">
-                  ბრენდი ან კატეგორია ვერ მოიძებნა — ზემოთ შეგიძლია ყველა განცხადებაში მოძებნო.
-                </p>
-              </div>
             ) : null}
           </div>
         </div>

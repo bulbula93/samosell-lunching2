@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import {
   reviewModerationReportAction,
+  reviewStoryReportAction,
   submitListingReportAction,
   submitUserReportAction,
   toggleBlockUserAction,
@@ -124,6 +125,24 @@ describe("moderation server actions", () => {
       p_blocked: true,
     })
     expect(rpc.mock.calls[0][1]).not.toHaveProperty("blockerId")
+  })
+
+  it.each(["listing", "user", "story"])("requires matching confirmation and preserves filters on %s errors", async kind => {
+    const rpc = vi.fn().mockResolvedValue({ error: { message: "failed" } })
+    mocks.requireAdminUser.mockResolvedValue({ supabase: { rpc } })
+    const action = kind === "story" ? reviewStoryReportAction : reviewModerationReportAction
+    const data = new FormData()
+    data.set("reportKind", kind)
+    data.set("reportId", reportId)
+    data.set("decision", "suspend_user")
+    data.set("queuePath", "/admin/reports?kind=story&sort=oldest&cursor=30&flash=bad")
+    data.set("confirmSuspension", "another-report")
+    const redirect = "REDIRECT:/admin/reports?kind=story&sort=oldest&cursor=30&error="
+    await expect(action(data)).rejects.toThrow(redirect)
+    expect(rpc).not.toHaveBeenCalled()
+    data.set("confirmSuspension", reportId)
+    await expect(action(data)).rejects.toThrow(redirect)
+    expect(rpc).toHaveBeenCalledTimes(1)
   })
 
   it("sends only report identity and a whitelisted decision to the admin RPC", async () => {

@@ -1,19 +1,21 @@
-/**
- * Remembers, for this browser tab only, which listing a guest wanted to message
- * before being sent to sign in / register. After auth the same listing opens its
- * message composer; nothing is sent until the user presses the send button.
- */
-const KEY = "samosell:resume-chat"
-
-export function rememberChatIntent(listingSlug: string) {
-  try { window.sessionStorage.setItem(KEY, listingSlug) } catch { /* storage unavailable */ }
+// Keep intent on the auth return URL, including when an email opens a new tab.
+// A plain listing return (e.g. after tapping the heart) never requests a chat.
+export function messageReturnPath(listingPath: string) {
+  const url = new URL(listingPath, "https://samosell.ge")
+  url.searchParams.set("compose", "1")
+  return url.pathname + url.search
 }
 
-/** Returns true once when the stored intent matches the listing, then clears it. */
+export function wantsListingChat(path?: string) {
+  if (!path?.startsWith("/listing/")) return false
+  const url = new URL(path, "https://samosell.ge")
+  return /^\/listing\/[^/]+$/.test(url.pathname) && url.searchParams.get("compose") === "1"
+}
+
 export function consumeChatIntent(listingSlug: string) {
-  try {
-    if (window.sessionStorage.getItem(KEY) !== listingSlug) return false
-    window.sessionStorage.removeItem(KEY)
-    return true
-  } catch { return false }
+  const url = new URL(window.location.href)
+  if (!wantsListingChat(url.pathname + url.search) || url.pathname !== "/listing/" + encodeURIComponent(listingSlug)) return false
+  url.searchParams.delete("compose")
+  window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash)
+  return true
 }

@@ -23,6 +23,12 @@ beforeEach(() => {
       let rows = tables[table] ?? []
       const query = {
         select: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(),
+        lte(key: string, value: string) { rows=rows.filter(row => String(row[key]) <= value); return query },
+        range(first: number, last: number) { return {data:rows.slice(first,last+1),count:rows.length,error:null} },
+        not(key: string, op: string, values: string) {
+          rows = rows.filter(row => !values.slice(1,-1).split(",").includes(String(row[key])))
+          return query
+        },
         limit(n: number) { rows=rows.slice(0,n); return query },
         eq(key: string, value: unknown) { rows=rows.filter(row=>row[key]===value); return query },
         in(key: string, values: unknown[]) { rows=rows.filter(row=>values.includes(row[key])); return query },
@@ -35,9 +41,9 @@ beforeEach(() => {
 })
 
 describe("one moderation queue including Story reports", () => {
-  it("finds high-priority Stories beyond sixty newer normal reports", async () => {
+  it("finds high-priority Stories beyond two thousand newer normal reports", async () => {
     const original = tables.admin_story_reports
-    tables.admin_story_reports = [...Array.from({length:65}, (_,i)=>({...original[0],id:`normal${i}`})),original[1]]
+    tables.admin_story_reports = [...Array.from({length:2001}, (_,i)=>({...original[0],id:`normal${i}`})),original[1]]
     try {
       render(await AdminReportsPage({searchParams:Promise.resolve({kind:"story",status:"all",priority:"high"})}))
       expect(screen.getByText("@high-story")).toBeInTheDocument()

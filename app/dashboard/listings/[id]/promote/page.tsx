@@ -1,3 +1,4 @@
+import { isFirstFreeVipAvailableFor } from "@/lib/free-vip-eligibility"
 import Link from "next/link"
 import SmartImage from "@/components/shared/SmartImage"
 import UiPageHeader from "@/components/shared/UiPageHeader"
@@ -11,7 +12,6 @@ import {
   boostStatusLabel,
   buildSuggestedBoostReference,
   formatDateOnly,
-  isFirstFreeVipEnabled,
   paymentMethodLabel,
   placementLabel,
   promotionStateFromListing,
@@ -130,7 +130,7 @@ export default async function DashboardListingPromotePage({
 
   await reconcileExpiredBoostOrders()
 
-  const [{ data: listing }, { data: products }, { data: orders }, { count: freeVipUsedCount }, { data: catalogRow }] = await Promise.all([
+  const [{ data: listing }, { data: products }, { data: orders }, eligibleForFreeVip, { data: catalogRow }] = await Promise.all([
     supabase
       .from("listings")
       .select("id, seller_id, slug, title, status, cover_image_url, price, currency, is_vip, vip_until, promoted_until, featured_until, featured_slot, home_banner_until, home_banner_slot")
@@ -177,11 +177,7 @@ export default async function DashboardListingPromotePage({
       .eq("listing_id", id)
       .eq("seller_id", user.id)
       .order("created_at", { ascending: false }),
-    supabase
-      .from("listing_boost_orders")
-      .select("id", { count: "exact", head: true })
-      .eq("seller_id", user.id)
-      .eq("payment_method", "promo_first_vip"),
+    isFirstFreeVipAvailableFor(supabase, user.id),
     // Card data for the package previews (own listing; the view is security_invoker).
     supabase
       .from("listings_catalog")
@@ -209,7 +205,7 @@ export default async function DashboardListingPromotePage({
     seller_username: null,
     cover_image_url: listing.cover_image_url,
   }
-  const freeVipAvailable = isFirstFreeVipEnabled() && (freeVipUsedCount ?? 0) === 0 && listing.status === "active"
+  const freeVipAvailable = eligibleForFreeVip && listing.status === "active"
   const typedProducts = (products ?? []) as BoostProduct[]
   const orderRows = (orders ?? []) as PromoteBoostOrderRow[]
   const typedOrders = orderRows.map((item) => ({

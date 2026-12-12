@@ -163,12 +163,32 @@ export async function toggleBlockUserAction(formData: FormData) {
   )
 }
 
+function moderationQueuePath(formData: FormData) {
+  const base = "/admin/reports"
+  const path = String(formData.get("queuePath") || "")
+  if (!path.startsWith(base + "?")) return base
+
+  const input = new URLSearchParams(path.slice(base.length + 1))
+  const filters = new URLSearchParams()
+  for (const key of ["kind", "status", "priority", "age", "sort", "q", "cursor"]) {
+    const value = input.get(key)
+    if (value) filters.set(key, value.slice(0, 100))
+  }
+  return filters.size ? `${base}?${filters}` : base
+}
+
+function checkSuspension(formData: FormData, decision: string, reportId: string, path: string) {
+  if (decision === "suspend_user" && formData.get("confirmSuspension") !== reportId) {
+    redirect(withSafeFeedback(path, "error", "დაადასტურე ანგარიშის შეზღუდვა.", "/admin/reports"))
+  }
+}
+
 export async function reviewModerationReportAction(formData: FormData) {
   const reportKind = getReportKind(String(formData.get("reportKind") || ""))
   const reportId = String(formData.get("reportId") || "")
   const decision = String(formData.get("decision") || "")
   const moderationNote = String(formData.get("moderationNote") || "").trim()
-  const adminPath = "/admin/reports"
+  const adminPath = moderationQueuePath(formData)
 
   if (
     !reportKind ||
@@ -180,13 +200,14 @@ export async function reviewModerationReportAction(formData: FormData) {
     redirect(
       withSafeFeedback(
         adminPath,
-        "flash",
+        "error",
         "მოდერაციის მონაცემები არასწორია.",
         adminPath,
       ),
     )
   }
 
+  checkSuspension(formData, decision, reportId, adminPath)
   const { supabase } = await requireAdminUser("/dashboard")
   const { error } = await supabase.rpc("review_moderation_report", {
     p_report_kind: reportKind,
@@ -199,7 +220,7 @@ export async function reviewModerationReportAction(formData: FormData) {
     redirect(
       withSafeFeedback(
         adminPath,
-        "flash",
+        "error",
         moderationErrorMessage(error.message),
         adminPath,
       ),
@@ -215,13 +236,13 @@ export async function reviewModerationReportAction(formData: FormData) {
 export async function restoreSellerAction(formData: FormData) {
   const reportKind = getReportKind(String(formData.get("reportKind") || ""))
   const reportId = String(formData.get("reportId") || "")
-  const adminPath = "/admin/reports"
+  const adminPath = moderationQueuePath(formData)
 
   if (!reportKind || !isUuid(reportId)) {
     redirect(
       withSafeFeedback(
         adminPath,
-        "flash",
+        "error",
         "რეპორტი ვერ მოიძებნა.",
         adminPath,
       ),
@@ -240,7 +261,7 @@ export async function restoreSellerAction(formData: FormData) {
     redirect(
       withSafeFeedback(
         adminPath,
-        "flash",
+        "error",
         moderationErrorMessage(error.message),
         adminPath,
       ),
@@ -256,10 +277,14 @@ export async function reviewStoryReportAction(formData: FormData) {
   const decision = String(formData.get("decision") || "")
   const note = String(formData.get("moderationNote") || "").trim()
   const allowed = new Set(["reviewing", "resolved", "dismissed", "hide_story", "suspend_user"])
-  if (!isUuid(reportId) || !allowed.has(decision) || note.length > MODERATION_NOTE_MAX_LENGTH) redirect("/admin/reports?flash=invalid")
+  const adminPath = moderationQueuePath(formData)
+  if (!isUuid(reportId) || !allowed.has(decision) || note.length > MODERATION_NOTE_MAX_LENGTH) {
+    redirect(withSafeFeedback(adminPath, "error", "მოდერაციის მონაცემები არასწორია.", "/admin/reports"))
+  }
+  checkSuspension(formData, decision, reportId, adminPath)
   const { supabase } = await requireAdminUser("/dashboard")
   const { error } = await supabase.rpc("review_story_report", { p_report_id: reportId, p_decision: decision, p_moderation_note: note })
-  if (error) redirect(`/admin/reports?flash=${encodeURIComponent(moderationErrorMessage(error.message))}`)
+  if (error) redirect(withSafeFeedback(adminPath, "error", moderationErrorMessage(error.message), "/admin/reports"))
   revalidateModerationPaths()
-  redirect(`/admin/reports?flash=${encodeURIComponent(decision)}`)
+  redirect(withSafeFeedback(adminPath, "flash", decision, "/admin/reports"))
 }

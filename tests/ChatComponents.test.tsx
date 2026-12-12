@@ -69,6 +69,19 @@ describe("chat components", () => {
     vi.unstubAllGlobals()
   })
 
+  it.each([true, false])("opens a returned listing chat without sending (mobile=%s)", async mobile => {
+    vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: mobile }))
+    window.history.replaceState({}, "", "/listing/linen-jacket?compose=1&search_id=source")
+    try {
+      render(<StartChatButton listingId={listingId} listingSlug="linen-jacket" presentation="responsive" />)
+      await waitFor(() => expect(document.querySelector("textarea")).toBeInTheDocument())
+      expect(window.location.search).toBe("?search_id=source")
+      expect(mocks.startChatAction).not.toHaveBeenCalled()
+    } finally {
+      window.history.replaceState({}, "", "/")
+    }
+  })
+
   it("does not create a conversation when the listing CTA only opens", async () => {
     const user = userEvent.setup()
     render(

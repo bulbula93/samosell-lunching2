@@ -54,7 +54,8 @@ describe("free first VIP (launch promotion)", () => {
   it("is offered on the promote page and advertised on seller entry points", () => {
     const promote = read("app", "dashboard", "listings", "[id]", "promote", "page.tsx")
     expect(promote).toContain("claimFirstFreeVipAction")
-    expect(promote).toContain('.eq("payment_method", "promo_first_vip")')
+    expect(promote).toContain("isFirstFreeVipAvailableFor(supabase, user.id)")
+    expect(read("lib", "free-vip-eligibility.ts")).toContain('.eq("payment_method", "promo_first_vip")')
     expect(promote).toContain('listing.status === "active"')
     expect(read("components", "dashboard", "ListingManagementCard.tsx")).toContain("პირველი უფასოა")
     expect(read("components", "dashboard", "CreateListingWizard.tsx")).toContain("პირველი უფასოა")

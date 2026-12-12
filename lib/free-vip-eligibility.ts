@@ -12,5 +12,5 @@ export async function isFirstFreeVipAvailableFor(supabase: SupabaseClient, userI
     .select("id", { count: "exact", head: true })
     .eq("seller_id", userId)
     .eq("payment_method", "promo_first_vip")
-  return !error && (count ?? 0) === 0
+  return !error && count === 0
 }
