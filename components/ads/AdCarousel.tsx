@@ -53,7 +53,7 @@ export default function AdCarousel({ ads, pagePath }: { ads: AdRecord[]; pagePat
   const current = ordered[index % ordered.length]
 
   return (
-    <section aria-label="რეკლამა" data-home-top-ad className="bg-bg py-6 sm:py-8">
+    <section aria-label="რეკლამა" data-home-top-ad className="bg-bg py-4 sm:py-5">
       <div
         className="ui-container"
         onMouseEnter={() => setPaused(true)}
@@ -72,7 +72,7 @@ export default function AdCarousel({ ads, pagePath }: { ads: AdRecord[]; pagePat
           <AdBanner ad={current} pagePath={pagePath} variant="wide" />
         </div>
         {ordered.length > 1 ? (
-          <div className="mt-3 flex items-center justify-center gap-2" role="group" aria-label="რეკლამის არჩევა">
+          <div className="-mb-2 mt-1 flex items-center justify-center gap-1" role="group" aria-label="რეკლამის არჩევა">
             {ordered.map((ad, position) => (
               <button
                 key={ad.id}
