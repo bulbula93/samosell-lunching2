@@ -5,37 +5,15 @@ import AdminUserReviewCard from "@/components/moderation/AdminUserReviewCard"
 import { reviewStoryReportAction } from "@/app/moderation/actions"
 import StatCard from "@/components/shared/StatCard"
 import { requireAdminUser } from "@/lib/auth"
-import {
-  isReportStatus,
-  reportPriority,
-  type ModerationPriority,
-} from "@/lib/moderation"
-import { buildModerationQueue, moderationSearchText } from "@/lib/moderation-queue"
-import type {
-  AdminListingReport,
-  AdminUserReport,
-  ModerationAuditEntry,
-} from "@/types/moderation"
-
-const PAGE_SIZE = 30
-const TRIAGE_SCAN_LIMIT = 5000
-// The whole filtered queue is loaded (up to this cap) before sorting and paging.
-const QUEUE_SCAN_LIMIT = 2000
-
-const LISTING_REPORT_SELECT =
-  "id, listing_id, reporter_id, seller_id, reason, details, status, moderation_note, reviewed_by, reviewed_at, created_at, updated_at, listing_slug, listing_title, listing_status, price, currency, cover_image_url, reporter_username, reporter_full_name, seller_username, seller_full_name, seller_is_suspended"
-const USER_REPORT_SELECT =
-  "id, reporter_id, reported_user_id, context_listing_id, reason, details, status, moderation_note, reviewed_by, reviewed_at, created_at, updated_at, reporter_username, reporter_full_name, reported_username, reported_full_name, reported_avatar_url, reported_is_suspended, context_listing_slug, context_listing_title, context_listing_status"
+import { isReportStatus, MODERATION_NOTE_MAX_LENGTH } from "@/lib/moderation"
+import { activeTargetCounts, reportTotals, loadReportQueue, type StoryReport } from "@/lib/moderation-queue"
+import ModerationDecision from "@/components/moderation/ModerationDecision"
+import type { ModerationAuditEntry } from "@/types/moderation"
 
 type QueueKind = "all" | "listing" | "user" | "story"
-type StoryReport = { id: string; story_id: string; story_owner_id: string; reason: string; details: string; status: string; media_path: string; media_type: string; caption: string | null; owner_username: string | null; created_at: string }
 type PriorityFilter = "all" | "high"
 type AgeFilter = "all" | "overdue"
 type SortMode = "priority" | "newest" | "oldest"
-type QueueEntry =
-  | { kind: "listing"; item: AdminListingReport; priority: ModerationPriority; searchText: string }
-  | { kind: "user"; item: AdminUserReport; priority: ModerationPriority; searchText: string }
-  | { kind: "story"; item: StoryReport; priority: ModerationPriority; searchText: string }
 
 function flashLabel(value?: string) {
   switch (value) {
@@ -45,6 +23,8 @@ function flashLabel(value?: string) {
       return "რეპორტი მონიშნულია მოგვარებულად."
     case "dismissed":
       return "რეპორტი უარყოფილია."
+    case "hide_story":
+      return "სთორი დამალულია."
     case "hide_listing":
       return "განცხადება დამალულია."
     case "suspend_user":
@@ -82,7 +62,7 @@ function reportsHref({
   age,
   sort,
   q,
-  page = 1,
+  cursor,
 }: {
   kind: QueueKind
   status: string
@@ -90,20 +70,15 @@ function reportsHref({
   age: AgeFilter
   sort: SortMode
   q: string
-  page?: number
+  cursor?: string
 }) {
   const params = new URLSearchParams({ kind, status })
   if (priority === "high") params.set("priority", "high")
   if (age === "overdue") params.set("age", "overdue")
   if (sort !== "priority") params.set("sort", sort)
   if (q) params.set("q", q)
-  if (page > 1) params.set("page", String(page))
+  if (cursor) params.set("cursor", cursor)
   return `/admin/reports?${params.toString()}`
-}
-
-function incrementCount(map: Map<string, number>, key?: string | null) {
-  if (!key) return
-  map.set(key, (map.get(key) ?? 0) + 1)
 }
 
 const statusTabs = [
@@ -131,7 +106,8 @@ export default async function AdminReportsPage({
     age?: string | string[]
     sort?: string | string[]
     q?: string | string[]
-    page?: string | string[]
+    cursor?: string | string[]
+    error?: string | string[]
     flash?: string | string[]
   }>
 }) {
@@ -153,77 +129,19 @@ export default async function AdminReportsPage({
   const rawQuery = typeof params.q === "string" ? params.q : ""
   const q = rawQuery.trim().toLocaleLowerCase("ka-GE").slice(0, 100)
   const flashRaw = typeof params.flash === "string" ? params.flash : ""
-  const requestedPage = typeof params.page === "string" ? Number.parseInt(params.page, 10) : 1
-  const statusList = status === "all" ? ["open", "reviewing", "resolved", "dismissed"] : [status]
+  const errorMessage = typeof params.error === "string" ? params.error.slice(0, 250) : ""
+  const cursor = typeof params.cursor === "string" ? params.cursor : ""
   const { supabase } = await requireAdminUser("/dashboard")
   const referenceTime = new Date().toISOString()
   const overdueCutoff = new Date(
     new Date(referenceTime).getTime() - 24 * 60 * 60 * 1000,
   ).toISOString()
-  // Each source is filtered by status (and age) in the database and loaded in full up to
-  // QUEUE_SCAN_LIMIT, so sorting and paging below see the whole queue, not a first slice.
-  const emptyRows = Promise.resolve({ data: [], error: null })
-  const ageStatuses = age === "overdue" ? statusList.filter((value) => value === "open" || value === "reviewing") : statusList
-  let storyReportsQuery = supabase.from("admin_story_reports")
-    .select("id, story_id, story_owner_id, reason, details, status, media_path, media_type, caption, owner_username, owner_full_name, created_at")
-    .in("status", ageStatuses)
-  let listingReportsQuery = supabase
-    .from("admin_listing_reports")
-    .select(LISTING_REPORT_SELECT)
-    .in("status", ageStatuses)
-  let userReportsQuery = supabase
-    .from("admin_user_reports")
-    .select(USER_REPORT_SELECT)
-    .in("status", ageStatuses)
-  if (age === "overdue") {
-    storyReportsQuery = storyReportsQuery.lte("created_at", overdueCutoff)
-    listingReportsQuery = listingReportsQuery.lte("created_at", overdueCutoff)
-    userReportsQuery = userReportsQuery.lte("created_at", overdueCutoff)
-  }
-  const ascending = sort === "oldest"
-
-  const [
-    listingReportsResponse,
-    userReportsResponse,
-    listingOpen,
-    listingReviewing,
-    listingResolved,
-    listingDismissed,
-    userOpen,
-    userReviewing,
-    userResolved,
-    userDismissed,
-    listingActiveSignals,
-    userActiveSignals,
-    auditResponse,
-    storyReportsResponse,
-    storyCountsResponse,
-    storyOpen, storyReviewing, storyResolved, storyDismissed,
-  ] = await Promise.all([
-    ageStatuses.length > 0 && (kind === "all" || kind === "listing")
-      ? listingReportsQuery.order("created_at", { ascending }).limit(QUEUE_SCAN_LIMIT)
-      : emptyRows,
-    ageStatuses.length > 0 && (kind === "all" || kind === "user")
-      ? userReportsQuery.order("created_at", { ascending }).limit(QUEUE_SCAN_LIMIT)
-      : emptyRows,
-    supabase.from("listing_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
-    supabase.from("listing_reports").select("id", { count: "exact", head: true }).eq("status", "reviewing"),
-    supabase.from("listing_reports").select("id", { count: "exact", head: true }).eq("status", "resolved"),
-    supabase.from("listing_reports").select("id", { count: "exact", head: true }).eq("status", "dismissed"),
-    supabase.from("user_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
-    supabase.from("user_reports").select("id", { count: "exact", head: true }).eq("status", "reviewing"),
-    supabase.from("user_reports").select("id", { count: "exact", head: true }).eq("status", "resolved"),
-    supabase.from("user_reports").select("id", { count: "exact", head: true }).eq("status", "dismissed"),
-    supabase
-      .from("admin_listing_reports")
-      .select("seller_id, reason, status, created_at")
-      .in("status", ["open", "reviewing"])
-      .limit(TRIAGE_SCAN_LIMIT),
-    supabase
-      .from("admin_user_reports")
-      .select("reported_user_id, reason, status, created_at")
-      .in("status", ["open", "reviewing"])
-      .limit(TRIAGE_SCAN_LIMIT),
+  const [totals, queuePage, auditResponse] = await Promise.all([
+    reportTotals(supabase, overdueCutoff),
+    loadReportQueue(supabase, {
+      kind, status, priority, sort, q, cursor,
+      overdueBefore: age === "overdue" ? overdueCutoff : null,
+    }),
     supabase
       .from("moderation_audit_log")
       .select(
@@ -231,108 +149,50 @@ export default async function AdminReportsPage({
       )
       .order("created_at", { ascending: false })
       .limit(10),
-    ageStatuses.length > 0 && (kind === "all" || kind === "story")
-      ? storyReportsQuery.order("created_at", { ascending }).limit(QUEUE_SCAN_LIMIT)
-      : emptyRows,
-    supabase.from("story_reports").select("status, reason, story_owner_id, created_at").in("status", ["open", "reviewing"]).limit(TRIAGE_SCAN_LIMIT),
-    supabase.from("story_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
-    supabase.from("story_reports").select("id", { count: "exact", head: true }).eq("status", "reviewing"),
-    supabase.from("story_reports").select("id", { count: "exact", head: true }).eq("status", "resolved"),
-    supabase.from("story_reports").select("id", { count: "exact", head: true }).eq("status", "dismissed"),
-
   ])
 
-  const queueError =
-    listingReportsResponse.error ||
-    userReportsResponse.error ||
-    listingOpen.error ||
-    listingReviewing.error ||
-    listingResolved.error ||
-    listingDismissed.error ||
-    userOpen.error ||
-    userReviewing.error ||
-    userResolved.error ||
-    userDismissed.error ||
-    listingActiveSignals.error ||
-    userActiveSignals.error ||
-    storyReportsResponse.error ||
-    storyCountsResponse.error || storyOpen.error || storyReviewing.error || storyResolved.error || storyDismissed.error
-
-  const storyReports = (storyReportsResponse.data ?? []) as StoryReport[]
-  const storyCounts = storyCountsResponse.data ?? []
-  const listingReports = (listingReportsResponse.data ?? []) as AdminListingReport[]
-  const userReports = (userReportsResponse.data ?? []) as AdminUserReport[]
-  const listingTargetCounts = new Map<string, number>()
-  const userTargetCounts = new Map<string, number>()
-
-  for (const row of listingActiveSignals.data ?? []) incrementCount(listingTargetCounts, row.seller_id)
-  for (const row of userActiveSignals.data ?? []) incrementCount(userTargetCounts, row.reported_user_id)
-
-  const overdueCutoffTime = new Date(overdueCutoff).getTime()
-  const overdueActiveCount =
-    (listingActiveSignals.data ?? []).filter(
-      (row) => row.created_at && new Date(row.created_at).getTime() <= overdueCutoffTime,
-    ).length +
-    (userActiveSignals.data ?? []).filter(
-      (row) => row.created_at && new Date(row.created_at).getTime() <= overdueCutoffTime,
-    ).length +
-    storyCounts.filter(
-      (row) => row.created_at && new Date(row.created_at).getTime() <= overdueCutoffTime,
-    ).length
-
-  const highPriorityActiveCount =
-    (listingActiveSignals.data ?? []).filter(
-      (row) => reportPriority("listing", row.reason) === "high",
-    ).length +
-    (userActiveSignals.data ?? []).filter(
-      (row) => reportPriority("user", row.reason) === "high",
-    ).length + storyCounts.filter(row => ["open", "reviewing"].includes(row.status) && reportPriority("story", row.reason) === "high").length
-
-  const scanLimitReached = [listingReports, userReports, storyReports].some((rows) => rows.length >= QUEUE_SCAN_LIMIT)
-  const allEntries: QueueEntry[] = [
-    ...listingReports.map((item) => ({
-      kind: "listing" as const,
-      item,
-      priority: reportPriority("listing", item.reason),
-      searchText: moderationSearchText([
-        item.listing_title, item.listing_slug, item.reporter_username, item.reporter_full_name,
-        item.seller_username, item.seller_full_name, item.reason, item.details,
-      ]),
-    })),
-    ...userReports.map((item) => ({
-      kind: "user" as const,
-      item,
-      priority: reportPriority("user", item.reason),
-      searchText: moderationSearchText([
-        item.reported_username, item.reported_full_name, item.reporter_username, item.reporter_full_name,
-        item.context_listing_title, item.reason, item.details,
-      ]),
-    })),
-    ...storyReports.map((item) => ({
-      kind: "story" as const,
-      item,
-      priority: reportPriority("story", item.reason),
-      searchText: moderationSearchText([item.owner_username, item.caption, item.reason, item.details]),
-    })),
-  ]
-  const queuePage = buildModerationQueue(allEntries, {
-    kind,
-    priority,
-    age,
-    sort,
-    q,
-    overdueCutoffMs: new Date(overdueCutoff).getTime(),
-    page: Number.isFinite(requestedPage) ? requestedPage : 1,
-    pageSize: PAGE_SIZE,
-  })
-  const queue = queuePage.items
+  const queueError = queuePage.error
+  const queue = queuePage.entries
+  const queuePath = reportsHref({ kind, status, priority, age, sort, q: rawQuery, cursor: queuePage.current })
 
   const storyPaths = queue.filter(entry => entry.kind === "story").map(entry => entry.item.media_path)
-  const { data: signedMedia } = storyPaths.length ? await supabase.storage.from("story-media").createSignedUrls(storyPaths, 60) : { data: [] }
+  const [listingTargetCounts, userTargetCounts, { data: signedMedia }] = await Promise.all([
+    activeTargetCounts(supabase, "listing", queue),
+    activeTargetCounts(supabase, "user", queue),
+    storyPaths.length ? supabase.storage.from("story-media").createSignedUrls(storyPaths, 60) : { data: [] },
+  ])
   const mediaUrls = new Map((signedMedia ?? []).map(row => [row.path, row.signedUrl]))
   function renderStoryReport(report: StoryReport) {
     const mediaUrl = mediaUrls.get(report.media_path) ?? undefined
-    return <article key={`story-${report.id}`} className="ui-card p-5"><div className="grid gap-5 sm:grid-cols-[140px_1fr]"><div className="aspect-[9/16] overflow-hidden rounded-2xl bg-neutral-900">{report.media_type === "video" ? <video src={mediaUrl} controls className="h-full w-full object-cover" /> : <img src={mediaUrl} alt="რეპორტირებული Story" className="h-full w-full object-cover" />}</div><div><div className="ui-eyebrow">Story რეპორტი · {report.status}</div><h2 className="mt-2 text-xl font-black">@{report.owner_username || "მომხმარებელი"}</h2><p className="mt-3 text-sm"><strong>მიზეზი:</strong> {report.reason}</p>{report.details ? <p className="mt-2 text-sm text-text-soft">{report.details}</p> : null}{report.caption ? <p className="mt-2 rounded-xl bg-surface-alt p-3 text-sm">{report.caption}</p> : null}{["open", "reviewing"].includes(report.status) ? <form action={reviewStoryReportAction} className="mt-4 space-y-3"><input type="hidden" name="reportId" value={report.id}/><textarea name="moderationNote" maxLength={1000} placeholder="მოდერატორის შენიშვნა" className="w-full rounded-xl border border-line p-3 text-sm"/><div className="flex flex-wrap gap-2">{[["reviewing","განხილვაში"],["resolved","მოგვარება"],["dismissed","უარყოფა"],["hide_story","Story-ის დამალვა"],["suspend_user","მომხმარებლის შეზღუდვა"]].map(([value,label]) => <button key={value} name="decision" value={value} className={value === "hide_story" || value === "suspend_user" ? "rounded-xl bg-red-700 px-3 py-2 text-sm font-bold text-white" : "ui-btn-secondary"}>{label}</button>)}</div></form> : null}</div></div></article>
+    const target = report.owner_username ? `@${report.owner_username}` : report.owner_full_name || report.story_owner_id
+    return (
+      <article key={`story-${report.id}`} className="ui-card p-5">
+        <div className="grid gap-5 sm:grid-cols-[140px_1fr]">
+          <div className="aspect-[9/16] overflow-hidden rounded-2xl bg-neutral-900">
+            {report.media_type === "video"
+              ? <video src={mediaUrl} controls className="h-full w-full object-cover" />
+              : <img src={mediaUrl} alt="რეპორტირებული Story" className="h-full w-full object-cover" />}
+          </div>
+          <div>
+            <div className="ui-eyebrow">Story რეპორტი · {report.status}</div>
+            <h2 className="mt-2 text-xl font-black">{target}</h2>
+            <p className="mt-3 text-sm"><strong>მიზეზი:</strong> {report.reason}</p>
+            {report.details && <p className="mt-2 text-sm text-text-soft">{report.details}</p>}
+            {report.caption && <p className="mt-2 rounded-xl bg-surface-alt p-3 text-sm">{report.caption}</p>}
+            {["open", "reviewing"].includes(report.status) && (
+              <form action={reviewStoryReportAction} className="mt-4 space-y-3">
+                <input type="hidden" name="reportId" value={report.id} />
+                <input type="hidden" name="queuePath" value={queuePath} />
+                <textarea name="moderationNote" maxLength={MODERATION_NOTE_MAX_LENGTH}
+                  defaultValue={report.moderation_note ?? ""} aria-label="მოდერატორის შენიშვნა"
+                  placeholder="მოდერატორის შენიშვნა" className="w-full rounded-xl border border-line p-3 text-sm" />
+                <ModerationDecision kind="story" id={report.id} status={report.status} target={target} />
+              </form>
+            )}
+          </div>
+        </div>
+      </article>
+    )
   }
 
   const auditEntries = (auditResponse.data ?? []) as ModerationAuditEntry[]
@@ -362,7 +222,11 @@ export default async function AdminReportsPage({
         </div>
       </section>
 
-      {flashRaw ? (
+      {errorMessage ? (
+        <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {errorMessage}
+        </div>
+      ) : flashRaw ? (
         <div
           role="status"
           className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
@@ -383,21 +247,21 @@ export default async function AdminReportsPage({
       <section className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         <StatCard
           label="ახალი რეპორტები"
-          value={(listingOpen.count ?? 0) + (userOpen.count ?? 0) + (storyOpen.count ?? 0)}
+          value={totals.open}
         />
         <StatCard
           label="მიმდინარე დამუშავება"
-          value={(listingReviewing.count ?? 0) + (userReviewing.count ?? 0) + (storyReviewing.count ?? 0)}
+          value={totals.reviewing}
         />
-        <StatCard label="მაღალი რისკის აქტიური" value={highPriorityActiveCount} />
-        <StatCard label="24სთ+ backlog" value={overdueActiveCount} />
+        <StatCard label="მაღალი რისკის აქტიური" value={totals.high} />
+        <StatCard label="24 საათზე მეტი ლოდინი" value={totals.overdue} />
         <StatCard
           label="მოგვარებული"
-          value={(listingResolved.count ?? 0) + (userResolved.count ?? 0) + (storyResolved.count ?? 0)}
+          value={totals.resolved}
         />
         <StatCard
           label="უარყოფილი"
-          value={(listingDismissed.count ?? 0) + (userDismissed.count ?? 0) + (storyDismissed.count ?? 0)}
+          value={totals.dismissed}
         />
       </section>
 
@@ -476,6 +340,7 @@ export default async function AdminReportsPage({
             entry.kind === "listing" ? (
               <AdminReviewCard
                 key={`listing-${entry.item.id}`}
+                queuePath={queuePath}
                 item={entry.item}
                 relatedOpenReports={listingTargetCounts.get(entry.item.seller_id) ?? 1}
                 referenceTime={referenceTime}
@@ -483,6 +348,7 @@ export default async function AdminReportsPage({
             ) : entry.kind === "user" ? (
               <AdminUserReviewCard
                 key={`user-${entry.item.id}`}
+                queuePath={queuePath}
                 item={entry.item}
                 relatedOpenReports={userTargetCounts.get(entry.item.reported_user_id) ?? 1}
                 referenceTime={referenceTime}
@@ -499,26 +365,21 @@ export default async function AdminReportsPage({
       {!queueError && queuePage.total > 0 ? (
         <nav aria-label="რიგის გვერდები" className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
           <span className="text-text-soft">
-            ნაჩვენებია {queuePage.firstIndex + 1}–{queuePage.firstIndex + queue.length} / სულ {queuePage.total}
+            {queue.length > 0 && <>ნაჩვენებია {queuePage.start + 1}–{queuePage.start + queue.length} / </>}სულ {queuePage.total}
           </span>
           <div className="flex gap-2">
-            {queuePage.page > 1 ? (
-              <Link className="ui-btn-secondary" href={reportsHref({ kind, status, priority, age, sort, q: rawQuery, page: queuePage.page - 1 })}>
+            {queuePage.previous ? (
+              <Link className="ui-btn-secondary" href={reportsHref({ kind, status, priority, age, sort, q: rawQuery, cursor: queuePage.previous })}>
                 ← წინა
               </Link>
             ) : null}
-            {queuePage.page < queuePage.pageCount ? (
-              <Link className="ui-btn-secondary" href={reportsHref({ kind, status, priority, age, sort, q: rawQuery, page: queuePage.page + 1 })}>
+            {queuePage.next ? (
+              <Link className="ui-btn-secondary" href={reportsHref({ kind, status, priority, age, sort, q: rawQuery, cursor: queuePage.next })}>
                 შემდეგი →
               </Link>
             ) : null}
           </div>
         </nav>
-      ) : null}
-      {scanLimitReached ? (
-        <p role="note" className="mt-3 text-sm text-amber-800">
-          რიგში {QUEUE_SCAN_LIMIT}-ზე მეტი ჩანაწერია ერთ ტიპში. დააზუსტე სტატუსი ან ტიპი, რომ ყველა მათგანი ნახო.
-        </p>
       ) : null}
 
       <section aria-labelledby="moderation-audit-heading" className="mt-10">

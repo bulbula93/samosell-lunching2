@@ -47,13 +47,19 @@ export type ModerationPriority = "high" | "normal"
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-const HIGH_PRIORITY_LISTING_REASONS = new Set<string>(["fake", "prohibited"])
-const HIGH_PRIORITY_USER_REASONS = new Set<string>([
+const HIGH_PRIORITY_LISTING_REASONS = ["fake", "prohibited"]
+const HIGH_PRIORITY_USER_REASONS = [
   "scam",
   "harassment",
   "impersonation",
   "prohibited",
-])
+]
+const HIGH_PRIORITY_STORY_REASONS = ["nudity", ...HIGH_PRIORITY_USER_REASONS]
+
+export function highPriorityReasons(kind: ReportKind | "story") {
+  if (kind === "story") return HIGH_PRIORITY_STORY_REASONS
+  return kind === "listing" ? HIGH_PRIORITY_LISTING_REASONS : HIGH_PRIORITY_USER_REASONS
+}
 
 export function isUuid(value: string) {
   return UUID_PATTERN.test(value)
@@ -73,10 +79,7 @@ export function reportPriority(
   kind: ReportKind | "story",
   reason: string,
 ): ModerationPriority {
-  if (kind === "story" && reason === "nudity") return "high"
-  const reasons =
-    kind === "listing" ? HIGH_PRIORITY_LISTING_REASONS : HIGH_PRIORITY_USER_REASONS
-  return reasons.has(reason) ? "high" : "normal"
+  return highPriorityReasons(kind).includes(reason) ? "high" : "normal"
 }
 
 export function reportPriorityLabel(priority: ModerationPriority) {

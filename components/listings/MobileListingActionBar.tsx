@@ -1,5 +1,5 @@
 import Link from "next/link"
-import LoginToMessageLink from "@/components/listings/LoginToMessageLink"
+import { messageReturnPath } from "@/lib/resume-chat"
 import StartChatButton from "@/components/chat/StartChatButton"
 import { ka } from "@/lib/i18n/ka"
 import { listingPriceLabel } from "@/lib/listings"
@@ -43,6 +43,7 @@ export default function MobileListingActionBar({
 }: MobileListingActionBarProps) {
   return (
     <div
+      data-listing-action-bar
       // This page has no bottom navigation. Keep the surface at the viewport edge;
       // Safari's home-indicator inset belongs inside it, never in the bottom offset.
       className="fixed inset-x-0 bottom-0 z-[65] border-t border-line bg-white/96 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] shadow-[0_-12px_30px_rgba(7,63,59,0.12)] backdrop-blur md:static md:col-span-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none"
@@ -82,10 +83,9 @@ export default function MobileListingActionBar({
         ) : null}
 
         {isActive && !isOwner && !isAuthenticated ? (
-          <LoginToMessageLink
-            href={`/login?next=${encodeURIComponent(listingReturnPath)}`}
-            listingSlug={listingSlug}
-            ariaLabel={ka.listingDetail.loginToMessage}
+          <Link
+            href={`/login?next=${encodeURIComponent(messageReturnPath(listingReturnPath))}`}
+            aria-label={ka.listingDetail.loginToMessage}
             className="ui-btn-primary min-h-12 min-w-0 w-full px-3 text-center md:px-4"
           >
             <span className="flex flex-col items-center gap-0.5 md:hidden">
@@ -93,7 +93,7 @@ export default function MobileListingActionBar({
               <span className="text-[11px] font-normal">საჭიროა შესვლა</span>
             </span>
             <span className="hidden md:inline">{ka.listingDetail.loginToMessage}</span>
-          </LoginToMessageLink>
+          </Link>
         ) : null}
 
         {messagingUnavailable ? (

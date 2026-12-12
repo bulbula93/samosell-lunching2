@@ -53,7 +53,7 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
           />
           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,251,246,0.94)_0%,rgba(255,251,246,0.86)_55%,rgba(255,251,246,0.55)_100%)] sm:bg-[linear-gradient(90deg,rgba(255,251,246,0.95)_0%,rgba(255,251,246,0.78)_34%,rgba(255,251,246,0.06)_56%,rgba(255,251,246,0.00)_100%)]" />
 
-          <div className={`relative grid items-center gap-4 px-4 pt-4 sm:gap-6 sm:px-9 sm:py-7 lg:gap-10 lg:px-12 lg:py-7 ${hasCarousel ? "pb-10 sm:min-h-[280px] lg:grid-cols-[0.82fr_1.18fr]" : "pb-4 sm:min-h-[220px] lg:grid-cols-1"}`}>
+          <div className={`relative grid items-center gap-4 px-4 pt-3 sm:gap-6 sm:px-9 sm:py-7 lg:gap-10 lg:px-12 lg:py-7 ${hasCarousel ? "pb-10 sm:min-h-[280px] lg:grid-cols-[0.82fr_1.18fr]" : "pb-3 sm:min-h-[220px] lg:grid-cols-1"}`}>
             <div className="relative z-10 max-w-2xl">
               <p className="hidden text-xs font-black uppercase tracking-[0.22em] text-brand sm:block">{ka.home.eyebrow}</p>
               <h1 className={`max-w-none text-balance text-[1.45rem] font-normal leading-[1.15] tracking-[-0.03em] text-[#172321] sm:mt-3 ${hasCarousel ? "sm:max-w-[16ch]" : "sm:max-w-[26ch]"} sm:text-[clamp(1.9rem,3.1vw,2.8rem)] sm:leading-[1.08] sm:tracking-[-0.04em]`}>
@@ -61,7 +61,7 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
               </h1>
               <div className="mt-2 max-w-xl sm:mt-4">
                 <p className="text-[13px] leading-5 text-text-soft sm:text-base sm:leading-7">
-                  ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა — 0% საკომისიო გაყიდვაზე.
+                  <span className="hidden sm:inline">ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა — </span>0% საკომისიო გაყიდვაზე.
                 </p>
                 <p className="mt-2 hidden text-sm font-semibold text-text-soft lg:block">
                   პირდაპირი კავშირი მყიდველთან და გამყიდველთან
@@ -75,7 +75,7 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
                 >
                   იყიდე
                 </Link>
-                <Link href="/login?next=%2Fdashboard%2Flistings%2Fnew" prefetch={false} className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-brand px-6 text-sm font-black text-white transition hover:bg-brand-hover">დაამატე ნივთი</Link>
+                <Link href="/login?next=%2Fdashboard%2Flistings%2Fnew" prefetch={false} className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-brand px-2 sm:px-6 text-sm font-black text-white transition hover:bg-brand-hover">დაამატე ნივთი</Link>
               </div>
               <p className="mt-2 text-xs sm:text-sm">
                 <Link href="/sell" className="font-bold text-brand underline underline-offset-4">როგორ მუშაობს?</Link>

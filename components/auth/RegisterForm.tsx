@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import SocialAuthButtons from "@/components/auth/SocialAuthButtons"
+import { wantsListingChat } from "@/lib/resume-chat"
 import { getRegistrationContinuePath, isStoreSetupPath } from "@/lib/store-onboarding"
 import { isReadOnlyPreview } from "@/lib/preview-read-only"
 
@@ -22,7 +23,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
   const [loading, setLoading] = useState(false)
-  const wantsToMessage = /^\/listing\//.test(nextPath ?? "")
+  const wantsToMessage = wantsListingChat(nextPath)
   const continuePath = getRegistrationContinuePath(sellerType, nextPath)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {

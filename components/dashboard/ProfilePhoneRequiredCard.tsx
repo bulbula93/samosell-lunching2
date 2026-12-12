@@ -24,12 +24,18 @@ export default function ProfilePhoneRequiredCard({ userId }: { userId?: string }
     setSaving(true)
     setError("")
     try {
-      const { error: saveError } = await createClient().from("profiles").update({ store_phone: normalized }).eq("id", userId)
-      if (saveError) throw saveError
+      const { data, error: saveError } = await createClient()
+        .from("profiles")
+        .update({ store_phone: normalized })
+        .eq("id", userId)
+        .select("id")
+        .single()
+      if (saveError || data?.id !== userId) throw new Error("Profile was not updated")
       try { await refreshPublicProfileAction() } catch { /* public cache also expires on its own */ }
       router.refresh()
     } catch {
       setError("ნომერი ვერ შეინახა. სცადე ხელახლა ან გახსენი პროფილის რედაქტირება.")
+    } finally {
       setSaving(false)
     }
   }
@@ -42,7 +48,7 @@ export default function ProfilePhoneRequiredCard({ userId }: { userId?: string }
           ტელეფონის ნომერი სავალდებულოა
         </h1>
         <p className="mt-3 text-sm leading-7 text-text-soft sm:text-base">
-          ეს ნომერი განცხადებაზე ყველას დაუჩანდება, ვისაც გამყიდველთან დაკავშირება უნდება. ჩაწერე და გააგრძელე — ფორმას აქვე გახსნით.
+          ეს ნომერი განცხადებაზე ყველას დაუჩანდება, ვისაც გამყიდველთან დაკავშირება უნდება. ჩაწერე და გააგრძელე — ფორმა აქვე გაიხსნება.
         </p>
       </div>
       {userId ? (

@@ -96,6 +96,7 @@ export default function MarketplaceHeader({
   const unread = useUnreadNotifications(initialUserState.userId, initialUserState.unreadNotifications, initialUserState.unreadChats)
   const userState = { ...initialUserState, unreadNotifications: unread.notifications, unreadChats: unread.chats }
   const sellHref = userState.signedIn ? "/dashboard/listings/new" : "/login?next=%2Fdashboard%2Flistings%2Fnew"
+  const catalogQuery = pathname === "/catalog" || pathname.startsWith("/catalog/") ? searchParams?.get("q") ?? "" : ""
   const isChatRoute = pathname.startsWith("/dashboard/chats")
   const isChatThread = pathname.startsWith("/dashboard/chats/")
   const isListingCreateRoute = pathname === "/dashboard/listings/new"
@@ -134,7 +135,7 @@ export default function MarketplaceHeader({
         </Link>
 
         <div className="hidden min-w-0 flex-1 md:block">
-          <MarketplaceSearch id="desktop-marketplace-search" />
+          <MarketplaceSearch defaultValue={catalogQuery} id="desktop-marketplace-search" />
         </div>
 
         <div className="ml-auto hidden shrink-0 items-center gap-2 lg:flex">
@@ -254,7 +255,7 @@ export default function MarketplaceHeader({
 
       {!hideMobileMarketplaceSearch ? (
         <div className="border-t border-line px-3 pb-2 pt-2 sm:px-4 sm:pb-3 sm:pt-3 md:hidden">
-          <MarketplaceSearch compact id="mobile-header-marketplace-search" />
+          <MarketplaceSearch defaultValue={catalogQuery} compact id="mobile-header-marketplace-search" />
         </div>
       ) : null}
 

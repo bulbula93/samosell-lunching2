@@ -59,18 +59,18 @@ function readStatusLabel(type: string) {
 }
 
 const PAGE_SIZE = 40
-const MAX_PAGE = 400
 
 export default async function DashboardNotificationsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ filter?: string | string[]; n?: string | string[] }>
+  searchParams?: Promise<{ filter?: string | string[]; page?: string | string[] }>
 }) {
   const { supabase } = await requireAuthenticatedUser("/dashboard/notifications")
   const params = (await searchParams) ?? {}
   const onlyUnread = params.filter === "unread"
-  const requested = Number(Array.isArray(params.n) ? params.n[0] : params.n)
-  const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, MAX_PAGE) : PAGE_SIZE
+  const requested = Number(Array.isArray(params.page) ? params.page[0] : params.page)
+  const page = Number.isSafeInteger(requested * PAGE_SIZE) && Number.isInteger(requested) && requested > 0 ? requested : 1
+  const offset = (page - 1) * PAGE_SIZE
 
   let listQuery = supabase
     .from("notifications")
@@ -79,7 +79,7 @@ export default async function DashboardNotificationsPage({
   if (onlyUnread) listQuery = listQuery.is("read_at", null)
   const [{ data, error }, unreadResult] = await Promise.all([
     // One extra row tells us whether "show more" is needed.
-    listQuery.order("created_at", { ascending: false }).limit(limit + 1),
+    listQuery.order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE),
     supabase
       .from("notifications")
       .select("id", { count: "exact", head: true })
@@ -87,14 +87,14 @@ export default async function DashboardNotificationsPage({
       .is("read_at", null),
   ])
 
-  if (error) throw new Error("Notifications could not be loaded.")
+  if (error && error.code !== "PGRST103") throw new Error("Notifications could not be loaded.")
 
   const rows = (data ?? []) as NotificationRow[]
-  const hasMore = rows.length > limit
-  const notifications = rows.slice(0, limit)
+  const hasMore = rows.length > PAGE_SIZE
+  const notifications = rows.slice(0, PAGE_SIZE)
   const unreadCount = unreadResult.count ?? notifications.filter((item) => !item.read_at).length
   const filterHref = (unread: boolean) => (unread ? "/dashboard/notifications?filter=unread" : "/dashboard/notifications")
-  const moreHref = `/dashboard/notifications?${onlyUnread ? "filter=unread&" : ""}n=${Math.min(limit + PAGE_SIZE, MAX_PAGE)}`
+  const pageHref = (n: number) => `/dashboard/notifications?${onlyUnread ? "filter=unread&" : ""}page=${n}`
 
   return (
     <main className="min-h-screen bg-bg px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
@@ -125,7 +125,7 @@ export default async function DashboardNotificationsPage({
           <div className="mt-6">
             <UiEmptyState
               icon="✓"
-              title="ჯერ შეტყობინებები არ გაქვს"
+              title={page > 1 ? "ამ გვერდზე შეტყობინებები აღარ არის" : onlyUnread ? "ყველა შეტყობინება წაკითხულია" : "ჯერ შეტყობინებები არ გაქვს"}
               description="ახალი შეთავაზება, ფასის ცვლილება, შეფასება ან სხვა მნიშვნელოვანი განახლება აქ გამოჩნდება."
             />
           </div>
@@ -178,10 +178,12 @@ export default async function DashboardNotificationsPage({
             })}
           </section>
         )}
-        {hasMore ? (
-          <div className="mt-6 text-center">
-            <Link href={moreHref} className="ui-btn-secondary">მეტის ნახვა</Link>
-          </div>
+        {page > 1 || hasMore ? (
+          <nav aria-label="შეტყობინებების გვერდები" className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            {page > 1 && <Link href={pageHref(page - 1)} className="ui-btn-secondary">← წინა</Link>}
+            <span aria-current="page">{page}</span>
+            {hasMore && <Link href={pageHref(page + 1)} className="ui-btn-secondary">შემდეგი →</Link>}
+          </nav>
         ) : null}
       </div>
     </main>

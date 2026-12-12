@@ -74,7 +74,7 @@ describe("ListingOverviewCard", () => {
     expect(screen.queryByText(/წევრია:/)).not.toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: ka.listingDetail.loginToMessage }),
-    ).toHaveAttribute("href", "/login?next=%2Flisting%2Flinen-jacket")
+    ).toHaveAttribute("href", "/login?next=%2Flisting%2Flinen-jacket%3Fcompose%3D1")
     expect(
       screen.getByRole("button", { name: /რჩეულებში დამატება/ }),
     ).toBeInTheDocument()
@@ -211,7 +211,7 @@ describe("ListingOverviewCard", () => {
     const description = screen.getByRole("region", { name: ka.listingDetail.description })
     expect(contact.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(contact).getByRole("link", { name: ka.listingDetail.loginToMessage })).toHaveAttribute(
-      "href", "/login?next=%2Flisting%2Flinen-jacket%3Fsearch_id%3Dsearch-review-1",
+      "href", "/login?next=%2Flisting%2Flinen-jacket%3Fsearch_id%3Dsearch-review-1%26compose%3D1",
     )
     expect(within(contact).getByText("საჭიროა შესვლა")).toBeInTheDocument()
     expect(within(contact).getByRole("link", { name: "ნინო" })).toHaveAttribute("href", "/seller/nino")

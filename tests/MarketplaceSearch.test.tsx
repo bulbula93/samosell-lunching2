@@ -1,10 +1,41 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { RECENT_SEARCHES_KEY, saveBrowserConsent, writePreference } from "@/lib/browser-preferences"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it } from "vitest"
 import MarketplaceSearch from "@/components/layout/MarketplaceSearch"
 
 describe("marketplace search state", () => {
-  beforeEach(() => window.localStorage.clear())
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/")
+    saveBrowserConsent(false, false)
+    window.localStorage.clear()
+    document.cookie = "samosell_browser_consent=; Max-Age=0; Path=/"
+  })
+
+  it("does not keep searches before consent or with necessary cookies only", () => {
+    localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(["private"]))
+    const { container } = render(<MarketplaceSearch defaultValue="coat" />)
+    const form = container.querySelector("form")!
+    form.addEventListener("submit", event => event.preventDefault())
+    fireEvent.submit(form)
+    expect(localStorage.getItem(RECENT_SEARCHES_KEY)).toBeNull()
+    act(() => { saveBrowserConsent(false, false) })
+    fireEvent.submit(form)
+    expect(localStorage.getItem(RECENT_SEARCHES_KEY)).toBeNull()
+    act(() => { saveBrowserConsent(true, false) })
+    fireEvent.submit(form)
+    expect(JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY)!).data).toEqual(["coat"])
+    act(() => { saveBrowserConsent(false, false) })
+    expect(localStorage.getItem(RECENT_SEARCHES_KEY)).toBeNull()
+  })
+
+  it("distinguishes filtered suggestions from searching all listings", () => {
+    window.history.replaceState({}, "", "/catalog/women?min_price=40&page=2&search_id=old")
+    render(<MarketplaceSearch defaultValue="coat" />)
+    fireEvent.focus(screen.getByRole("searchbox"))
+    expect(screen.getByRole("link", {name: /მოძებნე/})).toHaveAttribute("href", "/catalog/women?q=coat&min_price=40")
+    expect(screen.getByRole("link", {name: /ყველა განცხადებაში/})).toHaveAttribute("href", "/catalog?q=coat")
+  })
 
   it("preserves edits across rerenders and resets on a changed route query", async () => {
     const user = userEvent.setup()
@@ -18,12 +49,13 @@ describe("marketplace search state", () => {
   })
 
   it("reads fresh recent searches on focus, including changes after mount", () => {
+    saveBrowserConsent(true, false)
     render(<MarketplaceSearch />)
-    window.localStorage.setItem("samosell:recent-searches", JSON.stringify(["unique recent coat"]))
+    act(() => { writePreference(RECENT_SEARCHES_KEY, ["unique recent coat"]) })
     fireEvent.focus(screen.getByRole("searchbox"))
     expect(screen.getByRole("link", { name: /unique recent coat/ })).toHaveAttribute("href", "/catalog?q=unique%20recent%20coat")
     fireEvent.blur(screen.getByRole("searchbox"))
-    window.localStorage.setItem("samosell:recent-searches", JSON.stringify(["fresh dress"]))
+    act(() => { writePreference(RECENT_SEARCHES_KEY, ["fresh dress"]) })
     fireEvent.focus(screen.getByRole("searchbox"))
     expect(screen.queryByRole("link", { name: /unique recent coat/ })).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: /fresh dress/ })).toBeInTheDocument()

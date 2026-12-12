@@ -3,7 +3,7 @@ import {
   restoreSellerAction,
   reviewModerationReportAction,
 } from "@/app/moderation/actions"
-import ListingDecisionControls from "@/components/moderation/ListingDecisionControls"
+import ModerationDecision from "./ModerationDecision"
 import ModerationSubmitButton from "@/components/moderation/ModerationSubmitButton"
 import { formatPrice, listingStatusLabel } from "@/lib/listings"
 import {
@@ -18,12 +18,14 @@ import type { AdminListingReport } from "@/types/moderation"
 type AdminReviewCardProps = {
   item: AdminListingReport
   relatedOpenReports?: number
+  queuePath: string
   referenceTime: string
 }
 
 export default function AdminReviewCard({
   item,
   relatedOpenReports = 1,
+  queuePath,
   referenceTime,
 }: AdminReviewCardProps) {
   const sellerLabel = item.seller_full_name || item.seller_username || "გამყიდველი"
@@ -74,6 +76,7 @@ export default function AdminReviewCard({
           </Link>
           {item.seller_is_suspended ? (
             <form action={restoreSellerAction}>
+              <input type="hidden" name="queuePath" value={queuePath} />
               <input type="hidden" name="reportKind" value="listing" />
               <input type="hidden" name="reportId" value={item.id} />
               <ModerationSubmitButton
@@ -116,6 +119,7 @@ export default function AdminReviewCard({
         >
           <input type="hidden" name="reportKind" value="listing" />
           <input type="hidden" name="reportId" value={item.id} />
+          <input type="hidden" name="queuePath" value={queuePath} />
 
           <div>
             <label
@@ -134,10 +138,11 @@ export default function AdminReviewCard({
             />
           </div>
 
-          <ListingDecisionControls
+          <ModerationDecision
+            kind="listing"
             id={item.id}
-            defaultValue={item.status === "open" ? "reviewing" : "resolved"}
-            sellerLabel={sellerLabel}
+            status={item.status}
+            target={item.seller_username ? `@${item.seller_username}` : sellerLabel}
           />
         </form>
       ) : null}

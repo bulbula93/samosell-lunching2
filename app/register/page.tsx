@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import AuthCard from "@/components/auth/AuthCard"
+import { wantsListingChat } from "@/lib/resume-chat"
 import RegisterForm from "@/components/auth/RegisterForm"
 import { getSafeAuthRedirectPath } from "@/lib/auth-redirect"
 import { createClient } from "@/lib/supabase/server"
@@ -28,7 +29,7 @@ export default async function RegisterPage({
   return (
     <AuthCard
       title="ახალი ანგარიში"
-      subtitle={/^\/listing\//.test(next) ? "შექმენი ანგარიში, რომ გამყიდველს მისწერო. შემდეგ იმავე ნივთზე დაგაბრუნებთ." : "შექმენი ანგარიში და დაიწყე ყიდვა ან გაყიდვა SamoSell-ზე"}
+      subtitle={wantsListingChat(next) ? "შექმენი ანგარიში, რომ გამყიდველს მისწერო. შემდეგ იმავე ნივთზე დაგაბრუნებთ." : "შექმენი ანგარიში და დაიწყე ყიდვა ან გაყიდვა SamoSell-ზე"}
     >
       <RegisterForm nextPath={next} />
     </AuthCard>

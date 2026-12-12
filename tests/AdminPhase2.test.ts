@@ -40,12 +40,12 @@ describe("admin panel phase 2", () => {
   it("adds moderation SLA backlog search and sorting controls", () => {
     expect(reportsSource).toContain('type AgeFilter = "all" | "overdue"')
     expect(reportsSource).toContain('type SortMode = "priority" | "newest" | "oldest"')
-    expect(reportsSource).toContain("24სთ+ backlog")
+    expect(reportsSource).toContain("24 საათზე მეტი ლოდინი")
     expect(reportsSource).toContain('name="q"')
     expect(reportsSource).toContain('name="age"')
     expect(reportsSource).toContain('name="sort"')
-    expect(reportsSource).toContain("overdueCutoffTime")
-    expect(reportsSource).toContain('select("seller_id, reason, status, created_at")')
+    expect(reportsSource).toContain("reportTotals(supabase, overdueCutoff)")
+    expect(reportsSource).toContain('activeTargetCounts(supabase, "listing", queue)')
   })
 
   it("surfaces stores from the admin dashboard", () => {

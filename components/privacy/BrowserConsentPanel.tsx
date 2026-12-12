@@ -11,12 +11,12 @@ const CONSENT_COPY = {
   ka: {
     settingsButton: "Cookies-ის პარამეტრები",
     title: "შენი არჩევანი, შენი კომფორტი",
-    shortBody: "აუცილებელი cookies უსაფრთხოებისთვისაა. ფილტრების დამახსოვრება და ანალიტიკა მხოლოდ შენი თანხმობით ჩაირთვება.",
-    body: "აუცილებელი cookies შესვლასა და უსაფრთხოებას ემსახურება. შენი თანხმობით დავიმახსოვრებთ ბოლოს ნანახ ნივთებს, ფილტრებსა და განცხადების მონახაზს ამ ბრაუზერში; ანალიტიკა საიტის გაუმჯობესებაში გვეხმარება. მარკეტინგის ცალკე თანხმობით Meta-ს რეკლამის შედეგებს გავზომავთ.",
-    policyLink: "როგორ ვიყენებთ Cookies-სა და ბრაუზერში შენახვას",
+    shortBody: "შენი თანხმობით ვინახავთ ძიებებს, ფილტრებსა და მონახაზებს, ვაანალიზებთ ვიზიტებს და ვზომავთ Meta-ს რეკლამის შედეგებს.",
+    body: "აუცილებელი cookies შესვლასა და უსაფრთხოებას ემსახურება. შენი თანხმობით დავიმახსოვრებთ ბოლო ძიებებს, ნანახ ნივთებს, ფილტრებსა და განცხადების მონახაზს ამ ბრაუზერში; ანალიტიკა საიტის გაუმჯობესებაში გვეხმარება. მარკეტინგის ცალკე თანხმობით Meta-ს რეკლამის შედეგებს გავზომავთ.",
+    policyLink: "როგორ ვიყენებთ Cookies-ს?",
     legend: "შენახვის პარამეტრები",
     necessary: "აუცილებელი — ყოველთვის ჩართული",
-    personalization: "კომფორტი — ისტორია, ფილტრები, მონახაზი",
+    personalization: "კომფორტი — ძიებები, ისტორია, ფილტრები, მონახაზი",
     analytics: "ანალიტიკა — ვიზიტები, ჩატვირთვის სიჩქარე და საიტზე ქცევა",
     marketing: "მარკეტინგი — Meta რეკლამის შედეგების გაზომვა",
     analyticsReloadNote: "ანალიტიკის გამორთვისას გვერდი განახლდება. თუ ფორმას ავსებ, ჯერ დაასრულე ან შეინახე მონახაზი.",
@@ -29,12 +29,12 @@ const CONSENT_COPY = {
   ru: {
     settingsButton: "Настройки cookies",
     title: "Ваш выбор, ваш комфорт",
-    shortBody: "Обязательные cookies нужны для безопасности. Запоминание фильтров и аналитика включаются только с вашего согласия.",
-    body: "Обязательные cookies нужны для входа и безопасности. С вашего согласия мы запомним в этом браузере недавно просмотренные вещи, фильтры и черновик объявления; аналитика помогает улучшать сайт. С отдельного согласия на маркетинг мы измеряем результаты рекламы Meta.",
+    shortBody: "Обязательные cookies защищают аккаунт. С согласия сохраняем поиски, фильтры и черновики, анализируем визиты и оцениваем рекламу Meta.",
+    body: "Обязательные cookies нужны для входа и безопасности. С вашего согласия мы запомним в этом браузере поиски, недавно просмотренные вещи, фильтры и черновик объявления; аналитика помогает улучшать сайт. С отдельного согласия на маркетинг мы измеряем результаты рекламы Meta.",
     policyLink: "Как мы используем cookies и хранилище браузера",
     legend: "Настройки хранения",
     necessary: "Обязательные — всегда включены",
-    personalization: "Комфорт — история, фильтры, черновик",
+    personalization: "Комфорт — поиски, история, фильтры, черновик",
     analytics: "Аналитика — визиты, скорость загрузки и поведение на сайте",
     marketing: "Маркетинг — измерение результатов рекламы Meta",
     analyticsReloadNote: "При отключении аналитики страница перезагрузится. Если вы заполняете форму, сначала завершите её или сохраните черновик.",
@@ -96,7 +96,7 @@ export default function BrowserConsentPanel() {
 
   return (
     <section role="dialog" aria-modal="false" aria-labelledby="browser-consent-title"
-      className="fixed inset-x-3 bottom-[calc(var(--mobile-nav-offset)+env(safe-area-inset-bottom)+0.75rem)] z-[150] mx-auto max-h-[75dvh] max-w-md overflow-y-auto rounded-2xl border border-brand/20 bg-white p-3 text-text shadow-[0_12px_45px_rgba(7,63,59,0.2)] sm:inset-x-auto sm:bottom-5 sm:left-5 sm:p-5">
+      className="browser-consent fixed inset-x-3 z-[75] mx-auto max-w-md overflow-y-auto rounded-2xl border border-brand/20 bg-white p-3 text-text shadow-[0_12px_45px_rgba(7,63,59,0.2)] md:inset-x-auto md:left-5 md:p-5">
       <h2 id="browser-consent-title" ref={heading} tabIndex={-1} className="text-sm font-black">{t.title}</h2>
       <p className="mt-1.5 text-xs leading-5 text-text-soft">{details ? t.body : t.shortBody}</p>
       <Link href="/privacy-policy#browser-storage" className="mt-1.5 inline-block text-xs font-bold text-brand underline">{t.policyLink}</Link>
@@ -116,7 +116,7 @@ export default function BrowserConsentPanel() {
       <button type="button" aria-expanded={details} onClick={() => {
         if (!details) { setPersonalization(consent?.personalization ?? false); setAnalytics(consent?.analytics ?? false); setMarketing(consent?.marketing ?? false) }
         setDetails(!details)
-      }} className="mt-2 w-full text-xs font-bold text-brand underline">{details ? t.hideSettings : t.chooseSettings}</button>
+      }} className="mt-1 min-h-9 w-full text-xs font-bold text-brand underline">{details ? t.hideSettings : t.chooseSettings}</button>
     </section>
   )
 }

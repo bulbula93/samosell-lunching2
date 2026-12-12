@@ -347,3 +347,21 @@ header.ui-card.overflow-hidden > div.border-b.border-line h1 {
   color: var(--brand-900);
   font-weight: 400;
 }
+
+/* Item details replace mobile navigation with a taller contact bar. */
+.browser-consent {
+  --panel-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  bottom: var(--panel-bottom);
+  max-height: min(75dvh, calc(100dvh - var(--panel-bottom) - 1rem - env(safe-area-inset-top, 0px)));
+  overscroll-behavior: contain;
+}
+
+@media (width < 48rem) {
+  .browser-consent {
+    --panel-bottom: calc(var(--mobile-nav-offset) + env(safe-area-inset-bottom, 0px) + 0.75rem);
+  }
+
+  body:has([data-listing-action-bar]) .browser-consent {
+    --panel-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
