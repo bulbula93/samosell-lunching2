@@ -141,7 +141,11 @@ describe("Real store setup persistence", () => {
       store_banner_url: expect.stringMatching(/owner-id\/\d+-store-banner.png$/),
     }))
     expect(db.single).toHaveBeenCalledOnce()
-    expect(db.upsert.mock.invocationCallOrder[0]).toBeGreaterThan(db.upload.mock.invocationCallOrder[0])
+    // The personal profile is kept (hidden) before the store replaces it.
+    expect(db.from).toHaveBeenCalledWith("profile_mode_snapshots")
+    expect(db.upsert).toHaveBeenCalledWith(expect.objectContaining({ user_id: "owner-id", mode: "individual" }))
+    expect(db.upsert.mock.invocationCallOrder[0]).toBeLessThan(db.upload.mock.invocationCallOrder[0])
+    expect(db.upsert.mock.invocationCallOrder.at(-1)).toBeGreaterThan(db.upload.mock.invocationCallOrder[0])
     expect(db.push.mock.invocationCallOrder[0]).toBeGreaterThan(db.single.mock.invocationCallOrder[0])
     expect(db.refresh).toHaveBeenCalledOnce()
   })
@@ -187,5 +191,46 @@ describe("Real store setup persistence", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("შენახვა გამორთულია")
     expect(db.from).not.toHaveBeenCalled()
     expect(db.upload).not.toHaveBeenCalled()
+  })
+})
+
+describe("Switching account type hides instead of deleting", () => {
+  const logo = "https://lxsvjzbiuewgwpajqrwr.supabase.co/storage/v1/object/public/store-branding/owner-id/1-store-logo.png"
+  const banner = "https://lxsvjzbiuewgwpajqrwr.supabase.co/storage/v1/object/public/store-branding/owner-id/1-store-banner.png"
+  const storeProfile = { ...initial, seller_type: "store", store_logo_url: logo, store_banner_url: banner, store_instagram: "my_shop", store_phone: "599123456" }
+
+  it("keeps the store in the owner-only snapshot and leaves its files in Storage", async () => {
+    const user = userEvent.setup()
+    render(<ProfileForm userId="owner-id" initialProfile={storeProfile} modeSnapshots={{ individual: { ...storeProfile, full_name: "გიორგი", bio: "პირადი", city: "თბილისი", avatar_url: "", store_hero: storeProfile.store_hero } }} />)
+    await user.click(screen.getByRole("button", { name: /^ფიზიკური პირი/ }))
+    expect(screen.getByRole("status")).toHaveTextContent(/დაიმალება/)
+    expect(screen.getByDisplayValue("გიორგი")).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "ცვლილებების შენახვა" }))
+    await waitFor(() => expect(db.single).toHaveBeenCalled())
+    expect(db.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      user_id: "owner-id", mode: "store",
+      data: expect.objectContaining({ full_name: "ჩემი მაღაზია", store_logo_url: logo, store_banner_url: banner, store_instagram: "my_shop" }),
+    }))
+    expect(db.upsert).toHaveBeenLastCalledWith(expect.objectContaining({ seller_type: "individual", full_name: "გიორგი", store_logo_url: null }))
+    expect(db.upsert.mock.invocationCallOrder[0]).toBeLessThan(db.upsert.mock.invocationCallOrder.at(-1)!)
+    expect(db.remove).not.toHaveBeenCalled()
+    expect(db.refresh).toHaveBeenCalledOnce()
+  })
+
+  it("does not switch at all when the snapshot cannot be saved", async () => {
+    const user = userEvent.setup()
+    db.upsert.mockReturnValueOnce(Promise.resolve({ error: { message: "missing table" } }))
+    render(<ProfileForm userId="owner-id" initialProfile={storeProfile} />)
+    await user.click(screen.getByRole("button", { name: /^ფიზიკური პირი/ }))
+    await user.click(screen.getByRole("button", { name: "ცვლილებების შენახვა" }))
+    await waitFor(() => expect(screen.getByText(/ტიპის შეცვლა ვერ მოხერხდა/)).toBeVisible())
+    expect(db.upsert).toHaveBeenCalledOnce()
+    expect(db.single).not.toHaveBeenCalled()
+  })
+
+  it("restores a hidden store when the owner returns to it", () => {
+    render(<ProfileForm startStoreSetup userId="owner-id" initialProfile={{ ...initial, full_name: "გიორგი" }} modeSnapshots={{ store: { ...storeProfile, bio: "", city: "", avatar_url: "", store_hero: storeProfile.store_hero } }} />)
+    expect(screen.getByRole("status")).toHaveTextContent(/წინა მაღაზიის მონაცემები აღდგა/)
+    expect(screen.getByLabelText("Instagram")).toHaveValue("my_shop")
   })
 })

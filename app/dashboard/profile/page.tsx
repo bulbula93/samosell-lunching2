@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import ProfileForm from "@/components/dashboard/ProfileForm"
 import UiPageHeader from "@/components/shared/UiPageHeader"
 import { createClient } from "@/lib/supabase/server"
-import { loadEditableProfile } from "@/lib/profile-editor-server"
+import { loadEditableProfile, loadProfileModeSnapshots } from "@/lib/profile-editor-server"
 import { getStoreSetupPath } from "@/lib/store-onboarding"
 
 export default async function DashboardProfilePage({ searchParams }: { searchParams?: Promise<{ setup?: string | string[]; next?: string | string[] }> }) {
@@ -16,7 +16,7 @@ export default async function DashboardProfilePage({ searchParams }: { searchPar
   } = await supabase.auth.getUser()
 
   if (!user) redirect("/login?next=%2Fdashboard%2Fprofile")
-  const profile = await loadEditableProfile(supabase, user.id)
+  const [profile, modeSnapshots] = await Promise.all([loadEditableProfile(supabase, user.id), loadProfileModeSnapshots(supabase, user.id)])
 
   return (
     <main className="ui-page-shell">
@@ -42,8 +42,10 @@ export default async function DashboardProfilePage({ searchParams }: { searchPar
 
       <div className="mt-6">
         <ProfileForm
+        key={profile.seller_type}
         userId={user.id}
         initialProfile={profile}
+        modeSnapshots={modeSnapshots}
         />
       </div>
       </div>
