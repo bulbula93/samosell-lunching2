@@ -1,5 +1,6 @@
 import "server-only"
 
+import { getCatalogItemKeywords } from "@/lib/catalog-taxonomy"
 import { refreshPromotion } from "@/lib/promotion-expiry"
 import { unstable_cache } from "next/cache"
 import type { User } from "@supabase/supabase-js"
@@ -94,6 +95,25 @@ function dateValue(value?: string | null) {
   if (!value) return 0
   const timestamp = new Date(value).getTime()
   return Number.isFinite(timestamp) ? timestamp : 0
+}
+
+/** "ხელმისაწვდომი არჩევანი": clothing for sale under this price (GEL). */
+export const AFFORDABLE_MAX_PRICE = 100
+const NON_CLOTHING_CATEGORY_SLUGS = new Set(["accessories", "perfume", "cosmetics"])
+// Footwear and bags are item types, not categories: match them the way the catalog does.
+const NON_CLOTHING_KEYWORDS = [...getCatalogItemKeywords("footwear"), ...getCatalogItemKeywords("bags")]
+  .map((keyword) => keyword.toLocaleLowerCase("ka"))
+
+export function isAffordableClothing(row: {
+  price?: number | null; sale_type?: string | null; category_slug?: string | null
+  category_name?: string | null; title?: string | null; cover_image_url?: string | null
+}) {
+  const price = Number(row.price)
+  if (!Number.isFinite(price) || price <= 0 || price >= AFFORDABLE_MAX_PRICE) return false
+  if (row.sale_type === "gift" || !row.cover_image_url) return false
+  if (row.category_slug && NON_CLOTHING_CATEGORY_SLUGS.has(row.category_slug)) return false
+  const text = `${row.category_name ?? ""} ${row.title ?? ""}`.toLocaleLowerCase("ka")
+  return !NON_CLOTHING_KEYWORDS.some((keyword) => text.includes(keyword))
 }
 
 function numberValue(value?: number | null) {
@@ -226,7 +246,8 @@ const getCachedPublicHomePageData = unstable_cache(
       )
       .slice(0, 10)
 
-    const affordableItems = [...rows]
+    const affordableItems = rows
+      .filter(isAffordableClothing)
       .sort(
         (a, b) =>
           numberValue(a.price) - numberValue(b.price) ||
@@ -252,7 +273,7 @@ const getCachedPublicHomePageData = unstable_cache(
       activeCount: usable.count ?? rows.length,
     }
   }),
-  ["home-public-data-v7"],
+  ["home-public-data-v8"],
   {
     // Must not be shorter than app/page.tsx revalidate: Next regenerates a page at the
     // SHORTEST data-cache window it reads. Freshness comes from tag invalidation.
