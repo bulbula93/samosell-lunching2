@@ -36,14 +36,14 @@ function HouseAdBanner({ ad, pagePath, theme, title, description, href, external
   title: string; description: string; href: string; external: boolean
 }) {
   return (
-    <article className="relative overflow-hidden rounded-3xl border border-[#ecdccd] sm:min-h-[11rem]" style={{ backgroundColor: HOUSE_AD_CREAM }}>
+    <article className="relative overflow-hidden rounded-3xl border border-[#ecdccd] sm:h-44" style={{ backgroundColor: HOUSE_AD_CREAM }}>
       <AdImpressionTracker adId={ad.id} placementKey={ad.placement_key} pagePath={pagePath} />
-      <div className="relative z-10 flex min-w-0 flex-col justify-center px-5 py-4 sm:min-h-[11rem] sm:w-[46%] sm:px-7">
+      <div className="relative z-10 flex min-w-0 flex-col justify-center px-5 py-4 sm:h-full sm:w-[46%] sm:px-7">
         <span className="w-fit rounded-full border border-brand/15 bg-white/85 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] text-brand">
           რეკლამა
         </span>
         <h2 className="mt-2 text-lg font-black leading-tight tracking-[-0.025em] text-[#172321] sm:text-xl">{title}</h2>
-        <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-text-soft">{description}</p>
+        <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-text-soft sm:line-clamp-1">{description}</p>
         <a
           href={href}
           target={external ? "_blank" : undefined}
