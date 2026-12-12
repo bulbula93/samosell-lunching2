@@ -11,42 +11,39 @@ import {
 } from "@/lib/ads"
 
 /**
- * SamoSell's own home banners: one solid color per campaign and the phones
- * cut out of the original artwork (public/ads/house/*-phones.webp), so no
- * blurred backdrop competes with the card. Partner and paid ads keep their image.
+ * SamoSell's own home banners, in the same sunlit-room style as the home hero:
+ * the right side is a crop of a brand scene (each campaign its own part of the
+ * room), its left edge fades into the text side, and one phone (cut out of the
+ * original artwork) stands in the scene. Partner and paid ads keep their image.
  */
-type HouseAdTheme = { card: string; title: string; badge: string; phones: string; blob: string; ring: string; dot: string }
-const HOUSE_AD_THEMES: Record<string, HouseAdTheme> = {
-  "/ads/house/stores.webp": { card: "bg-[#E1F5EE] border-[#bfe6d7]", title: "text-[#085041]", badge: "border-[#085041]/15", phones: "/ads/house/stores-phones.webp", blob: "#9FE1CB", ring: "#5DCAA5", dot: "#1D9E75" },
-  "/ads/house/sell-free.webp": { card: "bg-[#FAECE7] border-[#f1d3c8]", title: "text-[#712B13]", badge: "border-[#712B13]/15", phones: "/ads/house/sell-free-phones.webp", blob: "#F5C4B3", ring: "#F0997B", dot: "#D85A30" },
-  "/ads/house/vip.webp": { card: "bg-[#FAEEDA] border-[#f0dcb5]", title: "text-[#633806]", badge: "border-[#633806]/15", phones: "/ads/house/vip-phones.webp", blob: "#FAC775", ring: "#EF9F27", dot: "#BA7517" },
+type HouseAdTheme = {
+  scene: string
+  /** Scene width as % of the panel, and which part of it shows (0 = left/top, 100 = right/bottom). */
+  zoom: number; x: number; y: number
+  phone: string
+  /** Phone centre as % of the panel width. */
+  phoneX: number
 }
+const HOUSE_AD_THEMES: Record<string, HouseAdTheme> = {
+  "/ads/house/stores.webp": { scene: "/brand/samosell-ad-bg.jpg", zoom: 135, x: 100, y: 72, phone: "/ads/house/stores-phones.webp", phoneX: 38 },
+  "/ads/house/sell-free.webp": { scene: "/brand/samosell-hero-bg.jpg", zoom: 150, x: 20, y: 55, phone: "/ads/house/sell-free-phones.webp", phoneX: 52 },
+  "/ads/house/vip.webp": { scene: "/brand/samosell-hero-bg.jpg", zoom: 120, x: 100, y: 76, phone: "/ads/house/vip-phones.webp", phoneX: 30 },
+}
+const HOUSE_AD_CREAM = "#FAF0E7"
 
 function HouseAdBanner({ ad, pagePath, theme, title, description, href, external }: {
   ad: AdRecord; pagePath: string; theme: HouseAdTheme
   title: string; description: string; href: string; external: boolean
 }) {
   return (
-    <article className={`relative grid overflow-hidden rounded-3xl border sm:min-h-[9.5rem] sm:grid-cols-[minmax(0,1fr)_minmax(13rem,30%)] ${theme.card}`}>
+    <article className="relative overflow-hidden rounded-3xl border border-[#ecdccd] sm:min-h-[11rem]" style={{ backgroundColor: HOUSE_AD_CREAM }}>
       <AdImpressionTracker adId={ad.id} placementKey={ad.placement_key} pagePath={pagePath} />
-      {/* Decoration: a dot field fading in from the right, a soft disc and a thin ring behind the phone. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div
-          className="absolute inset-y-0 right-0 w-2/3 opacity-30 [mask-image:linear-gradient(to_left,black,transparent)]"
-          style={{ backgroundImage: `radial-gradient(${theme.dot} 1.3px, transparent 1.6px)`, backgroundSize: "16px 16px" }}
-        />
-        <div className="absolute -bottom-24 right-[4%] h-64 w-64 rounded-full opacity-70 sm:-bottom-28 sm:right-[7%] sm:h-72 sm:w-72" style={{ backgroundColor: theme.blob }} />
-        <div className="absolute -top-16 right-[22%] hidden h-40 w-40 rounded-full border-2 opacity-60 sm:block" style={{ borderColor: theme.ring }} />
-        <div className="absolute bottom-5 right-[3%] hidden h-3 w-3 rounded-full sm:block" style={{ backgroundColor: theme.ring }} />
-      </div>
-      <div className="relative z-10 flex min-w-0 flex-col justify-center px-5 py-4 sm:px-7">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`w-fit rounded-full border bg-white/80 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] ${theme.badge} ${theme.title}`}>
-            რეკლამა
-          </span>
-        </div>
-        <h2 className={`mt-2 text-lg font-black leading-tight tracking-[-0.025em] sm:text-xl ${theme.title}`}>{title}</h2>
-        <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-[#4a4a44] sm:line-clamp-1">{description}</p>
+      <div className="relative z-10 flex min-w-0 flex-col justify-center px-5 py-4 sm:min-h-[11rem] sm:w-[46%] sm:px-7">
+        <span className="w-fit rounded-full border border-brand/15 bg-white/85 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] text-brand">
+          რეკლამა
+        </span>
+        <h2 className="mt-2 text-lg font-black leading-tight tracking-[-0.025em] text-[#172321] sm:text-xl">{title}</h2>
+        <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-text-soft">{description}</p>
         <a
           href={href}
           target={external ? "_blank" : undefined}
@@ -56,15 +53,25 @@ function HouseAdBanner({ ad, pagePath, theme, title, description, href, external
           შეთავაზების ნახვა
         </a>
       </div>
-      {/* Phones rise from the bottom edge and are clipped by the card. */}
-      <div aria-hidden="true" className="relative z-10 h-32 sm:h-auto">
-        <Image
-          src={theme.phones}
-          alt=""
-          fill
-          sizes="(max-width: 640px) 60vw, 280px"
-          className="!top-4 !h-[115%] object-contain object-top sm:!top-5 sm:!h-[120%]"
-        />
+
+      <div aria-hidden="true" className="relative h-40 overflow-hidden sm:absolute sm:inset-y-0 sm:right-0 sm:h-auto sm:w-[62%]">
+        {/* Scene crop: a 16:9 layer `zoom`% wide, slid so the chosen part is in view. */}
+        <div
+          className="absolute aspect-[16/9]"
+          style={{ width: `${theme.zoom}%`, left: `${theme.x}%`, top: `${theme.y}%`, transform: `translate(-${theme.x}%, -${theme.y}%)` }}
+        >
+          <Image src={theme.scene} alt="" fill sizes="(max-width: 640px) 140vw, 900px" className="object-cover" />
+        </div>
+        {/* Fade into the text side, like the hero. */}
+        <div className="absolute inset-y-0 left-0 hidden w-[35%] sm:block" style={{ backgroundImage: `linear-gradient(to right, ${HOUSE_AD_CREAM}, transparent)` }} />
+        <div className="absolute inset-x-0 top-0 h-10 sm:hidden" style={{ backgroundImage: `linear-gradient(to bottom, ${HOUSE_AD_CREAM}, transparent)` }} />
+        {/* The phone stands in the scene and is clipped by the card's bottom edge. */}
+        <div
+          className="absolute top-4 aspect-[245/420] h-[115%] -translate-x-1/2 drop-shadow-[0_12px_18px_rgba(70,40,20,0.28)]"
+          style={{ left: `${theme.phoneX}%` }}
+        >
+          <Image src={theme.phone} alt="" fill sizes="160px" className="object-contain object-top" />
+        </div>
       </div>
     </article>
   )

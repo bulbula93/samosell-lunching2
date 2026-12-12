@@ -17,16 +17,16 @@ function ad(image_url: string | null): AdRecord {
 
 describe("SamoSell house ad colors", () => {
   it.each([
-    ["/ads/house/stores.webp", "/ads/house/stores-phones.webp", "bg-[#E1F5EE]"],
-    ["/ads/house/sell-free.webp", "/ads/house/sell-free-phones.webp", "bg-[#FAECE7]"],
-    ["/ads/house/vip.webp", "/ads/house/vip-phones.webp", "bg-[#FAEEDA]"],
-  ])("gives %s its own solid color and the cut-out phones", (image, phones, color) => {
+    ["/ads/house/stores.webp", "/ads/house/stores-phones.webp", "/brand/samosell-ad-bg.jpg"],
+    ["/ads/house/sell-free.webp", "/ads/house/sell-free-phones.webp", "/brand/samosell-hero-bg.jpg"],
+    ["/ads/house/vip.webp", "/ads/house/vip-phones.webp", "/brand/samosell-hero-bg.jpg"],
+  ])("puts %s's cut-out phone into a brand room scene", (image, phone, scene) => {
     const { container } = render(<AdBanner ad={ad(image)} pagePath="/" variant="wide" />)
-    expect(container.querySelector("article")?.className).toContain(color)
-    const img = container.querySelector("img")
-    expect(decodeURIComponent(img?.getAttribute("src") ?? "")).toContain(phones)
-    expect(img).toHaveAttribute("alt", "")
-    expect(existsSync(join(process.cwd(), "public", phones))).toBe(true)
+    const srcs = [...container.querySelectorAll("img")].map((img) => decodeURIComponent(img.getAttribute("src") ?? ""))
+    expect(srcs.some((src) => src.includes(scene))).toBe(true)
+    expect(srcs.some((src) => src.includes(phone))).toBe(true)
+    for (const img of container.querySelectorAll("img")) expect(img).toHaveAttribute("alt", "")
+    for (const file of [phone, scene]) expect(existsSync(join(process.cwd(), "public", file))).toBe(true)
     expect(screen.getByRole("link", { name: "შეთავაზების ნახვა" })).toHaveAttribute("rel", "sponsored noopener noreferrer")
   })
 
