@@ -6,6 +6,7 @@ import {
 import Link from "next/link"
 import PushPwaSettings from "@/components/pwa/PushPwaSettings"
 import UiPageHeader from "@/components/shared/UiPageHeader"
+import NotificationsTabs from "@/components/dashboard/NotificationsTabs"
 import UiEmptyState from "@/components/shared/UiEmptyState"
 import { requireAuthenticatedUser } from "@/lib/auth"
 
@@ -99,6 +100,7 @@ export default async function DashboardNotificationsPage({
   return (
     <main className="min-h-screen bg-bg px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
       <div className="mx-auto w-full max-w-4xl">
+        <NotificationsTabs active="notifications" />
         <UiPageHeader
           eyebrow="განახლებები"
           title="შეტყობინებები"

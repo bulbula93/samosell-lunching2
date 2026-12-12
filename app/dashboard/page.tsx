@@ -11,9 +11,7 @@ const dashboardStats = [
   { label: "დრაფტები", iconName: "drafts", getHref: () => "/dashboard/listings?status=draft" },
   { label: "ფავორიტები", iconName: "favorites", getHref: () => "/dashboard/favorites" },
   { label: "ჩათები", iconName: "chats", getHref: () => "/dashboard/chats" },
-  { label: "შეკვეთები", iconName: "orders", getHref: () => "/dashboard/orders" },
-  { label: "რეპორტები", iconName: "reports", getHref: () => "/dashboard/reports" },
-  { label: "VIP განთავსების შეკვეთები", iconName: "vipOrders", getHref: () => "/dashboard/billing" },
+  { label: "VIP გადახდები", iconName: "vipOrders", getHref: () => "/dashboard/billing" },
   { label: "აქტიური VIP", iconName: "activeVip", getHref: () => "/dashboard/billing?status=active" },
 ] as const
 
@@ -36,33 +34,26 @@ export default async function DashboardPage() {
     { count: draftCount },
     { count: favoritesCount },
     { count: chatsCount },
-    { count: ordersCount },
-    { count: reportsCount },
     { count: boostOrdersCount },
     { count: activeBoostsCount },
     { data: profile },
     { count: unreadChatsCount },
     { count: unreadNotificationsCount },
-    { count: ordersToConfirmCount },
   ] = await Promise.all([
     supabase.from("listings").select("id", { count: "exact", head: true }).eq("seller_id", userId),
     supabase.from("listings").select("id", { count: "exact", head: true }).eq("seller_id", userId).eq("status", "draft"),
     supabase.from("favorites").select("id", { count: "exact", head: true }).eq("user_id", userId),
     supabase.from("chat_threads").select("id", { count: "exact", head: true }).or(chatFilter),
-    supabase.from("marketplace_orders").select("id", { count: "exact", head: true }).or(`buyer_id.eq.${userId},seller_id.eq.${userId}`),
-    supabase.from("listing_reports").select("id", { count: "exact", head: true }).eq("reporter_id", userId),
     supabase.from("listing_boost_orders").select("id", { count: "exact", head: true }).eq("seller_id", userId),
     supabase.from("listing_boost_orders").select("id", { count: "exact", head: true }).eq("seller_id", userId).eq("status", "active").gt("ends_at", nowIso),
     supabase.from("profiles").select("username, full_name, city, bio, is_admin, avatar_url, seller_type, store_logo_url, store_phone, store_instagram, store_hours, store_address").eq("id", userId).maybeSingle(),
     supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).is("read_at", null).in("type", ["chat_started", "chat_message"]),
     supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).is("read_at", null).not("type", "in", "(chat_started,chat_message)"),
-    supabase.from("marketplace_orders").select("id", { count: "exact", head: true }).eq("seller_id", userId).eq("status", "paid"),
   ])
 
   // Work that waits for the user comes first; the totals below are reference only.
   const attention = [
     { key: "chats", count: unreadChatsCount ?? 0, label: "წაუკითხავი შეტყობინება ჩათში", href: "/dashboard/chats", cta: "ჩათის გახსნა" },
-    { key: "orders", count: ordersToConfirmCount ?? 0, label: "შეკვეთა დასადასტურებელია", href: "/dashboard/orders?role=seller&status=paid", cta: "შეკვეთების ნახვა" },
     { key: "drafts", count: draftCount ?? 0, label: "დაუმთავრებელი მონახაზი", href: "/dashboard/listings?status=draft", cta: "გაგრძელება" },
     { key: "notifications", count: unreadNotificationsCount ?? 0, label: "ახალი განახლება", href: "/dashboard/notifications?filter=unread", cta: "ნახვა" },
   ].filter((item) => item.count > 0)
@@ -72,8 +63,6 @@ export default async function DashboardPage() {
     draftCount ?? 0,
     favoritesCount ?? 0,
     chatsCount ?? 0,
-    ordersCount ?? 0,
-    reportsCount ?? 0,
     boostOrdersCount ?? 0,
     activeBoostsCount ?? 0,
   ]
@@ -82,14 +71,13 @@ export default async function DashboardPage() {
     <main className="ui-page-shell">
       <div className="ui-page-container max-w-7xl">
         <UiPageHeader
-          eyebrow="კაბინეტი"
+          eyebrow="ჩემი ანგარიში"
           title={<>გამარჯობა{profile?.full_name ? `, ${profile.full_name}` : ""}</>}
-          description={<>{sellerTypeLabel(profile?.seller_type)} • აქედან მართავ პროფილს, განცხადებებს, ფავორიტებს, შეტყობინებებს და VIP განთავსების შეკვეთებს.</>}
+          description={<>{sellerTypeLabel(profile?.seller_type)} • შენი პროფილი, განცხადებები და გადახდები ერთ ადგილას.</>}
           leading={<Avatar src={getSellerVisualAvatar(profile)} alt={profile?.full_name || profile?.username || "პროფილი"} fallbackText={profile?.full_name || profile?.username || "SS"} sizeClassName="h-20 w-20" textClassName="text-2xl" />}
           actions={
             <>
-              <Link href="/dashboard/profile" className="ui-btn-secondary">პროფილი</Link>
-              <Link href="/dashboard/billing" className="ui-btn-secondary">VIP შეკვეთები</Link>
+              <Link href="/dashboard/profile" className="ui-btn-secondary">პროფილის რედაქტირება</Link>
               {profile?.is_admin ? <Link href="/admin" className="ui-btn-secondary !border-amber-300 !bg-amber-50 !text-amber-900">ადმინი</Link> : null}
               <Link href="/dashboard/listings/new" className="ui-btn-primary">ახალი განცხადება</Link>
             </>
@@ -124,8 +112,16 @@ export default async function DashboardPage() {
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <section className="ui-card p-6">
-          <p className="ui-eyebrow">პროფილი</p>
-          <h2 className="mt-2 text-2xl font-black text-text">პროფილის მოკლე ინფორმაცია</h2>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="ui-eyebrow">პროფილი</p>
+              <h2 className="mt-2 text-2xl font-black text-text">როგორ გხედავენ მყიდველები</h2>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/dashboard/profile" className="ui-btn-primary !min-h-10 !px-4 text-sm">რედაქტირება</Link>
+              {profile?.username ? <Link href={`/seller/${encodeURIComponent(profile.username)}`} className="ui-btn-secondary !min-h-10 !px-4 text-sm">საჯარო გვერდი ↗</Link> : null}
+            </div>
+          </div>
           <div className="mt-5 space-y-3 text-sm text-text-soft">
             <div><span className="font-semibold">ანგარიშის ტიპი:</span> {sellerTypeLabel(profile?.seller_type)}</div>
             <div><span className="font-semibold">მომხმარებლის სახელი:</span> {profile?.username || "ჯერ არ არის შევსებული"}</div>
@@ -139,16 +135,22 @@ export default async function DashboardPage() {
         </section>
 
         <section className="ui-card p-6">
-          <p className="ui-eyebrow">შემდეგი ნაბიჯები</p>
-          <h2 className="mt-2 text-2xl font-black text-text">რა შეგიძლია გააკეთო შემდეგ</h2>
-          <div className="mt-5 space-y-3 text-sm leading-6 text-text-soft">
-            <p>1. პროფილში დაამატე ავატარი, ანგარიშის ტიპი და საჯარო აღწერა.</p>
-            <p>2. შექმენი განცხადება რამდენიმე ფოტოთი ან გააუმჯობესე არსებული აღწერა.</p>
-            <p>3. თუ მეტი ხილვადობა გინდა, კონკრეტულ ნივთზე ჩართე VIP განთავსება.</p>
-            <p>4. VIP განთავსების გვერდზე ნახე მიმდინარე და დასრულებული შეკვეთები.</p>
-            <p>5. მოლაპარაკება აწარმოე ჩათებით — განცხადების გვერდიდან ან ინბოქსიდან.</p>
-            <p>6. პრობლემური განცხადებების სტატუსს რეპორტების გვერდზე გადაამოწმებ.</p>
-          </div>
+          <p className="ui-eyebrow">სხვა</p>
+          <h2 className="mt-2 text-2xl font-black text-text">ანგარიშის განყოფილებები</h2>
+          <ul className="mt-5 grid gap-2 text-sm">
+            {[
+              { href: "/dashboard/billing", title: "გადახდები და VIP", hint: "VIP/TOP შეკვეთები, ვადები და თანხის დაბრუნება" },
+              { href: "/dashboard/saved-searches", title: "შენახული ძებნები", hint: "ახალი ნივთის შეტყობინებები შენს ძებნაზე" },
+              { href: "/dashboard/reports", title: "ჩემი საჩივრები", hint: "შენ მიერ გაგზავნილი რეპორტების სტატუსი" },
+            ].map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="block rounded-2xl border border-line px-4 py-3 transition hover:border-brand/30 hover:bg-brand-soft/40">
+                  <span className="block font-bold text-text">{item.title}</span>
+                  <span className="mt-0.5 block text-xs leading-5 text-text-soft">{item.hint}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
         </div>
       </div>

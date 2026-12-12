@@ -61,8 +61,12 @@ describe("MarketplaceHeader", () => {
     expect(screen.getByRole("link", { name: "ჩათები" })).toHaveAttribute("href", "/dashboard/chats")
     expect(screen.getByRole("link", { name: "ნოტიფიკაციები" })).toHaveAttribute("href", "/dashboard/notifications")
     expect(screen.getByRole("link", { name: ka.nav.favorites })).toHaveAttribute("href", "/dashboard/favorites")
-    expect(screen.getByRole("link", { name: "კაბინეტი" })).toHaveAttribute("href", "/dashboard")
-    expect(screen.getByRole("link", { name: "VIP განთავსება" })).toHaveAttribute("href", "/dashboard/billing")
+    expect(screen.getByRole("link", { name: "ჩემი ანგარიში" })).toHaveAttribute("href", "/dashboard")
+    expect(screen.getByRole("link", { name: "გადახდები და VIP" })).toHaveAttribute("href", "/dashboard/billing")
+    // Merged or rarely used sections are reached from inside the account, not from the menu.
+    for (const name of ["კაბინეტი", "შეკვეთები", "VIP განთავსება", "რეპორტები", "შენახული ძებნები"]) {
+      expect(screen.queryByRole("link", { name })).not.toBeInTheDocument()
+    }
     expect(screen.getByRole("button", { name: "გასვლა" })).toBeInTheDocument()
     expect(screen.getAllByText("ნინო").length).toBeGreaterThan(0)
     expect(screen.getByRole("link", { name: "პროფილი — ნინო" })).toHaveAttribute("href", "/dashboard/profile")
