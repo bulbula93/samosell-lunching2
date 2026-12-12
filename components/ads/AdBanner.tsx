@@ -15,19 +15,30 @@ import {
  * cut out of the original artwork (public/ads/house/*-phones.webp), so no
  * blurred backdrop competes with the card. Partner and paid ads keep their image.
  */
-const HOUSE_AD_THEMES: Record<string, { card: string; title: string; phones: string; badge: string }> = {
-  "/ads/house/stores.webp": { card: "bg-[#E1F5EE] border-[#bfe6d7]", title: "text-[#085041]", badge: "border-[#085041]/15", phones: "/ads/house/stores-phones.webp" },
-  "/ads/house/sell-free.webp": { card: "bg-[#FAECE7] border-[#f1d3c8]", title: "text-[#712B13]", badge: "border-[#712B13]/15", phones: "/ads/house/sell-free-phones.webp" },
-  "/ads/house/vip.webp": { card: "bg-[#FAEEDA] border-[#f0dcb5]", title: "text-[#633806]", badge: "border-[#633806]/15", phones: "/ads/house/vip-phones.webp" },
+type HouseAdTheme = { card: string; title: string; badge: string; phones: string; blob: string; ring: string; dot: string }
+const HOUSE_AD_THEMES: Record<string, HouseAdTheme> = {
+  "/ads/house/stores.webp": { card: "bg-[#E1F5EE] border-[#bfe6d7]", title: "text-[#085041]", badge: "border-[#085041]/15", phones: "/ads/house/stores-phones.webp", blob: "#9FE1CB", ring: "#5DCAA5", dot: "#1D9E75" },
+  "/ads/house/sell-free.webp": { card: "bg-[#FAECE7] border-[#f1d3c8]", title: "text-[#712B13]", badge: "border-[#712B13]/15", phones: "/ads/house/sell-free-phones.webp", blob: "#F5C4B3", ring: "#F0997B", dot: "#D85A30" },
+  "/ads/house/vip.webp": { card: "bg-[#FAEEDA] border-[#f0dcb5]", title: "text-[#633806]", badge: "border-[#633806]/15", phones: "/ads/house/vip-phones.webp", blob: "#FAC775", ring: "#EF9F27", dot: "#BA7517" },
 }
 
 function HouseAdBanner({ ad, pagePath, theme, title, description, href, external }: {
-  ad: AdRecord; pagePath: string; theme: (typeof HOUSE_AD_THEMES)[string]
+  ad: AdRecord; pagePath: string; theme: HouseAdTheme
   title: string; description: string; href: string; external: boolean
 }) {
   return (
     <article className={`relative grid overflow-hidden rounded-3xl border sm:min-h-[9.5rem] sm:grid-cols-[minmax(0,1fr)_minmax(13rem,30%)] ${theme.card}`}>
       <AdImpressionTracker adId={ad.id} placementKey={ad.placement_key} pagePath={pagePath} />
+      {/* Decoration: a dot field fading in from the right, a soft disc and a thin ring behind the phone. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div
+          className="absolute inset-y-0 right-0 w-2/3 opacity-30 [mask-image:linear-gradient(to_left,black,transparent)]"
+          style={{ backgroundImage: `radial-gradient(${theme.dot} 1.3px, transparent 1.6px)`, backgroundSize: "16px 16px" }}
+        />
+        <div className="absolute -bottom-24 right-[4%] h-64 w-64 rounded-full opacity-70 sm:-bottom-28 sm:right-[7%] sm:h-72 sm:w-72" style={{ backgroundColor: theme.blob }} />
+        <div className="absolute -top-16 right-[22%] hidden h-40 w-40 rounded-full border-2 opacity-60 sm:block" style={{ borderColor: theme.ring }} />
+        <div className="absolute bottom-5 right-[3%] hidden h-3 w-3 rounded-full sm:block" style={{ backgroundColor: theme.ring }} />
+      </div>
       <div className="relative z-10 flex min-w-0 flex-col justify-center px-5 py-4 sm:px-7">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`w-fit rounded-full border bg-white/80 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] ${theme.badge} ${theme.title}`}>
@@ -46,7 +57,7 @@ function HouseAdBanner({ ad, pagePath, theme, title, description, href, external
         </a>
       </div>
       {/* Phones rise from the bottom edge and are clipped by the card. */}
-      <div aria-hidden="true" className="relative h-32 sm:h-auto">
+      <div aria-hidden="true" className="relative z-10 h-32 sm:h-auto">
         <Image
           src={theme.phones}
           alt=""
