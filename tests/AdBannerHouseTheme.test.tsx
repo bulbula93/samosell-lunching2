@@ -17,10 +17,10 @@ function ad(image_url: string | null): AdRecord {
 
 describe("SamoSell house ad colors", () => {
   it.each([
-    ["/ads/house/stores.webp", "/ads/house/stores-phones.webp", "/brand/samosell-ad-bg.jpg"],
-    ["/ads/house/sell-free.webp", "/ads/house/sell-free-phones.webp", "/brand/samosell-hero-bg.jpg"],
-    ["/ads/house/vip.webp", "/ads/house/vip-phones.webp", "/brand/samosell-hero-bg.jpg"],
-  ])("puts %s's cut-out phone into a brand room scene", (image, phone, scene) => {
+    ["/ads/house/stores.webp", "/ads/house/stores-screen.webp", "/brand/samosell-ad-bg.jpg"],
+    ["/ads/house/sell-free.webp", "/ads/house/sell-free-screen.webp", "/brand/samosell-hero-bg.jpg"],
+    ["/ads/house/vip.webp", "/ads/house/vip-screen.webp", "/brand/samosell-hero-bg.jpg"],
+  ])("puts %s's straightened screen in a CSS phone frame into a brand room scene", (image, phone, scene) => {
     const { container } = render(<AdBanner ad={ad(image)} pagePath="/" variant="wide" />)
     const srcs = [...container.querySelectorAll("img")].map((img) => decodeURIComponent(img.getAttribute("src") ?? ""))
     expect(srcs.some((src) => src.includes(scene))).toBe(true)
@@ -33,6 +33,6 @@ describe("SamoSell house ad colors", () => {
   it("leaves partner and paid ads on their own artwork", () => {
     const { container } = render(<AdBanner ad={ad("https://example.com/partner.jpg")} pagePath="/" variant="wide" />)
     expect(container.querySelector("article")?.className).toContain("bg-[#faf5e9]")
-    expect(container.innerHTML).not.toContain("-phones.webp")
+    expect(container.innerHTML).not.toContain("-screen.webp")
   })
 })
