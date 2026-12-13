@@ -35,6 +35,8 @@ describe("MarketplaceHeader", () => {
       />,
     )
 
+    const categories = screen.getByRole("navigation", { name: "კატეგორიები" })
+    expect(categories.querySelectorAll("a > svg")).toHaveLength(items.length)
     expect(screen.getAllByRole("link", { name: ka.nav.catalog }).length).toBeGreaterThan(0)
     expect(screen.getByRole("link", { name: ka.nav.login })).toHaveAttribute("href", "/login")
     expect(screen.getByRole("link", { name: ka.nav.register })).toHaveAttribute("href", "/register")

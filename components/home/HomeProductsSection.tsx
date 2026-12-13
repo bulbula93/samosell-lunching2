@@ -28,21 +28,21 @@ export default function HomeProductsSection({
   if (items.length === 0) return null
 
   const cards = items.slice(0, HOME_SECTION_CARD_LIMIT).map((item) => {
-    const card = <MarketplaceProductCard key={`${title}-${item.id}`} item={item} currentPath="/" isFavorited={favoriteIds.includes(item.id)} />
+    const card = <MarketplaceProductCard key={`${title}-${item.id}`} item={item} currentPath="/" homeGrid={layout === "grid"} isFavorited={favoriteIds.includes(item.id)} />
     return promotionOnly
       ? <PromotionExpiry key={`${title}-${item.id}`} until={item.vip_until}>{card}</PromotionExpiry>
       : card
   })
 
   return (
-    <section id={id} className="border-b border-line/70 bg-white py-7 sm:py-13">
+    <section id={id} className="border-b border-line/70 bg-white py-5 sm:py-8">
       <div className="ui-container">
-        <div className="mb-4 flex items-end justify-between gap-5 sm:mb-6">
+        <div className="mb-3 flex items-center justify-between gap-2 sm:mb-5">
           <div>
-            <h2 className="text-2xl font-black tracking-[-0.035em] text-brand sm:text-3xl">{title}</h2>
+            <h2 className="text-lg font-black tracking-[-0.035em] text-brand sm:text-3xl">{title}</h2>
             {description ? <p className="mt-2 max-w-2xl text-sm leading-6 text-text-soft">{description}</p> : null}
           </div>
-          <Link href={href} className="hidden shrink-0 items-center gap-1 text-sm font-black text-brand transition hover:text-accent sm:inline-flex">
+          <Link href={href} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-bold text-brand underline-offset-4 hover:underline sm:text-sm">
             {ka.home.viewAll} <span aria-hidden="true">→</span>
           </Link>
         </div>
@@ -58,7 +58,7 @@ export default function HomeProductsSection({
             {cards}
           </HomeVipRail>
         ) : (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
             {mobileLimit
               ? cards.map((card, index) => index < mobileLimit ? card : <div key={`${title}-more-${items[index]?.id ?? index}`} className="hidden sm:block">{card}</div>)
               : cards}

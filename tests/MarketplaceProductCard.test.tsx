@@ -5,6 +5,12 @@ import { ka } from "@/lib/i18n/ka"
 import { makeListing } from "@/tests/fixtures"
 
 describe("MarketplaceProductCard", () => {
+  it("keeps the verified seller profile link without displaying the badge", () => {
+    render(<MarketplaceProductCard item={makeListing({ seller_is_verified: true })} />)
+    expect(screen.getByText("ნინო").closest("a")).toHaveAttribute("href", "/seller/nino")
+    expect(screen.queryByTitle("დადასტურებული გამყიდველი")).toBeNull()
+  })
+
   it("renders real listing fields, GEL price, fallback image, and favorite action", () => {
     render(<MarketplaceProductCard item={makeListing()} />)
 
@@ -16,6 +22,13 @@ describe("MarketplaceProductCard", () => {
     for (const link of screen.getAllByRole("link", { name: /თეთრეულის ვინტაჟური ქურთუკი/ })) {
       expect(link).toHaveAttribute("href", "/listing/linen-jacket")
     }
+  })
+
+  it("keeps price, brand, size and favorites available on the home grid", () => {
+    render(<MarketplaceProductCard homeGrid currentPath="/" item={makeListing({ brand_name: "Samo", size_label: "M" })} />)
+    expect(screen.getByText("Samo · ზომა M")).toBeInTheDocument()
+    expect(screen.getByText("120 ₾")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "რჩეულებში დამატება" })).toBeInTheDocument()
   })
 
   it.each<[string, string]>([

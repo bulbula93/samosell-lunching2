@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
+import HomeSearchHeroSection from "@/components/home/HomeSearchHeroSection"
 import HomeProductsSection from "@/components/home/HomeProductsSection"
 import MarketplaceProductCard from "@/components/listings/MarketplaceProductCard"
 import SiteFooter from "@/components/layout/SiteFooter"
@@ -11,14 +12,15 @@ const read = (...parts: string[]) => readFileSync(join(process.cwd(), ...parts),
 const items = Array.from({ length: 10 }, (_, index) => makeListing({ id: `l-${index}`, slug: `l-${index}`, title: `ნივთი ${index}` }))
 
 describe("mobile layout polish", () => {
-  it("hero headline is phone-sized and CTAs sit in a 2-column row on phones", () => {
-    const hero = read("components", "home", "HomeSearchHeroSection.tsx")
-    // Compact hero (audit #3): smaller headline and paddings so listings appear sooner on phones.
-    expect(hero).toContain("max-w-none text-balance text-[1.45rem]")
-    expect(hero).toContain("sm:text-[clamp(1.9rem,3.1vw,2.8rem)]")
-    expect(hero).toContain("mt-3 grid grid-cols-2 gap-2.5")
-    expect(hero).not.toContain("min-h-[380px]")
-    expect(hero).not.toContain("text-[1.8rem]")
+  it("reserves room for the photo and keeps both hero actions touch-sized", () => {
+    render(<HomeSearchHeroSection featuredItems={[]} />)
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("max-w-[62%]", "text-balance")
+    const buy = screen.getByRole("link", { name: "იყიდე" })
+    const sell = screen.getByRole("link", { name: "დაამატე ნივთი" })
+    expect(buy).toHaveClass("min-h-11")
+    expect(sell).toHaveClass("min-h-11")
+    expect(buy.parentElement).toBe(sell.parentElement)
+    expect(buy.parentElement).toHaveClass("flex-wrap")
   })
 
   it("rail layout swipes on phones and becomes a grid from sm up", () => {
