@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400">
+  <defs>
+    <linearGradient id="pine" x2=".85" y2=".45">
+      <stop stop-color="#29927a"/><stop offset=".6" stop-color="#0b6659"/><stop offset="1" stop-color="#00483f"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="1" y2=".6">
+      <stop stop-color="#d78a2b"/><stop offset=".48" stop-color="#ffdf85"/><stop offset="1" stop-color="#d77e20"/>
+    </linearGradient>
+    <radialGradient id="red" cx=".33" cy=".23" r=".78">
+      <stop stop-color="#ff8170"/><stop offset=".5" stop-color="#dd3c36"/><stop offset="1" stop-color="#a0172d"/>
+    </radialGradient>
+    <path id="spark" fill="currentColor" d="M0-14Q1-1 10 0Q1 1 0 14Q-1 1-10 0Q-1-1 0-14"/>
+    <g id="star">
+      <path fill="url(#gold)" d="M0-30 9-10 32-8 15 7 20 29 0 17-20 29-15 7-32-8-9-10Z"/>
+      <path fill="#fff1b3" d="M0 0V-30L-9-10ZM0 0 32-8 15 7ZM0 0-20 29 0 17Z"/>
+    </g>
+    <g id="tier">
+      <path fill="url(#pine)" d="M0-128Q45-45 126-3Q110 9 83 6Q62 24 30 17Q0 35-30 17Q-62 24-83 6Q-110 9-126-3Q-45-45 0-128Z"/>
+      <path fill="#fff" opacity=".1" d="M0-128Q-44-45-126-3Q-105 10-83 6Q-35-34 0-128"/>
+      <path d="M-79-33Q-8 25 78-34" fill="none" stroke="#efb95a" stroke-width="2"/>
+      <path d="M-76-31Q-8 22 76-32" fill="none" stroke="#fff8bb" stroke-width="7" stroke-linecap="round" stroke-dasharray=".2 17"/>
+      <circle cx="-50" cy="-35" r="11" fill="url(#red)"/>
+      <circle cx="25" cy="-25" r="10" fill="url(#gold)"/>
+      <circle cx="63" cy="0" r="10" fill="url(#red)"/>
+      <use href="#spark" x="-12" y="-30" color="#fff6c2"/>
+    </g>
+    <g id="gift">
+      <rect x="-45" y="-64" width="90" height="64" rx="4" fill="currentColor"/>
+      <path fill="#10282a" opacity=".16" d="M15 0v-64h30V0zM-45-64h60v18h-60z"/>
+      <rect x="-49" y="-68" width="98" height="16" rx="3" fill="currentColor"/>
+      <path fill="url(#gold)" d="M-12-68H3V0h-15z"/>
+      <path fill="none" stroke="url(#gold)" stroke-width="6" d="M-5-68C-52-65-33-104-5-68C20-108 43-66-5-68Z"/>
+    </g>
+    <g id="bauble">
+      <path stroke="#bb8546" stroke-width="1.5" d="M0-200V-20"/>
+      <rect x="-6" y="-29" width="12" height="10" rx="2" fill="url(#gold)"/>
+      <circle r="23" fill="currentColor"/>
+      <path d="M-22-6Q0 7 22-6M-22 3Q0 16 22 3" fill="none" stroke="#fff0bc" stroke-width="2.5"/>
+    </g>
+  </defs>
+  <circle cx="265" cy="224" r="168" fill="#fff8e4" opacity=".68"/>
+  <ellipse cx="260" cy="361" rx="237" ry="33" fill="#fff" opacity=".9"/>
+  <ellipse cx="267" cy="362" rx="202" ry="18" fill="#32665c" opacity=".12"/>
+  <use href="#bauble" x="85" y="106" color="#cf3938"/>
+  <use href="#bauble" transform="translate(149 44) scale(.66)" color="#efa636"/>
+  <use href="#bauble" transform="translate(422 80) scale(.82)" color="#097064"/>
+  <use href="#star" transform="translate(360 39) scale(.5)"/>
+  <path stroke="#bf8030" d="M360 0V32"/>
+  <g transform="translate(255 0)">
+    <rect x="-16" y="290" width="32" height="65" fill="#915830"/>
+    <use href="#tier" transform="translate(0 305) scale(1.18)"/>
+    <use href="#tier" transform="translate(0 234) scale(.94)"/>
+    <use href="#tier" transform="translate(0 174) scale(.74)"/>
+    <use href="#tier" transform="translate(0 124) scale(.56)"/>
+    <use href="#star" y="47"/>
+  </g>
+  <use href="#gift" transform="translate(363 355) scale(1.1 1.25)" color="#c92836"/>
+  <use href="#gift" transform="translate(415 372) scale(.83 .66)" color="#158474"/>
+  <use href="#gift" transform="translate(151 363) scale(1.15 .96)" color="#e54038"/>
+  <use href="#gift" transform="translate(87 372) scale(.76)" color="#00564e"/>
+  <use href="#gift" transform="translate(308 378) scale(.78 .7)" color="#f39a45"/>
+  <g color="#e29a2d">
+    <use href="#spark" x="122" y="192"/><use href="#spark" x="399" y="165"/>
+    <use href="#spark" x="53" y="245"/><use href="#spark" x="450" y="231"/>
+    <use href="#spark" x="188" y="81"/>
+  </g>
+  <g fill="white" color="white">
+    <use href="#spark" x="44" y="158"/><use href="#spark" x="350" y="117"/>
+    <use href="#spark" x="92" y="270"/><use href="#spark" x="398" y="225"/>
+    <circle cx="45" cy="66" r="4"/><circle cx="140" cy="130" r="5"/>
+    <circle cx="72" cy="201" r="4"/><circle cx="105" cy="230" r="3"/>
+    <circle cx="456" cy="123" r="5"/><circle cx="369" cy="201" r="4"/>
+    <circle cx="429" cy="264" r="5"/><circle cx="302" cy="85" r="4"/>
+  </g>
+</svg>

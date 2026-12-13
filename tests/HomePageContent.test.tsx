@@ -50,6 +50,8 @@ describe("HomePageContent", () => {
   })
 
   it.each([true, false])("sets responsive hero image priority with VIP MAX present: %s", (hasVip) => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2027-01-15T00:00:00+04:00"))
     const data = makeHomeData()
     if (!hasVip) data.heroItems = []
     const { container } = render(<HomePageContent data={data} />)
@@ -61,6 +63,16 @@ describe("HomePageContent", () => {
       expect(cover).toHaveAttribute("loading", "eager")
       expect(cover).toHaveAttribute("fetchpriority", "high")
     }
+  })
+
+  it("uses the New Year illustration in season while keeping the title and VIP listings", () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2026-12-01T00:00:00+04:00"))
+    const { container } = render(<HomePageContent data={makeHomeData()} />)
+    expect(screen.getByText("გილოცავთ ახალ წელს!")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(ka.home.title)
+    expect(container.querySelector('img[src="/brand/new-year.svg"]')).toBeInTheDocument()
+    expect(container.querySelector('img[src="/vip-max.jpg"]')).toBeInTheDocument()
   })
 
   it("renders the hero, dedicated VIP rail, real product section, brands, and how-it-works content", () => {
