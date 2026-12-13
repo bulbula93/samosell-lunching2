@@ -40,6 +40,20 @@ describe("HomePageContent", () => {
     vi.useRealTimers()
   })
 
+  it.each([true, false])("sets responsive hero image priority with VIP MAX present: %s", (hasVip) => {
+    const data = makeHomeData()
+    if (!hasVip) data.heroItems = []
+    const { container } = render(<HomePageContent data={data} />)
+    const background = container.querySelector('img[src="/brand/samosell-hero-bg.jpg"]')
+    expect(background).toHaveAttribute("sizes", expect.stringContaining("vw"))
+    expect(background).toHaveAttribute("fetchpriority", hasVip ? "auto" : "high")
+    if (hasVip) {
+      const cover = container.querySelector('img[src="/vip-max.jpg"]')
+      expect(cover).toHaveAttribute("loading", "eager")
+      expect(cover).toHaveAttribute("fetchpriority", "high")
+    }
+  })
+
   it("renders the hero, dedicated VIP rail, real product section, brands, and how-it-works content", () => {
     render(<HomePageContent data={makeHomeData()} />)
 

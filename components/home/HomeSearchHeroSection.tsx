@@ -28,22 +28,21 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
   const hasCarousel = carouselItems.length > 0
 
   return (
-    <section className="bg-white px-3 pb-4 pt-2 sm:px-4 sm:pb-6 sm:pt-4">
+    <section className="bg-white px-3 pt-2 sm:px-4 sm:pb-6 sm:pt-4">
       <div className="ui-container !px-0">
         <div
           className="relative overflow-hidden rounded-[24px] border sm:rounded-[30px] border-[#e8ded3] bg-[#ecccb8] shadow-[0_18px_60px_rgba(7,63,59,0.08)]"
         >
-          {/* The whole photo is always visible: it scales proportionally (never cropped)
-              and sits bottom-right; its left/top edges fade into the wall-coloured box. */}
           <Image
             src="/brand/samosell-hero-bg.jpg"
             alt=""
             aria-hidden="true"
             width={1600}
             height={900}
-            priority
-            unoptimized
-            className="pointer-events-none absolute bottom-0 right-0 h-auto max-h-full w-auto max-w-full select-none"
+            sizes="(max-width: 639px) min(68vw, 260px), (max-width: 1199px) 64vw, 768px"
+            loading="eager"
+            fetchPriority={hasCarousel ? "auto" : "high"}
+            className="pointer-events-none absolute right-0 top-0 h-auto max-h-full w-[min(68%,260px)] select-none sm:bottom-0 sm:top-auto sm:w-auto sm:max-w-[64%]"
             style={{
               maskImage: "linear-gradient(to right, transparent 0%, #000 22%), linear-gradient(to bottom, transparent 0%, #000 14%)",
               WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 22%), linear-gradient(to bottom, transparent 0%, #000 14%)",
@@ -51,19 +50,20 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
               WebkitMaskComposite: "source-in",
             }}
           />
-          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,251,246,0.94)_0%,rgba(255,251,246,0.86)_55%,rgba(255,251,246,0.55)_100%)] sm:bg-[linear-gradient(90deg,rgba(255,251,246,0.95)_0%,rgba(255,251,246,0.78)_34%,rgba(255,251,246,0.06)_56%,rgba(255,251,246,0.00)_100%)]" />
+          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,251,246,0.98)_0%,rgba(255,251,246,0.88)_60%,transparent_77%)] sm:bg-[linear-gradient(90deg,rgba(255,251,246,0.95)_0%,rgba(255,251,246,0.78)_34%,rgba(255,251,246,0.06)_56%,rgba(255,251,246,0.00)_100%)]" />
 
-          <div className={`relative grid items-center gap-4 px-4 pt-3 sm:gap-6 sm:px-9 sm:py-7 lg:gap-10 lg:px-12 lg:py-7 ${hasCarousel ? "pb-10 sm:min-h-[280px] lg:grid-cols-[0.82fr_1.18fr]" : "pb-3 sm:min-h-[220px] lg:grid-cols-1"}`}>
+          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(transparent_min(23vw,95px),#fffbf6_min(38vw,145px))] sm:hidden" />
+          <div className={`relative grid items-center gap-4 px-4 pt-3 sm:gap-6 sm:px-9 sm:py-7 lg:gap-10 lg:px-12 lg:py-7 ${hasCarousel ? "pb-10 sm:min-h-[280px] lg:grid-cols-[0.82fr_1.18fr]" : "pb-1 sm:min-h-[220px] lg:grid-cols-1"}`}>
             <div className="relative z-10 max-w-2xl">
               <p className="hidden text-xs font-black uppercase tracking-[0.22em] text-brand sm:block">{ka.home.eyebrow}</p>
-              <h1 className={`max-w-none text-balance text-[1.45rem] font-normal leading-[1.15] tracking-[-0.03em] text-[#172321] sm:mt-3 ${hasCarousel ? "sm:max-w-[16ch]" : "sm:max-w-[26ch]"} sm:text-[clamp(1.9rem,3.1vw,2.8rem)] sm:leading-[1.08] sm:tracking-[-0.04em]`}>
+              <h1 className={`max-w-[68%] text-balance text-[clamp(1.05rem,5vw,1.45rem)] font-normal leading-[1.15] tracking-[-0.03em] text-[#172321] sm:mt-3 ${hasCarousel ? "sm:max-w-[16ch]" : "sm:max-w-[26ch]"} sm:text-[clamp(1.9rem,3.1vw,2.8rem)] sm:leading-[1.08] sm:tracking-[-0.04em]`}>
                 {ka.home.title}
               </h1>
               <div className="mt-2 max-w-xl sm:mt-4">
-                <p className="text-[13px] leading-5 text-text-soft sm:text-base sm:leading-7">
-                  <span className="hidden sm:inline">ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა — </span>0% საკომისიო გაყიდვაზე.
+                <p className="text-[13px] font-semibold leading-5 text-brand sm:text-base sm:leading-7">
+                  0% საკომისიო გაყიდვაზე.
                 </p>
-                <p className="mt-2 hidden text-sm font-semibold text-text-soft lg:block">
+                <p className="hidden text-sm text-text-soft lg:block">
                   პირდაპირი კავშირი მყიდველთან და გამყიდველთან
                 </p>
               </div>
@@ -77,8 +77,8 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
                 </Link>
                 <Link href="/login?next=%2Fdashboard%2Flistings%2Fnew" prefetch={false} className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-brand px-2 sm:px-6 text-sm font-black text-white transition hover:bg-brand-hover">დაამატე ნივთი</Link>
               </div>
-              <p className="mt-2 text-xs sm:text-sm">
-                <Link href="/sell" className="font-bold text-brand underline underline-offset-4">როგორ მუშაობს?</Link>
+              <p className="text-center text-xs sm:text-left sm:text-sm">
+                <Link href="/sell" className="inline-flex min-h-9 items-center font-bold text-brand underline underline-offset-4">როგორ მუშაობს?</Link>
               </p>
 
             </div>

@@ -142,7 +142,7 @@ export default function HeroListingCarousel({ items: initialItems }: HeroListing
           className={`h-full w-full object-cover transition duration-500 group-hover/card:scale-[1.035] ${isCenter ? "" : "saturate-[0.9]"}`}
           fallbackLabel={`${item.title} — ფოტო არ არის`}
           loading={isCenter ? "eager" : "lazy"}
-          sizes={isCenter ? "(max-width: 639px) 92vw, (max-width: 1279px) 58vw, 520px" : "(max-width: 1279px) 40vw, 340px"}
+          sizes="(max-width: 639px) calc(92vw - 53px), (max-width: 1023px) min(456px, 60vw - 64px), min(450px, 35.4vw - 60px)"
         />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,28,26,0.04)_16%,rgba(3,28,26,0.96)_100%)]" />
         <div className={`absolute flex flex-wrap gap-1.5 ${isCenter ? "left-5 top-5" : "left-4 top-4"}`}>
