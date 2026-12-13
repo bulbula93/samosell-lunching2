@@ -13,14 +13,23 @@ const icons: Record<string, string> = {
   "/stores": "M3 10l2-7h14l2 7q-3 4-6 0-3 4-6 0-3 4-6 0Zm2 2v9h14v-9M10 21v-6h4v6",
 }
 
-export default function HomeCategories({ items }: { items: MarketplaceNavItem[] }) {
+export default function MarketplaceCategories({
+  items,
+  activeHref,
+  desktopOnly = false,
+}: {
+  items: MarketplaceNavItem[]
+  activeHref?: string
+  desktopOnly?: boolean
+}) {
   if (!items.length) return null
   return (
-    <nav aria-label="კატეგორიები" className="bg-white lg:border-b lg:border-line">
+    <nav aria-label="კატეგორიები" className={`bg-white lg:border-b lg:border-line ${desktopOnly ? "hidden lg:block" : ""}`}>
       <div className="ui-container flex gap-2 overflow-x-auto py-1 [scrollbar-width:none] lg:justify-evenly lg:gap-1">
         {items.map(({ href, label }) => (
           <Link key={href} href={href} prefetch={false}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-line px-3 text-xs font-bold text-brand transition-colors hover:bg-accent-soft focus-visible:outline-offset-[-3px] lg:rounded-none lg:border-0 lg:px-2 lg:text-sm">
+            aria-current={href === activeHref ? "page" : undefined}
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-line px-3 text-xs font-bold text-brand transition-colors aria-[current=page]:bg-brand-soft hover:bg-accent-soft focus-visible:outline-offset-[-3px] lg:rounded-none lg:border-0 lg:px-2 lg:text-sm">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
               <path d={icons[href] ?? "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"} />
             </svg>

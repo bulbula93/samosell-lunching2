@@ -1,6 +1,6 @@
 "use client"
 
-import HomeCategories from "@/components/home/HomeCategories"
+import MarketplaceCategories from "@/components/layout/MarketplaceCategories"
 import Image from "next/image"
 import Link from "next/link"
 import { useRef } from "react"
@@ -96,6 +96,12 @@ export default function MarketplaceHeader({
   const pathname = usePathname() ?? ""
   const isHome = pathname === "/"
   const searchParams = useSearchParams()
+  const activeCategory = items.find(({ href }) => {
+    const target = new URL(href, "https://samosell.local")
+    return pathname === target.pathname && Array.from(target.searchParams).every(
+      ([key, value]) => searchParams?.get(key) === value,
+    )
+  })?.href
   const unread = useUnreadNotifications(initialUserState.userId, initialUserState.unreadNotifications, initialUserState.unreadChats)
   const userState = { ...initialUserState, unreadNotifications: unread.notifications, unreadChats: unread.chats }
   const sellHref = userState.signedIn ? "/dashboard/listings/new" : "/login?next=%2Fdashboard%2Flistings%2Fnew"
@@ -264,53 +270,8 @@ export default function MarketplaceHeader({
           <MarketplaceSearch defaultValue={catalogQuery} compact id="mobile-header-marketplace-search" />
         </div>
       ) : null}
-
-      {!isHome && <nav aria-label="კატეგორიები" className="hidden border-t border-line bg-bg/90 lg:block">
-        <div className="ui-container flex min-h-11 items-center gap-1 overflow-x-auto py-1">
-          {items.map((item) => {
-            const target = new URL(item.href, "https://samosell.local")
-            const pathMatches = pathname === target.pathname
-            const queryMatches = Array.from(target.searchParams.entries()).every(
-              ([key, value]) => searchParams?.get(key) === value,
-            )
-            const active = pathMatches && queryMatches && target.searchParams.size > 0
-            const isPerfume = item.href === "/catalog/perfume"
-
-            return (
-              <Link
-                key={`${item.label}-${item.href}`}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-                  isPerfume
-                    ? active
-                      ? "bg-[#fff4ec] text-[#b44f17]"
-                      : "text-[#b95a20] hover:bg-[#fff4ec] hover:text-[#9b4314]"
-                    : active
-                      ? "bg-brand-soft text-brand shadow-[inset_0_0_0_1px_rgba(7,63,59,0.06)]"
-                      : "text-text-soft hover:bg-brand-soft/70 hover:text-brand"
-                }`}
-              >
-                {isPerfume ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span aria-hidden="true" className="flex h-4 w-4 items-center justify-center text-[#e8894a]">
-                      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M7 15c1.2-2.7 2.7-4.7 5-6.1" />
-                        <path d="M11.5 5.5c1.8.2 3.6 1.1 5 2.5" />
-                        <path d="M15.7 4.7 18 3.5M17.1 8.1l2.7-.1M15.7 11.2l2 1.5" />
-                        <path d="M6.2 15.7c-1.7 1.1-2.5 2.2-2.2 3.1.4 1.1 2.6 1.2 5 .2 2.5-1 4-2.5 3.6-3.5-.3-.8-1.6-1-3.2-.7" />
-                      </svg>
-                    </span>
-                    <span>{item.label}</span>
-                  </span>
-                ) : item.label}
-              </Link>
-            )
-          })}
-        </div>
-      </nav>}
     </header>
-    {isHome && <HomeCategories items={items} />}
+    <MarketplaceCategories items={items} activeHref={activeCategory} desktopOnly={hideMobileMarketplaceSearch} />
     <MobileBottomNavigation userState={userState} />
     </>
   )

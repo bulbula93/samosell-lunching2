@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import HomeCategories from "@/components/home/HomeCategories"
+import MarketplaceCategories from "@/components/layout/MarketplaceCategories"
 import HomePageContent from "@/components/home/HomePageContent"
 import SiteFooter from "@/components/layout/SiteFooter"
 import { ka } from "@/lib/i18n/ka"
@@ -43,7 +43,7 @@ describe("HomePageContent", () => {
 
   it("keeps category and store destinations from the navigation data", () => {
     const items = [{ label: "ქალი", href: "/catalog/women" }, { label: "მაღაზიები", href: "/stores" }]
-    render(<HomeCategories items={items} />)
+    render(<MarketplaceCategories items={items} />)
     for (const item of items) {
       expect(screen.getByRole("link", { name: item.label })).toHaveAttribute("href", item.href)
     }
