@@ -1,3 +1,4 @@
+import { isSantaHatSeason } from "@/lib/seasonal"
 import Image from "next/image"
 import Link from "next/link"
 import HeroListingCarousel from "@/components/home/HeroListingCarousel"
@@ -6,6 +7,7 @@ import { ka } from "@/lib/i18n/ka"
 import type { CatalogListing } from "@/types/marketplace"
 
 export default function HomeSearchHeroSection({ featuredItems }: { featuredItems: CatalogListing[] }) {
+  const festive = isSantaHatSeason()
   const activeVipMaxItems = featuredItems
     .filter((item) => item.is_featured && item.is_promoted && item.is_vip)
     .slice(0, 8)
@@ -34,7 +36,7 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
           className="relative overflow-hidden rounded-[24px] border sm:rounded-[30px] border-[#e8ded3] bg-[#ecccb8]"
         >
           <Image
-            src="/brand/samosell-hero-bg.jpg"
+            src={festive ? "/brand/samosell-holiday-rack.webp" : "/brand/samosell-hero-bg.jpg"}
             alt=""
             aria-hidden="true"
             width={1600}
@@ -55,6 +57,12 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(transparent_min(18vw,72px),#fffbf6_min(33vw,118px))] sm:hidden" />
           <div className={`relative grid items-center gap-4 px-4 pt-4 sm:gap-6 sm:px-9 sm:py-7 lg:gap-10 lg:px-12 lg:py-7 ${hasCarousel ? "pb-10 sm:min-h-[280px] lg:grid-cols-[0.82fr_1.18fr]" : "pb-1 sm:min-h-[240px] lg:grid-cols-1"}`}>
             <div className="relative z-10 max-w-2xl">
+              {festive && (
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-[#89352e] sm:text-sm">
+                  <span aria-hidden="true" className="text-[#b17a30]">✦</span>
+                  გილოცავთ ახალ წელს!
+                </p>
+              )}
               <p className="mb-2 max-w-[62%] text-xs font-bold leading-4 text-brand sm:leading-5 sm:tracking-wide lg:max-w-full">
                 {ka.home.eyebrow}
               </p>
