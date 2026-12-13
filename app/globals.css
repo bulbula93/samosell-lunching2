@@ -179,6 +179,52 @@ body {
   animation: samosell-hanger-swing 1.05s ease-in-out infinite;
 }
 
+/* New Year hero decoration (components/home/HeroNewYearDecor.tsx) */
+@keyframes samosell-snow-fall {
+  0% { transform: translate3d(0, -16px, 0); opacity: 0; }
+  10% { opacity: 0.9; }
+  85% { opacity: 0.85; }
+  100% { transform: translate3d(var(--snow-drift, 8px), 440px, 0); opacity: 0; }
+}
+
+.samosell-snowflake {
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #eef5f7 55%, rgba(214, 230, 236, 0.6) 100%);
+  box-shadow: 0 0 4px rgba(120, 150, 160, 0.35);
+  animation: samosell-snow-fall 9s linear infinite;
+  will-change: transform;
+}
+
+@keyframes samosell-bulb-twinkle {
+  0%, 100% { opacity: 1; box-shadow: 0 0 6px 1px currentColor; }
+  50% { opacity: 0.55; box-shadow: 0 0 2px 0 currentColor; }
+}
+
+.samosell-bulb {
+  animation: samosell-bulb-twinkle 2.4s ease-in-out infinite;
+}
+
+.samosell-bulb::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 5px;
+  height: 4px;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: #4a5048;
+}
+
+@keyframes samosell-bauble-swing {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+.samosell-bauble {
+  transform-origin: 50% 0;
+  animation: samosell-bauble-swing 4.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

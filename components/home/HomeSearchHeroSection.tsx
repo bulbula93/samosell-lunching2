@@ -1,8 +1,10 @@
 import Image from "next/image"
 import Link from "next/link"
 import HeroListingCarousel from "@/components/home/HeroListingCarousel"
+import HeroNewYearDecor from "@/components/home/HeroNewYearDecor"
 import type { HeroListingItem } from "@/components/home/HeroListingCarousel"
 import { ka } from "@/lib/i18n/ka"
+import { isNewYearSeason } from "@/lib/seasonal"
 import type { CatalogListing } from "@/types/marketplace"
 
 export default function HomeSearchHeroSection({ featuredItems }: { featuredItems: CatalogListing[] }) {
@@ -26,6 +28,7 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
   }))
 
   const hasCarousel = carouselItems.length > 0
+  const showNewYear = isNewYearSeason()
 
   return (
     <section className="bg-white px-3 pt-2 sm:px-4 sm:pb-1 sm:pt-4">
@@ -53,8 +56,14 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,251,246,0.98)_0%,rgba(255,251,246,0.88)_60%,transparent_77%)] sm:bg-[linear-gradient(90deg,rgba(255,251,246,0.95)_0%,rgba(255,251,246,0.78)_34%,rgba(255,251,246,0.06)_56%,rgba(255,251,246,0.00)_100%)]" />
 
           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(transparent_min(18vw,72px),#fffbf6_min(33vw,118px))] sm:hidden" />
-          <div className={`relative grid items-center gap-4 px-4 pt-4 sm:gap-6 sm:px-9 sm:py-7 lg:gap-10 lg:px-12 lg:py-7 ${hasCarousel ? "pb-10 sm:min-h-[280px] lg:grid-cols-[0.82fr_1.18fr]" : "pb-1 sm:min-h-[240px] lg:grid-cols-1"}`}>
+          {showNewYear ? <HeroNewYearDecor /> : null}
+          <div className={`relative grid items-center gap-4 px-4 ${showNewYear ? "pt-9 sm:pb-7 sm:pt-11" : "pt-4 sm:py-7"} sm:gap-6 sm:px-9 lg:gap-10 lg:px-12 ${hasCarousel ? "pb-10 sm:min-h-[280px] lg:grid-cols-[0.82fr_1.18fr]" : "pb-1 sm:min-h-[240px] lg:grid-cols-1"}`}>
             <div className="relative z-10 max-w-2xl">
+              {showNewYear ? (
+                <p className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#d8b46a] bg-[#fff6e3]/90 px-2.5 py-0.5 text-[11px] font-bold text-[#8a5a12] sm:text-xs">
+                  <span aria-hidden="true">🎄</span> {ka.home.newYearBadge}
+                </p>
+              ) : null}
               <p className="mb-2 max-w-[62%] text-xs font-bold leading-4 text-brand sm:leading-5 sm:tracking-wide lg:max-w-full">
                 {ka.home.eyebrow}
               </p>

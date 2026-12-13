@@ -13,3 +13,6 @@ export function isSantaHatSeason(now: Date = new Date()): boolean {
   const day = local.getUTCDate()
   return month === 11 || (month === 0 && day <= 14)
 }
+
+/** Same window as the Santa hat — used for the home hero New Year decoration. */
+export const isNewYearSeason = isSantaHatSeason
