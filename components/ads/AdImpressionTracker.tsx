@@ -1,6 +1,7 @@
 "use client"
 
 import { useBrowserConsent } from "@/components/privacy/useBrowserConsent"
+import { claimAdImpression } from "@/lib/ad-impression-dedupe"
 import { allowsAnalytics } from "@/lib/browser-preferences"
 import { useEffect, useRef } from "react"
 import type { AdPlacementKey } from "@/lib/ads"
@@ -25,6 +26,8 @@ export default function AdImpressionTracker({
     const send = () => {
       if (sent || !allowsAnalytics()) return
       sent = true
+      // The carousel remounts this tracker on every rotation; skip repeats within the server's dedupe window.
+      if (!claimAdImpression(adId, placementKey, pagePath)) return
       void fetch("/api/ads/events", {
         method: "POST",
         headers: { "content-type": "application/json" },

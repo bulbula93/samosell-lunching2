@@ -86,13 +86,18 @@ export async function recordResolvedAdEvent(
     .digest("hex")
 
   const supabase = createAdminClient()
-  const { error } = await supabase.from("ad_events").insert({
-    ad_id: ad.id,
-    placement_key: input.placementKey,
-    event_type: input.eventType,
-    page_path: input.pagePath,
-    dedupe_key: dedupeKey,
-  })
+  // ON CONFLICT (dedupe_key) DO NOTHING: duplicates are expected and must not
+  // surface as unique-violation errors in the Postgres logs.
+  const { error } = await supabase.from("ad_events").upsert(
+    {
+      ad_id: ad.id,
+      placement_key: input.placementKey,
+      event_type: input.eventType,
+      page_path: input.pagePath,
+      dedupe_key: dedupeKey,
+    },
+    { onConflict: "dedupe_key", ignoreDuplicates: true },
+  )
 
   if (error && error.code !== "23505") {
     console.error("[ads] event recording failed")
