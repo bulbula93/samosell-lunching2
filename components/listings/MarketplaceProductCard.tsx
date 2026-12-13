@@ -8,6 +8,8 @@ import { conditionLabel, listingPriceLabel } from "@/lib/listings"
 import { searchListingHref } from "@/lib/search-analytics"
 import type { CatalogListing } from "@/types/marketplace"
 
+const SHOW_SELLER_VERIFICATION_BADGE = false
+
 type MarketplaceProductCardProps = {
   item: CatalogListing
   currentPath?: string
@@ -98,7 +100,7 @@ export default function MarketplaceProductCard({
         className="shrink-0 border border-line/80 shadow-none ring-0"
       />
       <span className="min-w-0 flex-1 truncate font-bold text-text">{sellerLabel}</span>
-      {item.seller_is_verified ? (
+      {SHOW_SELLER_VERIFICATION_BADGE && item.seller_is_verified ? (
         <span
           title="დადასტურებული გამყიდველი"
           aria-label="დადასტურებული გამყიდველი"
