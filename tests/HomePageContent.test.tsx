@@ -65,13 +65,13 @@ describe("HomePageContent", () => {
     }
   })
 
-  it("uses the New Year illustration in season while keeping the title and VIP listings", () => {
+  it("uses the New Year photo in season while keeping the title and VIP listings", () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date("2026-12-01T00:00:00+04:00"))
     const { container } = render(<HomePageContent data={makeHomeData()} />)
     expect(screen.getByText("გილოცავთ ახალ წელს!")).toBeInTheDocument()
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(ka.home.title)
-    expect(container.querySelector('img[src="/brand/new-year.svg"]')).toBeInTheDocument()
+    expect(container.querySelector('img[src="/brand/samosell-new-year.webp"]')).toBeInTheDocument()
     expect(container.querySelector('img[src="/vip-max.jpg"]')).toBeInTheDocument()
   })
 
