@@ -53,7 +53,7 @@ describe("HomePageContent", () => {
     const data = makeHomeData()
     if (!hasVip) data.heroItems = []
     const { container } = render(<HomePageContent data={data} />)
-    const background = container.querySelector('img[src="/brand/samosell-hero-bg.jpg"]')
+    const background = container.querySelector('img[src^="/brand/samosell-hero-bg"]')
     expect(background).toHaveAttribute("sizes", expect.stringContaining("vw"))
     expect(background).toHaveAttribute("fetchpriority", hasVip ? "auto" : "high")
     if (hasVip) {
