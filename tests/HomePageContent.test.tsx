@@ -71,7 +71,7 @@ describe("HomePageContent", () => {
     const { container } = render(<HomePageContent data={makeHomeData()} />)
     expect(screen.getByText("გილოცავთ ახალ წელს!")).toBeInTheDocument()
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(ka.home.title)
-    expect(container.querySelector('img[src="/brand/samosell-new-year-santa.webp"]')).toBeInTheDocument()
+    expect(container.querySelector('img[src="/brand/samosell-holiday-rack.webp"]')).toBeInTheDocument()
     expect(container.querySelector('img[src="/vip-max.jpg"]')).toBeInTheDocument()
   })
 

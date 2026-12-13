@@ -36,7 +36,7 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
           className="relative overflow-hidden rounded-[24px] border sm:rounded-[30px] border-[#e8ded3] bg-[#ecccb8]"
         >
           <Image
-            src={festive ? "/brand/samosell-new-year-santa.webp" : "/brand/samosell-hero-bg.jpg"}
+            src={festive ? "/brand/samosell-holiday-rack.webp" : "/brand/samosell-hero-bg.jpg"}
             alt=""
             aria-hidden="true"
             width={1600}
