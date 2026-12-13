@@ -66,8 +66,13 @@ describe("HomePageContent", () => {
   it("renders the hero, dedicated VIP rail, real product section, brands, and how-it-works content", () => {
     render(<HomePageContent data={makeHomeData()} />)
 
-    expect(screen.getByText("ახალი და მეორადი ტანსაცმელი")).toBeInTheDocument()
-    expect(screen.getByRole("heading", { level: 1, name: ka.home.title })).toBeInTheDocument()
+    expect(screen.getByText("ქართული მეორადი ტანსაცმლის ონლაინ პლატფორმა")).toBeInTheDocument()
+    expect(screen.getByText(/ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა/)).toHaveTextContent(
+      "ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა — 0% საკომისიო გაყიდვაზე.",
+    )
+    expect(screen.getByText("პირდაპირი კავშირი მყიდველთან და გამყიდველთან")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "როგორ მუშაობს?" })).toHaveAttribute("href", "/sell")
+    expect(screen.getByRole("heading", { level: 1, name: "იპოვე უნიკალური ახალი და მეორადი ტანსაცმელი" })).toBeInTheDocument()
     expect(screen.getByText(/0% საკომისიო გაყიდვაზე/)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "დაამატე ნივთი" })).toHaveAttribute("href", "/login?next=%2Fdashboard%2Flistings%2Fnew")
     expect(screen.getByRole("heading", { name: "VIP განცხადებები" })).toBeInTheDocument()

@@ -53,15 +53,22 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,251,246,0.98)_0%,rgba(255,251,246,0.88)_60%,transparent_77%)] sm:bg-[linear-gradient(90deg,rgba(255,251,246,0.95)_0%,rgba(255,251,246,0.78)_34%,rgba(255,251,246,0.06)_56%,rgba(255,251,246,0.00)_100%)]" />
 
           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(transparent_min(18vw,72px),#fffbf6_min(33vw,118px))] sm:hidden" />
-          <div className={`relative grid items-center gap-4 px-4 pt-4 sm:gap-6 sm:px-9 sm:py-7 lg:gap-10 lg:px-12 lg:py-7 ${hasCarousel ? "pb-10 sm:min-h-[280px] lg:grid-cols-[0.82fr_1.18fr]" : "pb-4 sm:min-h-[240px] lg:grid-cols-1"}`}>
+          <div className={`relative grid items-center gap-4 px-4 pt-4 sm:gap-6 sm:px-9 sm:py-7 lg:gap-10 lg:px-12 lg:py-7 ${hasCarousel ? "pb-10 sm:min-h-[280px] lg:grid-cols-[0.82fr_1.18fr]" : "pb-1 sm:min-h-[240px] lg:grid-cols-1"}`}>
             <div className="relative z-10 max-w-2xl">
-              <p className="mb-2 hidden text-sm font-semibold text-brand lg:block">ახალი და მეორადი ტანსაცმელი</p>
-              <h1 className="max-w-[62%] text-balance text-[clamp(1.45rem,6.2vw,2rem)] font-black leading-tight tracking-[-0.035em] text-brand sm:text-[clamp(2rem,3.5vw,3.25rem)] lg:max-w-full">
+              <p className="mb-2 max-w-[62%] text-xs font-bold leading-4 text-brand sm:leading-5 sm:tracking-wide lg:max-w-full">
+                {ka.home.eyebrow}
+              </p>
+              <h1 className="max-w-[62%] text-balance text-[clamp(1.05rem,5vw,1.5rem)] font-bold leading-tight tracking-[-0.03em] text-brand sm:text-[clamp(1.75rem,3vw,2.7rem)] lg:max-w-full">
                 {ka.home.title}
               </h1>
-              <p className="mt-2 text-xs font-bold text-brand sm:mt-3 sm:text-lg">
-                0% საკომისიო გაყიდვაზე.
-              </p>
+              <div className="mt-3 max-w-xl text-[13px] leading-5 text-text-soft sm:max-w-[62%] sm:text-base sm:leading-6 lg:max-w-xl">
+                <p>
+                  ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა — <strong className="text-brand">0% საკომისიო გაყიდვაზე.</strong>
+                </p>
+                <p className="mt-1 text-xs font-semibold sm:text-sm">
+                  პირდაპირი კავშირი მყიდველთან და გამყიდველთან
+                </p>
+              </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 sm:mt-5 sm:gap-x-5">
                 <Link href="/catalog" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-6 text-sm font-bold text-white transition hover:bg-brand-hover sm:px-12 sm:text-base">
                   იყიდე
@@ -70,6 +77,9 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
                   დაამატე ნივთი
                 </Link>
               </div>
+              <Link href="/sell" className="mt-1 inline-flex min-h-9 items-center text-xs font-bold text-brand underline underline-offset-4 sm:text-sm">
+                როგორ მუშაობს?
+              </Link>
             </div>
 
             {carouselItems.length > 0 ? <div className="relative z-10 mx-auto h-[300px] w-full max-w-[760px] sm:h-[330px] lg:h-[330px]">
