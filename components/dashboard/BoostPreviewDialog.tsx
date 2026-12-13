@@ -23,7 +23,7 @@ export default function BoostPreviewDialog({ packageName, children }: { packageN
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="ui-btn-secondary"
+        className="ui-btn-secondary gap-1.5"
         aria-haspopup="dialog"
         data-boost-preview-open
       >
