@@ -134,7 +134,7 @@ export default async function StoresPage({ searchParams }: { searchParams?: Prom
                 <div className="relative z-10 max-w-2xl">
                   <p className="text-xs font-black tracking-[0.18em] text-brand">SamoSell-ის რჩეული · მაღაზიები</p>
                   <h1 className="mt-2 max-w-[14ch] text-balance text-[clamp(1.5rem,5vw,4.65rem)] sm:mt-5 font-normal leading-[1.08] tracking-[-0.04em] text-[#172321]">
-                    შენი <span className="text-[#b37f65]">ახალი</span> აღმოჩენა.
+                    შენი <span className="text-[#b37f65]">ახალი</span> აღმოჩენა
                   </h1>
                   <div className="hidden sm:block mt-3 max-w-lg rounded-2xl bg-[#fffaf5]/80 px-4 py-3 backdrop-blur-[3px] sm:mt-6 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
                     <p className="text-sm leading-6 text-text-soft sm:text-lg sm:leading-8">ქართული მაღაზიები, გამორჩეული კოლექციები და ნივთები, რომლებსაც ახალი ისტორიის დაწყება შეუძლიათ.</p>
@@ -285,7 +285,7 @@ export default async function StoresPage({ searchParams }: { searchParams?: Prom
           <section className="mt-16 grid gap-7 border-y border-line py-10 sm:grid-cols-[1fr_auto] sm:items-center">
             <div>
               <p className="text-[11px] uppercase tracking-[0.18em] text-[#b47b5d]">შენი ახალი ისტორია აქ იწყება</p>
-              <h2 className="mt-2 text-2xl font-semibold">შენი მაღაზიაც ამ სივრცეში.</h2>
+              <h2 className="mt-2 text-2xl font-semibold">შენი მაღაზიაც ამ სივრცეში</h2>
               <p className="mt-2 text-sm leading-7 text-[#717a70]">დამატებითი ვიტრინა შენი ნივთებისთვის, ერთი გასაზიარებელი ბმულით.</p>
             </div>
             <Link href="/for-stores" className="inline-flex min-h-12 items-center justify-center rounded-full border border-brand px-7 text-sm font-semibold hover:bg-[#eee6d9]">გაიგე მეტი ↗</Link>

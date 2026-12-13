@@ -54,7 +54,7 @@ function EditorialConcept() {
           <div className="flex flex-col justify-center">
             <p className="text-xs font-semibold tracking-[0.09em] text-[#aa684f]">ადგილობრივი სტილის ჟურნალი</p>
             <h1 className="mt-6 max-w-xl font-serif text-[clamp(3.9rem,8vw,7.9rem)] leading-[0.93] tracking-[-0.055em]">
-              შენი <span className="italic text-[#ae795f]">ახალი</span><br/> აღმოჩენა.
+              შენი <span className="italic text-[#ae795f]">ახალი</span><br/> აღმოჩენა
             </h1>
             <p className="mt-8 max-w-md text-base leading-8 text-[#676f65]">გამორჩეული მაღაზიები, ხელით შერჩეული ნივთები და ისტორიები, რომლებიც შენს სტილს შეეფერება.</p>
             <div className="mt-9 flex flex-wrap gap-3">
@@ -113,7 +113,7 @@ function BoldConcept() {
           <div className="relative z-10 py-6">
             <p className="mb-4 inline-flex rotate-[-3deg] bg-[#ff8146] px-4 py-2 text-xs font-black tracking-widest text-[#103c36]">შენი შემდეგი რჩეული ადგილი</p>
             <h1 className="text-[clamp(4rem,10vw,9rem)] font-black uppercase leading-[0.9] tracking-[-0.09em]">
-              იპოვე<br/><span className="text-[#d4f071]">შენი</span><br/>სტილი<span className="text-[#ff8751]">.</span>
+              იპოვე<br/><span className="text-[#d4f071]">შენი</span><br/>სტილი
             </h1>
             <p className="mt-8 max-w-lg text-base leading-7 text-[#c4d7c8]">ქართული მაღაზიები, გამორჩეული ნივთები და მეორედ აღმოჩენილი სტილი. ყველაფერი ერთ სივრცეში.</p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -134,7 +134,7 @@ function BoldConcept() {
       </div>
       <div id="bold-stores" className="ui-container scroll-mt-28 py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div><p className="text-xs font-black tracking-[0.2em] text-[#d4f071]">ქართული აღმოჩენები ↓</p><h2 className="mt-3 text-4xl font-black uppercase tracking-[-0.06em] sm:text-6xl">აირჩიე მაღაზია<span className="text-[#ff8751]">.</span></h2></div>
+          <div><p className="text-xs font-black tracking-[0.2em] text-[#d4f071]">ქართული აღმოჩენები ↓</p><h2 className="mt-3 text-4xl font-black uppercase tracking-[-0.06em] sm:text-6xl">აირჩიე მაღაზია</h2></div>
           <span className="rounded-full border border-[#9eb9ac] px-4 py-2 text-xs font-black">03 საჩვენებელი მაღაზია</span>
         </div>
         <div className="mt-9 grid gap-4 md:grid-cols-3">
@@ -168,7 +168,7 @@ function GalleryConcept() {
         <div className="grid gap-8 py-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-end lg:gap-20 lg:py-20">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#818781]">აღმოაჩინე მაღაზიები</p>
-            <h1 className="mt-7 max-w-2xl text-[clamp(3.8rem,7.4vw,7rem)] font-semibold leading-[1.03] tracking-[-0.075em]">შერჩეული<br/>მაღაზიები<span className="text-[#b7c4b9]">.</span></h1>
+            <h1 className="mt-7 max-w-2xl text-[clamp(3.8rem,7.4vw,7rem)] font-semibold leading-[1.03] tracking-[-0.075em]">შერჩეული<br/>მაღაზიები</h1>
           </div>
           <div className="pb-2">
             <p className="max-w-sm text-lg leading-8 text-[#626b65]">აღმოაჩინე ქართული მაღაზიები. ერთი ადგილი სხვადასხვა სტილისა და გამორჩეული ნივთებისთვის.</p>

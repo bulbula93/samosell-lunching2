@@ -63,7 +63,7 @@ export default function HomeSearchHeroSection({ featuredItems }: { featuredItems
               </h1>
               <div className="mt-3 max-w-xl text-[13px] leading-5 text-text-soft sm:max-w-[62%] sm:text-base sm:leading-6 lg:max-w-xl">
                 <p>
-                  ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა — <strong className="text-brand">0% საკომისიო გაყიდვაზე.</strong>
+                  ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა — <strong className="text-brand">0% საკომისიო გაყიდვაზე</strong>
                 </p>
                 <p className="mt-1 text-xs font-semibold sm:text-sm">
                   პირდაპირი კავშირი მყიდველთან და გამყიდველთან
