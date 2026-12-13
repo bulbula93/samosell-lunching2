@@ -43,7 +43,6 @@ const FLAKES = Array.from({ length: 16 }, (_, i) => ({
 const BAUBLES = [
   { right: "34%", string: 46, size: 30, color: "#075a53", delay: 0 },
   { right: "21%", string: 78, size: 24, color: "#c2473d", delay: -1.4 },
-  { right: "7%", string: 34, size: 34, color: "#d8a740", delay: -0.7 },
 ]
 
 function Bauble({ size, color }: { size: number; color: string }) {
