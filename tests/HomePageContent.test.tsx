@@ -68,7 +68,7 @@ describe("HomePageContent", () => {
 
     expect(screen.getByText("ქართული მეორადი ტანსაცმლის ონლაინ პლატფორმა")).toBeInTheDocument()
     expect(screen.getByText(/ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა/)).toHaveTextContent(
-      "ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა — 0% საკომისიო გაყიდვაზე.",
+      "ახალი და მეორადი ტანსაცმლის ქართული ონლაინ პლატფორმა — 0% საკომისიო გაყიდვაზე",
     )
     expect(screen.getByText("პირდაპირი კავშირი მყიდველთან და გამყიდველთან")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "როგორ მუშაობს?" })).toHaveAttribute("href", "/sell")

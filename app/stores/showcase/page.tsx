@@ -60,7 +60,7 @@ export default function StoreShowcasePage() {
                   <p className="mt-1 text-xs text-[#948577]">თბილისი · ვინტაჟური მაღაზია</p>
                 </div>
               </div>
-              <h1 className="mt-7 text-[clamp(2.6rem,5vw,4.8rem)] font-normal leading-[1.07] tracking-[-0.04em] text-[#172321]">სტუდიო<br/><span className="italic text-[#b37f65]">არქივი.</span></h1>
+              <h1 className="mt-7 text-[clamp(2.6rem,5vw,4.8rem)] font-normal leading-[1.07] tracking-[-0.04em] text-[#172321]">სტუდიო<br/><span className="italic text-[#b37f65]">არქივი</span></h1>
               <p className="mt-8 max-w-lg text-base leading-8 text-[#69726a]">ძველი ეპოქის ნივთები ახალი ისტორიებისთვის. ხელით შერჩეული ვინტაჟური ჟაკეტები, ჩანთები და ყოველდღიური სტილის გამორჩეული დეტალები.</p>
               <div className="mt-7 flex flex-wrap gap-6 text-xs font-semibold text-[#738074]"><span>⌖ თბილისი</span><span>6 საჩვენებელი ნივთი</span></div>
               <div className="mt-8 flex flex-wrap gap-3">
@@ -123,7 +123,7 @@ export default function StoreShowcasePage() {
           </section>
 
           <section className="mt-16 flex flex-col gap-5 border-t border-line pt-9 sm:flex-row sm:items-center sm:justify-between">
-            <div><p className="text-[11px] uppercase tracking-[0.16em] text-[#b37f65]">მაღაზიებისთვის</p><h2 className="mt-2 text-2xl font-semibold text-brand">შენი მაღაზიაც ამ სივრცეში.</h2><p className="mt-2 text-sm text-[#6c786e]">დემო მხოლოდ სანახავადაა. რეალური მაღაზიის პროფილი შენს ფოტოებსა და ნივთებს იყენებს.</p></div>
+            <div><p className="text-[11px] uppercase tracking-[0.16em] text-[#b37f65]">მაღაზიებისთვის</p><h2 className="mt-2 text-2xl font-semibold text-brand">შენი მაღაზიაც ამ სივრცეში</h2><p className="mt-2 text-sm text-[#6c786e]">დემო მხოლოდ სანახავადაა. რეალური მაღაზიის პროფილი შენს ფოტოებსა და ნივთებს იყენებს.</p></div>
             <Link href="/for-stores" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-brand px-7 text-sm font-semibold text-white">გაიგე მეტი ↗</Link>
           </section>
         </div>
