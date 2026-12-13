@@ -103,14 +103,14 @@ export default function MobileBottomNavigation({ userState }: { userState: Marke
       style={{ paddingBottom: "max(0.35rem, env(safe-area-inset-bottom))" }}
     >
       <div className="mx-auto grid max-w-lg grid-cols-5 items-center">
-        <Link href="/" data-mobile-nav-item aria-current={active("home") ? "page" : undefined} className={itemClass("home")}>
+        <Link href="/" aria-label="მთავარი" data-mobile-nav-item aria-current={active("home") ? "page" : undefined} className={itemClass("home")}>
           <span data-mobile-nav-pill className={pillClass("home")}>
             <Icon name="home" />
           </span>
           <span data-mobile-nav-label>მთავარი</span>
         </Link>
 
-        <Link href="/catalog" data-mobile-nav-item aria-current={active("catalog") ? "page" : undefined} className={itemClass("catalog")}>
+        <Link href="/catalog" aria-label="კატალოგი" data-mobile-nav-item aria-current={active("catalog") ? "page" : undefined} className={itemClass("catalog")}>
           <span data-mobile-nav-pill className={pillClass("catalog")}>
             <Icon name="catalog" />
           </span>
@@ -125,13 +125,13 @@ export default function MobileBottomNavigation({ userState }: { userState: Marke
           data-mobile-sell
           className="relative flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-bold text-brand"
         >
-          <span data-mobile-sell-icon className={`flex h-9 w-12 items-center justify-center rounded-xl text-brand transition-colors ${active("sell") ? "bg-accent-hover" : "bg-accent"}`}>
+          <span data-mobile-sell-icon className={`flex size-11 items-center justify-center rounded-full text-brand transition-colors ${active("sell") ? "bg-accent-hover" : "bg-[#ff912e]"}`}>
             <Icon name="sell" />
           </span>
-          <span data-mobile-nav-label>გაყიდე</span>
+          <span className="sr-only" data-mobile-nav-label>გაყიდე</span>
         </Link>
 
-        <Link href={messagesHref} prefetch={userState.signedIn ? false : undefined} data-mobile-nav-item aria-current={active("messages") ? "page" : undefined} className={itemClass("messages")}>
+        <Link href={messagesHref} prefetch={userState.signedIn ? false : undefined} aria-label={unreadChats ? `ჩათი — ${unreadChats} წაუკითხავი` : "ჩათი"} data-mobile-nav-item aria-current={active("messages") ? "page" : undefined} className={itemClass("messages")}>
           <span data-mobile-nav-pill className={pillClass("messages")}>
             <Icon name="messages" />
             {userState.signedIn && unreadChats > 0 ? (
@@ -143,7 +143,7 @@ export default function MobileBottomNavigation({ userState }: { userState: Marke
           <span data-mobile-nav-label>ჩათი</span>
         </Link>
 
-        <Link href={profileHref} prefetch={userState.signedIn ? false : undefined} data-mobile-nav-item aria-current={active("profile") ? "page" : undefined} className={itemClass("profile")}>
+        <Link href={profileHref} prefetch={userState.signedIn ? false : undefined} aria-label="პროფილი" data-mobile-nav-item aria-current={active("profile") ? "page" : undefined} className={itemClass("profile")}>
           <span data-mobile-nav-pill className={pillClass("profile")}>
             <Icon name="profile" />
           </span>

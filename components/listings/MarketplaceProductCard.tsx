@@ -12,6 +12,7 @@ type MarketplaceProductCardProps = {
   item: CatalogListing
   currentPath?: string
   isFavorited?: boolean
+  homeGrid?: boolean
   showFavorite?: boolean
   searchId?: string | null
   imageLoading?: "eager" | "lazy"
@@ -64,6 +65,7 @@ export default function MarketplaceProductCard({
   item,
   currentPath = "/catalog",
   isFavorited = false,
+  homeGrid = false,
   showFavorite = true,
   searchId = null,
   imageLoading = "lazy",
@@ -109,7 +111,7 @@ export default function MarketplaceProductCard({
   )
 
   return (
-    <article className="group relative flex h-full min-w-0 flex-col rounded-[20px] border border-line bg-white p-2 shadow-[0_7px_22px_rgba(7,63,59,0.045)] transition duration-300 hover:-translate-y-0.5 hover:border-brand/25 hover:shadow-[0_16px_36px_rgba(7,63,59,0.09)] sm:rounded-[22px] sm:p-2.5 [contain-intrinsic-size:auto_340px] [content-visibility:auto]">
+    <article className={homeGrid ? "group relative flex h-full min-w-0 flex-col bg-white" : "group relative flex h-full min-w-0 flex-col rounded-[20px] border border-line bg-white p-2 shadow-[0_7px_22px_rgba(7,63,59,0.045)] transition duration-300 hover:-translate-y-0.5 hover:border-brand/25 hover:shadow-[0_16px_36px_rgba(7,63,59,0.09)] sm:rounded-[22px] sm:p-2.5 [contain-intrinsic-size:auto_340px] [content-visibility:auto]"}>
       <Link
         data-catalog-open=""
         href={listingHref}
@@ -131,7 +133,7 @@ export default function MarketplaceProductCard({
           backdrop
           fallbackLabel={ka.product.imageUnavailable}
           loading={imageLoading}
-          sizes="(max-width: 480px) 50vw, (max-width: 768px) 33vw, (max-width: 1280px) 25vw, 20vw"
+          sizes={homeGrid ? "(max-width: 639px) 50vw, (max-width: 1023px) 33vw, (max-width: 1439px) 25vw, 330px" : "(max-width: 480px) 50vw, (max-width: 768px) 33vw, (max-width: 1280px) 25vw, 20vw"}
         />
 
         {(isGift || statusBadge || promotionBadge) ? (
@@ -156,7 +158,7 @@ export default function MarketplaceProductCard({
         ) : null}
 
         {showFavorite && !unavailable ? (
-          <div className="absolute bottom-2 right-2 z-30 sm:bottom-2.5 sm:right-2.5">
+          <div className={homeGrid ? "absolute right-2 top-2 z-30" : "absolute bottom-2 right-2 z-30 sm:bottom-2.5 sm:right-2.5"}>
             <FavoriteToggleForm
               listingId={item.id}
               listingSlug={item.slug}
@@ -164,39 +166,44 @@ export default function MarketplaceProductCard({
               isFavorited={isFavorited}
               searchId={searchId}
               compact
-              className="shadow-[0_6px_18px_rgba(7,63,59,0.14)]"
+              className={homeGrid ? "min-h-11 min-w-11 border-transparent! shadow-sm" : "shadow-[0_6px_18px_rgba(7,63,59,0.14)]"}
             />
           </div>
         ) : null}
       </div>
 
       <div className="flex flex-1 flex-col px-1 pb-1 pt-2.5 sm:pt-3">
-        <h3 className="line-clamp-2 min-h-10 text-[13px] font-bold leading-5 text-text transition group-hover:text-brand sm:text-sm">
+        <h3 className={homeGrid ? "truncate text-sm font-medium text-text-soft" : "line-clamp-2 min-h-10 text-[13px] font-bold leading-5 text-text transition group-hover:text-brand sm:text-sm"}>
           {item.title}
         </h3>
 
-        <div className={`mt-1.5 flex items-center gap-1.5 text-[17px] font-black leading-6 sm:text-lg ${isGift ? "text-[#e96b10]" : "text-brand"}`}>
+        <div className={`${homeGrid ? "order-first mb-1" : "mt-1.5"} flex items-center gap-1.5 text-[17px] font-black leading-6 sm:text-lg ${isGift ? "text-[#e96b10]" : "text-brand"}`}>
           {isGift ? <span aria-hidden="true" className="text-[15px]">🎁</span> : null}
           <span>{priceLabel}</span>
         </div>
 
-        {/* Wrap instead of truncating: on 2-column phones "ახალი"/"თბილისი" used to become "ასა…"/"თბილ…". */}
-        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1 text-xs font-medium text-text-soft sm:gap-1.5" data-card-meta>
-          {sizeLabel ? (
-            <span className="max-w-full rounded-full bg-brand-soft px-2 py-0.5 font-bold text-brand sm:px-2.5 sm:py-1" data-card-size>
-              ზომა {sizeLabel}
+        {homeGrid ? (
+          <p className="mb-2 truncate text-sm font-semibold text-text">
+            {[item.brand_name, sizeLabel && `ზომა ${sizeLabel}`].filter(Boolean).join(" · ") || conditionLabel(item.condition)}
+          </p>
+        ) : (
+          <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1 text-xs font-medium text-text-soft sm:gap-1.5" data-card-meta>
+            {sizeLabel ? (
+              <span className="max-w-full rounded-full bg-brand-soft px-2 py-0.5 font-bold text-brand sm:px-2.5 sm:py-1" data-card-size>
+                ზომა {sizeLabel}
+              </span>
+            ) : null}
+            <span className="max-w-full rounded-full bg-surface-alt px-2 py-0.5 sm:px-2.5 sm:py-1">
+              {conditionLabel(item.condition)}
             </span>
-          ) : null}
-          <span className="max-w-full rounded-full bg-surface-alt px-2 py-0.5 sm:px-2.5 sm:py-1">
-            {conditionLabel(item.condition)}
-          </span>
-          {locationLabel ? (
-            <span className="flex max-w-full items-center gap-1 rounded-full bg-surface-alt px-2 py-0.5 sm:px-2.5 sm:py-1">
-              <LocationIcon />
-              <span className="break-words">{locationLabel}</span>
-            </span>
-          ) : null}
-        </div>
+            {locationLabel ? (
+              <span className="flex max-w-full items-center gap-1 rounded-full bg-surface-alt px-2 py-0.5 sm:px-2.5 sm:py-1">
+                <LocationIcon />
+                <span className="break-words">{locationLabel}</span>
+              </span>
+            ) : null}
+          </div>
+        )}
 
         <div className="mt-auto border-t border-line/75 pt-2.5 sm:pt-3">
           {sellerHref ? (

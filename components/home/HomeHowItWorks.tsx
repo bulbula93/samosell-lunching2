@@ -1,3 +1,5 @@
+import Link from "next/link"
+import Image from "next/image"
 import { ka } from "@/lib/i18n/ka"
 
 const steps = [
@@ -63,7 +65,7 @@ export default function HomeHowItWorks() {
                 className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-2xl font-black tracking-[-0.045em] text-brand sm:text-4xl"
               >
                 <span>როგორ მუშაობს</span>
-                <img
+                <Image unoptimized
                   src="/brand/samosell-header-logo.svg"
                   alt="Samo$ell"
                   width={164}
@@ -73,6 +75,7 @@ export default function HomeHowItWorks() {
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-text-soft sm:mt-3 sm:text-base">
                 ოთხი მარტივი ნაბიჯი — განცხადების ატვირთვიდან შეთანხმებამდე.
+                {" "}<Link href="/sell" className="font-semibold text-brand underline underline-offset-4">გაყიდვის გზამკვლევი</Link>
               </p>
             </div>
 

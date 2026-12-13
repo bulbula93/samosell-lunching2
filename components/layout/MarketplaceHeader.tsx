@@ -1,5 +1,7 @@
 "use client"
 
+import HomeCategories from "@/components/home/HomeCategories"
+import Image from "next/image"
 import Link from "next/link"
 import { useRef } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
@@ -92,6 +94,7 @@ export default function MarketplaceHeader({
   personalizationPending?: boolean
 }) {
   const pathname = usePathname() ?? ""
+  const isHome = pathname === "/"
   const searchParams = useSearchParams()
   const unread = useUnreadNotifications(initialUserState.userId, initialUserState.unreadNotifications, initialUserState.unreadChats)
   const userState = { ...initialUserState, unreadNotifications: unread.notifications, unreadChats: unread.chats }
@@ -123,7 +126,9 @@ export default function MarketplaceHeader({
           className="inline-flex min-h-11 shrink-0 items-center"
         >
           <span className="relative inline-block">
-            <img
+            <Image
+              unoptimized
+              loading="eager"
               src="/brand/samosell-header-logo.svg"
               alt="Samo$ell"
               width={164}
@@ -234,7 +239,20 @@ export default function MarketplaceHeader({
               <span className="min-w-0 truncate text-xs font-semibold">{userState.profileLabel}</span>
             </Link>
           </div>
-        </> : null}
+        </> : isHome ? (
+          <div className="ml-auto flex sm:hidden">
+            <Link href="/login?next=%2Fdashboard%2Ffavorites" prefetch={false} aria-label={ka.nav.favorites} className="grid size-11 place-items-center text-brand">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M12 21 3.8 13a5.8 5.8 0 0 1 8.2-8.2A5.8 5.8 0 0 1 20.2 13Z" />
+              </svg>
+            </Link>
+            <Link href="/login" aria-label={ka.nav.login} className="grid size-11 place-items-center text-brand">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <circle cx="12" cy="7" r="4" /><path d="M4 21a8 7 0 0 1 16 0" />
+              </svg>
+            </Link>
+          </div>
+        ) : null}
         <div className="ml-auto hidden shrink-0 items-center gap-2 sm:flex md:ml-0 lg:hidden">
           <MarketplaceActionLink kind="sell" href={sellHref} prefetch={false} />
           <MarketplaceActionLink kind="buy" href="/catalog" />
@@ -247,7 +265,7 @@ export default function MarketplaceHeader({
         </div>
       ) : null}
 
-      <nav aria-label="კატეგორიები" className="hidden border-t border-line bg-bg/90 lg:block">
+      {!isHome && <nav aria-label="კატეგორიები" className="hidden border-t border-line bg-bg/90 lg:block">
         <div className="ui-container flex min-h-11 items-center gap-1 overflow-x-auto py-1">
           {items.map((item) => {
             const target = new URL(item.href, "https://samosell.local")
@@ -290,8 +308,9 @@ export default function MarketplaceHeader({
             )
           })}
         </div>
-      </nav>
+      </nav>}
     </header>
+    {isHome && <HomeCategories items={items} />}
     <MobileBottomNavigation userState={userState} />
     </>
   )

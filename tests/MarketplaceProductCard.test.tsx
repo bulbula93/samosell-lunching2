@@ -18,6 +18,13 @@ describe("MarketplaceProductCard", () => {
     }
   })
 
+  it("keeps price, brand, size and favorites available on the home grid", () => {
+    render(<MarketplaceProductCard homeGrid currentPath="/" item={makeListing({ brand_name: "Samo", size_label: "M" })} />)
+    expect(screen.getByText("Samo · ზომა M")).toBeInTheDocument()
+    expect(screen.getByText("120 ₾")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "რჩეულებში დამატება" })).toBeInTheDocument()
+  })
+
   it.each<[string, string]>([
     ["reserved", ka.product.reserved],
     ["sold", ka.product.sold],

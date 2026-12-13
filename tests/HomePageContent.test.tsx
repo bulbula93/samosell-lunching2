@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import HomeCategories from "@/components/home/HomeCategories"
 import HomePageContent from "@/components/home/HomePageContent"
 import SiteFooter from "@/components/layout/SiteFooter"
 import { ka } from "@/lib/i18n/ka"
@@ -40,6 +41,14 @@ describe("HomePageContent", () => {
     vi.useRealTimers()
   })
 
+  it("keeps category and store destinations from the navigation data", () => {
+    const items = [{ label: "ქალი", href: "/catalog/women" }, { label: "მაღაზიები", href: "/stores" }]
+    render(<HomeCategories items={items} />)
+    for (const item of items) {
+      expect(screen.getByRole("link", { name: item.label })).toHaveAttribute("href", item.href)
+    }
+  })
+
   it.each([true, false])("sets responsive hero image priority with VIP MAX present: %s", (hasVip) => {
     const data = makeHomeData()
     if (!hasVip) data.heroItems = []
@@ -57,8 +66,7 @@ describe("HomePageContent", () => {
   it("renders the hero, dedicated VIP rail, real product section, brands, and how-it-works content", () => {
     render(<HomePageContent data={makeHomeData()} />)
 
-    // The H1 keeps the buyer-facing category phrase so it still matches the page
-    // title; the free-selling message lives in the subheading and the CTA.
+    expect(screen.getByText("ახალი და მეორადი ტანსაცმელი")).toBeInTheDocument()
     expect(screen.getByRole("heading", { level: 1, name: ka.home.title })).toBeInTheDocument()
     expect(screen.getByText(/0% საკომისიო გაყიდვაზე/)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "დაამატე ნივთი" })).toHaveAttribute("href", "/login?next=%2Fdashboard%2Flistings%2Fnew")
@@ -67,7 +75,7 @@ describe("HomePageContent", () => {
     expect(screen.queryByText(/აქტიური განცხადება SAMOSELL-ზე/)).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: ka.home.brands })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: ka.home.howItWorks })).toBeInTheDocument()
-    expect(screen.getByText("ქართული მეორადი ტანსაცმლის ონლაინ პლატფორმა")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "იყიდე" })).toHaveAttribute("href", "/catalog")
     // Audit #3: the seller-facing banner offer moved to /dashboard/listings.
     expect(screen.queryByRole("heading", { name: "გამოაჩინე განცხადება დიდ სარეკლამო სივრცეში" })).toBeNull()
   })
