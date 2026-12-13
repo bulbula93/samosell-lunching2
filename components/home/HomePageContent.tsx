@@ -13,7 +13,7 @@ import type { AdRecord, AdsByPlacement } from "@/lib/ads"
 
 export default function HomePageContent({data,heroAds=[],midAds={},catalogUnavailable=false}:{data:PublicHomePageData;heroAds?:AdRecord[];midAds?:AdsByPlacement;catalogUnavailable?:boolean}) {
  return <><HomeSearchHeroSection featuredItems={data.heroItems}/>{catalogUnavailable ? <section role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-4 text-center text-sm text-amber-900"><p>განცხადებების ნაწილი დროებით ვერ ჩაიტვირთა. შეგიძლიათ გახსნათ <Link href="/catalog" className="font-semibold underline underline-offset-4">კატალოგი</Link> ან განაახლოთ გვერდი მოგვიანებით.</p></section> : null}<AdCarousel ads={heroAds} pagePath="/"/>
- {data.vipItems.length > 0 ? <HomeProductsSection title="VIP განცხადებები" description="VIP და VIP MAX განცხადებები — გამორჩეული ბეჯით და მთავარი გვერდის სპეციალურ ჰორიზონტალურ სივრცეში." href="/catalog?vip=1&sort=vip" items={data.vipItems} favoriteIds={[]} layout="horizontal" promotionOnly/> : null}
+ {data.vipItems.length > 0 ? <HomeProductsSection title="VIP განცხადებები" href="/catalog?vip=1&sort=vip" items={data.vipItems} favoriteIds={[]} layout="horizontal" promotionOnly/> : null}
  {!catalogUnavailable&&data.latestItems.length===0&&data.vipItems.length===0?<HomeMarketplaceEmptyState/>:null}
  {!catalogUnavailable?<HomeProductsSection title={ka.home.latest} href="/catalog?sort=latest" items={data.latestItems} favoriteIds={[]} mobileLimit={6}/>:null}
  {/* Mid-page slot: rendered only when sold (fetched with the ISR page, no extra request). */}{midAds.home_mid_left||midAds.home_mid_right?<AdSlotRow placementKeys={["home_mid_left","home_mid_right"]} pagePath="/" ads={midAds} className="mt-8 sm:mt-10"/>:null}

@@ -76,6 +76,7 @@ describe("HomePageContent", () => {
     expect(screen.getByText(/0% საკომისიო გაყიდვაზე/)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "დაამატე ნივთი" })).toHaveAttribute("href", "/login?next=%2Fdashboard%2Flistings%2Fnew")
     expect(screen.getByRole("heading", { name: "VIP განცხადებები" })).toBeInTheDocument()
+    expect(screen.queryByText(/ჰორიზონტალურ სივრცეში/)).toBeNull()
     expect(screen.getByRole("heading", { name: ka.home.latest })).toBeInTheDocument()
     expect(screen.queryByText(/აქტიური განცხადება SAMOSELL-ზე/)).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: ka.home.brands })).toBeInTheDocument()
