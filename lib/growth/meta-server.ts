@@ -3,17 +3,19 @@ import { createHash } from "node:crypto"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { growthWritesEnabled } from "./server"
 import { META_MAPPING, metaCustomData, type GrowthEvent } from "./shared"
+import { matchKeysForEvent, type MetaMatchContext } from "./meta-match"
 
-export function metaServerPayload(event: GrowthEvent) {
+export function metaServerPayload(event: GrowthEvent, context?: MetaMatchContext) {
   const mapping = META_MAPPING[event.event_name]
   if (!mapping || !event.marketing_consent) return null
   const identifier = event.user_id ?? event.anonymous_id
   if (!identifier) return null
-  return { event_name: mapping.name, event_id: event.event_id, event_time: Math.floor(new Date(event.occurred_at ?? Date.now()).getTime() / 1000), action_source: "website", event_source_url: `${process.env.SITE_URL ?? "https://samosell.ge"}${event.path ?? "/"}`, user_data: { external_id: [createHash("sha256").update(identifier).digest("hex")] }, custom_data: metaCustomData(event) }
+  return { event_name: mapping.name, event_id: event.event_id, event_time: Math.floor(new Date(event.occurred_at ?? Date.now()).getTime() / 1000), action_source: "website", event_source_url: `${process.env.SITE_URL ?? "https://samosell.ge"}${event.path ?? "/"}`, user_data: { external_id: [createHash("sha256").update(identifier).digest("hex")], ...matchKeysForEvent(event, context) }, custom_data: metaCustomData(event) }
 }
 // Persistent lease/outbox permits retries after missed callbacks, with identical Meta event IDs.
-// No raw email, IP, user agent, auth data or card fields are sent.
-export async function deliverMetaEvents(userId?: string) {
+// Optional match keys are request-scoped; retries without that context remain minimal.
+// No raw email, auth data or card fields are sent.
+export async function deliverMetaEvents(userId?: string, context?: MetaMatchContext) {
   const pixel = process.env.META_PIXEL_ID
   const token = process.env.META_CAPI_ACCESS_TOKEN
   const version = process.env.META_GRAPH_API_VERSION
@@ -24,7 +26,7 @@ export async function deliverMetaEvents(userId?: string) {
   const { data, error } = await admin.rpc("claim_growth_meta_events", { p_user_id: userId ?? null, p_limit: 20 })
   if (error || !Array.isArray(data)) return
   for (const event of data as GrowthEvent[]) {
-    const payload = metaServerPayload(event)
+    const payload = metaServerPayload(event, context)
     if (!payload) continue
     try {
       const response = await fetch(`https://graph.facebook.com/${version}/${pixel}/events`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ data: [payload], ...(process.env.META_TEST_EVENT_CODE ? { test_event_code: process.env.META_TEST_EVENT_CODE } : {}) }), signal: AbortSignal.timeout(2500) })
