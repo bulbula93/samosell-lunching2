@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.stubEnv("META_CAPI_MATCH_KEYS_ENABLED", "true")
   vi.stubEnv("VERCEL", "1")
 })
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => { vi.unstubAllEnvs() })
 describe("Request-scoped Meta match keys", () => {
   it("requires the feature flag and marketing consent", () => {
     expect(collectMetaMatchContext(request(false), identity)).toBeUndefined()
