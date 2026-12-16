@@ -38,8 +38,8 @@ function currentClick(request: Request) {
   try {
     const ref = new URL(request.headers.get("referer") ?? "")
     if (ref.origin !== new URL(request.url).origin) return undefined
-    const click = ref.searchParams.get("fbclid")
-    return click && CLICK_ID.test(click) ? click : undefined
+    const clicks = ref.searchParams.getAll("fbclid")
+    return clicks.length === 1 && CLICK_ID.test(clicks[0]) ? clicks[0] : undefined
   } catch { return undefined }
 }
 
@@ -73,9 +73,10 @@ export function collectMetaMatchContext(request: Request, identity: Identity, ve
 }
 
 export function matchKeysForEvent(event: GrowthEvent, context?: MetaMatchContext): MatchKeys {
-  if (!context || process.env.META_CAPI_MATCH_KEYS_ENABLED !== "true" || !event.marketing_consent) return {}
+  if (!context || process.env.META_CAPI_ENABLED !== "true" || process.env.META_CAPI_MATCH_KEYS_ENABLED !== "true" || !event.marketing_consent) return {}
   if (event.event_id !== context.eventId || event.event_name !== context.eventName || event.anonymous_id !== context.anonymousId || (event.user_id ?? null) !== context.userId) return {}
   const time = Date.parse(event.occurred_at ?? "")
-  if (!Number.isFinite(time) || Math.abs(time - context.capturedAt) > MAX_EVENT_AGE || Date.now() - context.capturedAt > MAX_EVENT_AGE) return {}
+  const age = Date.now() - context.capturedAt
+  if (!Number.isFinite(time) || !Number.isFinite(age) || age < 0 || age > MAX_EVENT_AGE || Math.abs(time - context.capturedAt) > MAX_EVENT_AGE) return {}
   return context.keys
 }
