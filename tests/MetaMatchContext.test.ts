@@ -67,4 +67,30 @@ describe("Request-scoped Meta match keys", () => {
     vi.stubEnv("VERCEL", "0")
     expect(collectMetaMatchContext(request(), identity)?.keys).not.toHaveProperty("client_ip_address")
   })
+  it("rejects ambiguous click query parameters and expired browser cookies", () => {
+    const req = request(true, { referer: "https://samosell.ge/?fbclid=first&fbclid=second" })
+    req.headers.set("cookie", req.headers.get("cookie")!.replace(/_fbp=[^;]+/, "_fbp=fb.1." + (now - 91 * 86400_000) + ".12345"))
+    const ctx = collectMetaMatchContext(req, identity, undefined, now)!
+    expect(ctx.keys).not.toHaveProperty("fbc")
+    expect(ctx.keys).not.toHaveProperty("fbp")
+  })
+  it("does not enrich after CAPI is disabled or the request context is stale or in the future", () => {
+    const ctx = collectMetaMatchContext(request(), identity, undefined, now)!
+    vi.stubEnv("META_CAPI_ENABLED", "false")
+    expect(matchKeysForEvent(event(), ctx)).toEqual({})
+    expect(collectMetaMatchContext(request(), identity)).toBeUndefined()
+    vi.stubEnv("META_CAPI_ENABLED", "true")
+    expect(matchKeysForEvent(event(), { ...ctx, capturedAt: now - 180_000 })).toEqual({})
+    expect(matchKeysForEvent(event(), { ...ctx, capturedAt: now + 180_000 })).toEqual({})
+    expect(matchKeysForEvent(event(), { ...ctx, capturedAt: NaN })).toEqual({})
+    expect(matchKeysForEvent(event({ event_name: "listing_started" }), ctx)).toEqual({})
+  })
+  it("rejects analytics denial even with a marketing flag and omits unverified email", () => {
+    const req = request()
+    const denied = encodeURIComponent(JSON.stringify({ version: 1, personalization: false, analytics: false, marketing: true, updatedAt: now }))
+    req.headers.set("cookie", CONSENT_COOKIE + "=" + denied)
+    expect(collectMetaMatchContext(req, identity)).toBeUndefined()
+    expect(collectMetaMatchContext(request(), identity, undefined)?.keys).not.toHaveProperty("em")
+  })
+
 })
