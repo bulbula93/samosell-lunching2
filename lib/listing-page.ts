@@ -65,6 +65,7 @@ export type ListingSellerProfile = {
 
 export type ListingPageData = {
   listing: CatalogListing
+  measurements: unknown
   images: ListingImage[]
   sellerProfile: ListingSellerProfile | null
   sellerActiveListingsCount: number
@@ -341,6 +342,7 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
     relatedSpec("category_slug", listing.category_slug, 48),
     relatedSpec("gender", listing.gender, 32),
     relatedSpec("brand_name", listing.brand_name, 24),
+    isActive ? { table: "listings", select: "measurements", eq: [["id", listing.id]] } : null,
   ])
   const sellerActiveCountQuery = related.then((rows) => rows[1])
   const similarCategoryQuery = related.then((rows) => rows[2])
@@ -368,6 +370,7 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
     similarCategoryResponse,
     similarGenderResponse,
     similarBrandResponse,
+    measurementsResponse,
     favoriteRowResponse,
     favoritesResponse,
     myBlockResponse,
@@ -385,6 +388,10 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
     similarCategoryQuery,
     similarGenderQuery,
     similarBrandQuery,
+    // Reserved/sold listings are not in the public batch; RLS lets the owner and chat buyer read them.
+    isActive
+      ? related.then((rows) => rows[5])
+      : supabase.from("listings").select("measurements").eq("id", listing.id),
     shouldLoadFavoriteData
       ? supabase
           .from("favorites")
@@ -476,6 +483,7 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
 
   return {
     listing,
+    measurements: (measurementsResponse.data as { measurements: unknown }[] | null)?.[0]?.measurements ?? null,
     images: (imagesResponse.data ?? []) as ListingImage[],
     sellerProfile,
     sellerActiveListingsCount: sellerActiveCountResponse.count ?? 0,

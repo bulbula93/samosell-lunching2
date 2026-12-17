@@ -1,3 +1,5 @@
+import type { MeasurementInput } from "@/lib/listing-measurements"
+
 export type LookupItem = {
   id: string
   name?: string
@@ -78,6 +80,7 @@ export type ListingFormInitialData = {
   color: string
   material: string
   city: string
+  measurements?: MeasurementInput
   status: string
   published_at?: string | null
   images: ListingImage[]

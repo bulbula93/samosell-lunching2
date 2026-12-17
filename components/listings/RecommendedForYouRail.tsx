@@ -6,6 +6,7 @@ import SmartImage from "@/components/shared/SmartImage"
 import { useBrowserConsent } from "@/components/privacy/useBrowserConsent"
 import { activePromotionBadges } from "@/lib/boosts"
 import { subscribePreferences } from "@/lib/browser-preferences"
+import { sizePreferenceHref } from "@/lib/size-preferences"
 import { readRecentlyViewedIds } from "@/lib/recently-viewed"
 import type { CatalogListing } from "@/types/marketplace"
 
@@ -14,6 +15,7 @@ const EMPTY_RECENT_SNAPSHOT = "[]"
 type RecommendationState = {
   key: string
   items: CatalogListing[]
+  mySizes?: string[]
   status: "idle" | "loading" | "ready" | "error"
 }
 
@@ -26,6 +28,12 @@ const EMPTY_RESULT: RecommendationState = {
 const resultCache = new Map<string, RecommendationState>()
 const listeners = new Set<() => void>()
 const requests = new Map<string, Promise<void>>()
+
+/** Call after the person changes their sizes, so the next visit to the home page refetches. */
+export function clearRecommendationCache() {
+  resultCache.clear()
+  emit()
+}
 
 function emit() {
   listeners.forEach((listener) => listener())
@@ -59,12 +67,13 @@ function ensureResult(key: string, recentIds: string[]) {
   const request = fetch(`/api/recommendations${suffix}`, { cache: "no-store" })
     .then(async (response) => {
       if (!response.ok) throw new Error("fetch_failed")
-      return (await response.json()) as { items?: CatalogListing[] }
+      return (await response.json()) as { items?: CatalogListing[]; mySizes?: string[] }
     })
     .then((payload) => {
       resultCache.set(key, {
         key,
         items: payload.items ?? [],
+        mySizes: payload.mySizes ?? [],
         status: "ready",
       })
     })
@@ -121,6 +130,7 @@ export default function RecommendedForYouRail() {
 
   const loading = consent?.personalization && result.status === "loading"
   const items = result.key === requestKey ? result.items : []
+  const mySizes = result.key === requestKey ? result.mySizes ?? [] : []
 
   if (!consent?.personalization || (!loading && items.length === 0)) return null
 
@@ -135,8 +145,19 @@ export default function RecommendedForYouRail() {
             შენი ინტერესების მიხედვით
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5f6368]">
-            რეკომენდაციები ეყრდნობა შენს ბოლო ნანახ ნივთებსა და რჩეულებს — კატეგორიის, ბრენდის, ზომის, ფასისა და სხვა მსგავსების სიგნალებით.
+            რეკომენდაციები ეყრდნობა შენს ბოლო ნანახ ნივთებს, რჩეულებსა და მითითებულ ზომებს — კატეგორიის, ბრენდის, ზომის, ფასისა და სხვა მსგავსების სიგნალებით.
           </p>
+          {mySizes.length > 0 ? (
+            <nav aria-label="ნივთები ჩემს ზომაში" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-[#5f6368]">ჩემი ზომები:</span>
+              {mySizes.slice(0, 8).map((size) => (
+                <Link key={size} prefetch={false} href={sizePreferenceHref(size)} className="inline-flex min-h-9 items-center rounded-full border border-line bg-white px-3 font-semibold text-brand hover:bg-brand-soft">
+                  {size.split(":")[1]}
+                </Link>
+              ))}
+              <Link prefetch={false} href="/dashboard/profile#my-sizes" className="font-semibold text-brand underline underline-offset-4">შეცვლა</Link>
+            </nav>
+          ) : null}
         </div>
         <Link
           href="/catalog"
@@ -187,7 +208,7 @@ export default function RecommendedForYouRail() {
                       </div>
                     ) : null}
                     <Link href={`/listing/${item.slug}`} className="block min-w-0">
-                      <div className="line-clamp-2 text-base font-medium text-[#2d2d2d] transition group-hover:text-[#8e3df1]">
+                      <div className="line-clamp-2 text-base font-medium text-[#2d2d2d] transition group-hover:text-brand">
                         {item.title}
                       </div>
                       <div className="mt-1 line-clamp-1 text-xs text-[#5f6368]">

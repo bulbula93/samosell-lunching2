@@ -19,6 +19,7 @@ type HomePersonalizationPayload = {
   userState: MarketplaceUserState
   favoriteIds: string[]
   storyRail: StoryRailData | null
+  mySizes?: string[]
 }
 
 type HomePersonalizationContextValue = HomePersonalizationPayload & {

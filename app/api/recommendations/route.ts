@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { similarListingScore } from "@/lib/discovery"
+import { matchesSizePreference, normalizeSizePreferences, sizePreferenceLabels } from "@/lib/size-preferences"
 import { createClient } from "@/lib/supabase/server"
 import type { CatalogListing } from "@/types/marketplace"
 
@@ -20,7 +21,10 @@ function unique(values: string[]) {
   return Array.from(new Set(values))
 }
 
-function selectRecommendations(seeds: CatalogListing[], candidates: CatalogListing[]) {
+// Out of ~100 points; enough to lift a fitting item over a slightly closer match that will not fit.
+const SIZE_MATCH_SCORE = 20
+
+function selectRecommendations(seeds: CatalogListing[], candidates: CatalogListing[], mySizes: string[] = []) {
   const seedIds = new Set(seeds.map((item) => item.id))
 
   const ranked = candidates
@@ -32,6 +36,11 @@ function selectRecommendations(seeds: CatalogListing[], candidates: CatalogListi
         const recencyWeight = Math.max(0.72, 1 - index * 0.04)
         score = Math.max(score, similarListingScore(seed, item) * recencyWeight)
       })
+
+      const fits = matchesSizePreference(item, mySizes)
+      // Without any history, only items in the person's own sizes are worth suggesting.
+      if (seeds.length === 0) score = fits ? 1 : 0
+      else if (fits !== null) score += fits ? SIZE_MATCH_SCORE : -SIZE_MATCH_SCORE
 
       return { item, score }
     })
@@ -84,14 +93,19 @@ export async function GET(request: Request) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  const favoriteResponse = user
-    ? await supabase
+  const [favoriteResponse, sizesResponse] = await Promise.all([user
+    ? supabase
         .from("favorites")
         .select("listing_id, created_at")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(MAX_FAVORITE_SEEDS)
-    : { data: [] as { listing_id: string }[], error: null }
+    : { data: [] as { listing_id: string }[], error: null },
+    user
+      ? supabase.from("user_size_preferences").select("sizes").eq("user_id", user.id).maybeSingle()
+      : { data: null, error: null },
+  ])
+  const mySizes = normalizeSizePreferences(sizesResponse.data?.sizes)
 
   const favoriteIds = favoriteResponse.error
     ? []
@@ -99,17 +113,16 @@ export async function GET(request: Request) {
 
   const seedIds = unique([...recentIds, ...favoriteIds]).slice(0, MAX_SEEDS)
 
-  if (seedIds.length === 0) {
+  if (seedIds.length === 0 && mySizes.length === 0) {
     return NextResponse.json(
       { items: [] },
       { headers: { "Cache-Control": "private, no-store, max-age=0" } },
     )
   }
 
-  const seedResponse = await supabase
-    .from("listings_catalog")
-    .select(LISTING_SELECT)
-    .in("id", seedIds)
+  const seedResponse = seedIds.length > 0
+    ? await supabase.from("listings_catalog").select(LISTING_SELECT).in("id", seedIds)
+    : { data: [], error: null }
 
   if (seedResponse.error) {
     return NextResponse.json(
@@ -125,7 +138,7 @@ export async function GET(request: Request) {
       (orderMap.get(right.id) ?? Number.MAX_SAFE_INTEGER),
   )
 
-  if (seeds.length === 0) {
+  if (seeds.length === 0 && mySizes.length === 0) {
     return NextResponse.json(
       { items: [] },
       { headers: { "Cache-Control": "private, no-store, max-age=0" } },
@@ -145,6 +158,8 @@ export async function GET(request: Request) {
 
   if (categorySlugs.length > 0) {
     candidatesQuery = candidatesQuery.in("category_slug", categorySlugs)
+  } else if (mySizes.length > 0) {
+    candidatesQuery = candidatesQuery.neq("seller_id", user!.id).in("size_label", sizePreferenceLabels(mySizes))
   }
 
   const candidateResponse = await candidatesQuery
@@ -159,10 +174,11 @@ export async function GET(request: Request) {
   const items = selectRecommendations(
     seeds,
     (candidateResponse.data ?? []) as CatalogListing[],
+    mySizes,
   )
 
   return NextResponse.json(
-    { items },
+    { items, mySizes },
     { headers: { "Cache-Control": "private, no-store, max-age=0" } },
   )
 }

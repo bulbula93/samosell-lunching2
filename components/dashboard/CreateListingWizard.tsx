@@ -1,6 +1,9 @@
 "use client"
 
 import Link from "next/link"
+import MeasurementFields from "@/components/dashboard/MeasurementFields"
+import PriceHint from "@/components/dashboard/PriceHint"
+import { relevantMeasurements, type MeasurementInput } from "@/lib/listing-measurements"
 import BrandCombobox from "@/components/dashboard/BrandCombobox"
 import SmartImage from "@/components/shared/SmartImage"
 import { trackGrowth, listingAttempt, clearListingAttempt } from "@/lib/growth/client"
@@ -298,6 +301,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
   const [color, setColor] = useState("")
   const [material, setMaterial] = useState("")
   const [city, setCity] = useState("")
+  const [measurements, setMeasurements] = useState<MeasurementInput>({})
   const [publishNow, setPublishNow] = useState(true)
   const [images, setImages] = useState<EditableImage[]>([])
   const [fieldErrors, setFieldErrors] = useState<ListingFieldErrors>({})
@@ -324,8 +328,8 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
   const [savedDraftKey, setSavedDraftKey] = useState<string | null>(null)
   const publishedRef = useRef(false)
   const draftFields = useMemo(() => ({ title, description, price, categoryId, brandId, customBrand, sizeId, condition,
-    saleType, gender, color, material, city, publishNow }),
-    [title, description, price, categoryId, brandId, customBrand, sizeId, condition, saleType, gender, color, material, city, publishNow])
+    saleType, gender, color, material, city, measurements, publishNow }),
+    [title, description, price, categoryId, brandId, customBrand, sizeId, condition, saleType, gender, color, material, city, measurements, publishNow])
   const canSaveDraft = Boolean(consent?.personalization && userId)
   const hasContent = Boolean(title || description || price || categoryId || images.length || brandId || customBrand || sizeId || color || material || city)
   const draftKey = JSON.stringify([draftFields, sizeType, images.map((image) => image.id)])
@@ -389,6 +393,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
     setSizeId(sizes.some((item) => item.id === fields.sizeId) ? fields.sizeId : "")
     setSizeType(pendingDraft.sizeType); setCondition(fields.condition); setSaleType(fields.saleType)
     setGender(fields.gender); setColor(fields.color); setMaterial(fields.material); setCity(fields.city)
+    setMeasurements(fields.measurements ?? {})
     setPublishNow(fields.publishNow)
     const restored = pendingDraft.images.map((image) => {
       const file = new File([image.blob], image.name, { type: image.type, lastModified: image.lastModified })
@@ -432,6 +437,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
       errors.gender ||
       errors.color ||
       errors.material ||
+      errors.measurements ||
       errors.city
     ) return 2
     if (errors.price || errors.saleType) return 3
@@ -519,6 +525,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
     color,
     material,
     city,
+    measurements: relevantMeasurements(measurements, selectedCategory?.slug, gender),
     sellerPhone: initialSellerPhone,
     publishNow,
   }
@@ -563,7 +570,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
 
     const validation = validateListingInput(formInput)
     const allowedFields: Array<keyof ListingFormInput> = currentStep === 2
-      ? ["title", "categoryId", "description", "brandId", "customBrand", "sizeId", "condition", "gender", "color", "material", "city"]
+      ? ["title", "categoryId", "description", "brandId", "customBrand", "sizeId", "condition", "gender", "color", "material", "city", "measurements"]
       : ["price", "saleType"]
     const nextErrors: ListingFieldErrors = {}
 
@@ -1330,6 +1337,14 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
               </div>
             </details>
 ) : null}
+            <MeasurementFields
+              idPrefix={formPrefix}
+              categorySlug={selectedCategory?.slug}
+              gender={gender}
+              value={measurements}
+              onChange={(value) => { setMeasurements(value); clearFieldError("measurements") }}
+              error={fieldErrors.measurements}
+            />
           </section>
         </>
       ) : null}
@@ -1352,6 +1367,15 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
                   placeholder="მაგ: 120"
                   helper="მიუთითე მხოლოდ რიცხვი, მაგალითად 120 ან 120.50"
                 />
+                {saleType === "sell" && selectedCategory?.slug ? (
+                  <PriceHint
+                    title={title}
+                    categorySlug={selectedCategory.slug}
+                    condition={condition}
+                    brandName={selectedBrandName}
+                    onPick={(value) => { setPrice(value); clearFieldError("price") }}
+                  />
+                ) : null}
               </div>
             ) : null}
             <TogglePills

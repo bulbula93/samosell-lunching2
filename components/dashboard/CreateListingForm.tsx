@@ -1,6 +1,8 @@
 "use client"
 
 import Link from "next/link"
+import MeasurementFields from "@/components/dashboard/MeasurementFields"
+import { relevantMeasurements, type MeasurementInput } from "@/lib/listing-measurements"
 import BrandCombobox from "@/components/dashboard/BrandCombobox"
 import { PERFUME_BRAND_NAMES } from "@/lib/perfume-brands"
 import { COSMETICS_ITEM_OPTIONS, COSMETICS_TYPE_VALUES } from "@/lib/catalog-taxonomy"
@@ -320,6 +322,7 @@ export default function CreateListingForm({
   const [color, setColor] = useState(initialData.color)
   const [material, setMaterial] = useState(initialData.material)
   const [city, setCity] = useState(initialData.city)
+  const [measurements, setMeasurements] = useState<MeasurementInput>(initialData.measurements ?? {})
   const [sellerPhone, setSellerPhone] = useState(initialSellerPhone)
   const [publishNow, setPublishNow] = useState(initialData.status === "active")
   const [images, setImages] = useState<EditableImage[]>(() => mapExistingImages(initialData.images))
@@ -422,6 +425,7 @@ export default function CreateListingForm({
     color,
     material,
     city,
+    measurements: relevantMeasurements(measurements, selectedCategory?.slug, gender),
     sellerPhone,
     publishNow,
   }
@@ -1053,6 +1057,14 @@ export default function CreateListingForm({
             />
           </div>
         </div>
+        <MeasurementFields
+          idPrefix={formPrefix}
+          categorySlug={selectedCategory?.slug}
+          gender={gender}
+          value={measurements}
+          onChange={(value) => { setMeasurements(value); clearFieldError("measurements") }}
+          error={fieldErrors.measurements}
+        />
       </section>
 
       <section className="ui-card p-5 sm:p-8" aria-labelledby={`${formPrefix}-contact-heading`}>

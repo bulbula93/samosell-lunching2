@@ -60,6 +60,7 @@ export default async function ListingDetailsPage({
   const {
     listing,
     images,
+    measurements,
     sellerProfile,
     sellerActiveListingsCount,
     similarItems,
@@ -176,6 +177,7 @@ export default async function ListingDetailsPage({
 
             <ListingOverviewCard
               listing={listing}
+              measurements={measurements}
               sellerProfile={sellerProfile}
               sellerLabel={sellerLabel}
               sellerAvatarSrc={sellerAvatarSrc}
