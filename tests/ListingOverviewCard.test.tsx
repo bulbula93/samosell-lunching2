@@ -5,6 +5,7 @@ import ListingOverviewCard from "@/components/listings/ListingOverviewCard"
 import { ka } from "@/lib/i18n/ka"
 import { makeListing } from "@/tests/fixtures"
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
 vi.mock("@/components/chat/StartChatButton", () => ({
   default: ({ label }: { label: string }) =>
     React.createElement("button", { type: "submit" }, label),

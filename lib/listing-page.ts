@@ -5,6 +5,7 @@ import { cache } from "react"
 import { getCachedPublicRows, getCachedPublicBatch, type PublicQuery } from "@/lib/public-marketplace-cache"
 import { refreshPromotion } from "@/lib/promotion-expiry"
 import { rankSimilarListings } from "@/lib/discovery"
+import type { ViewerFavoriteOffer } from "@/components/listings/ListingOfferPanel"
 import { ka } from "@/lib/i18n/ka"
 import { conditionLabel, listingPriceLabel } from "@/lib/listings"
 import { getSafeImageSource } from "@/lib/media"
@@ -70,6 +71,7 @@ export type ListingPageData = {
   sellerActiveListingsCount: number
   similarItems: CatalogListing[]
   favoriteIds: string[]
+  favoriteOffer: ViewerFavoriteOffer | null
   isFavorited: boolean
   isAuthenticated: boolean
   isOwner: boolean
@@ -375,6 +377,7 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
     theirBlockResponse,
     viewerProfileResponse,
     reviewData,
+    favoriteOfferResponse,
   ] = await Promise.all([
     isActive
       ? related.then((rows) => rows[0])
@@ -424,6 +427,17 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     reviewDataQuery,
+    // A seller's private discount for this viewer. Optional: an error only hides the banner.
+    shouldLoadFavoriteData
+      ? supabase
+          .from("listing_favorite_offers")
+          .select("id, amount, expires_at")
+          .eq("listing_id", listing.id)
+          .eq("buyer_id", user!.id)
+          .eq("status", "pending")
+          .gt("expires_at", new Date().toISOString())
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ])
 
   const criticalError =
@@ -475,6 +489,10 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
     sellerActiveListingsCount: sellerActiveCountResponse.count ?? 0,
     similarItems,
     favoriteIds: (favoritesResponse.data ?? []).map((item) => item.listing_id),
+    favoriteOffer: favoriteOfferResponse.data
+      ? { ...favoriteOfferResponse.data, // Same rule as respond_favorite_offer: a later public price drop wins.
+          amount: Math.min(Number(favoriteOfferResponse.data.amount), Number(listing.price)) } as ViewerFavoriteOffer
+      : null,
     isFavorited: Boolean(favoriteRowResponse.data),
     isAuthenticated: Boolean(user),
     isOwner,

@@ -88,7 +88,8 @@ function createSupabase(options: {
     return builder
   })
 
-  return { supabase: { from }, builders }
+  const rpc = vi.fn().mockResolvedValue({ data: [], error: null })
+  return { supabase: { from, rpc }, builders }
 }
 
 const listing = {

@@ -131,6 +131,15 @@ export default async function DashboardListingsPage({
   }
 
   const listings = rawListings as ListingManagementItem[]
+  // Optional extra: the list must still open if this count is unavailable.
+  const activeIds = listings.filter((item) => item.status === "active").map((item) => item.id)
+  const interestResponse = activeIds.length > 0
+    ? await supabase.rpc("get_favorite_offer_counts", { p_listing_ids: activeIds })
+    : { data: [] }
+  const interestCounts = new Map(
+    ((interestResponse.data ?? []) as { listing_id: string; candidate_count: number }[])
+      .map((row) => [row.listing_id, Number(row.candidate_count)] as const),
+  )
   const totalCount = listingsResponse.count ?? 0
   const totalPages = Math.max(1, Math.ceil(totalCount / MY_LISTINGS_PAGE_SIZE))
 
@@ -237,7 +246,7 @@ export default async function DashboardListingsPage({
           <>
             <section aria-label="ჩემი განცხადებების სია" className="mt-6 space-y-4">
               {listings.map((item) => (
-                <ListingManagementCard key={item.id} item={item} filter={activeFilter} freeVipEligible={freeVipEligible} />
+                <ListingManagementCard key={item.id} item={item} filter={activeFilter} freeVipEligible={freeVipEligible} interestedCount={interestCounts.get(item.id) ?? 0} />
               ))}
             </section>
             <MyListingsPagination
