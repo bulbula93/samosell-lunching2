@@ -576,7 +576,7 @@ export default function CreateListingForm({
             .from("listing-images")
             .uploadToSignedUrl(plan.path, plan.token, image.file, {
               contentType: image.file.type,
-              cacheControl: "3600",
+              cacheControl: "31536000",
             })
           if (error) throw new Error("სურათის ატვირთვა ვერ დასრულდა. კავშირი შეამოწმე და სცადე ხელახლა.")
           uploadedPaths.push(plan.path)
