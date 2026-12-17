@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { refreshFlittPaymentAttemptAction, refundFlittBoostAction } from "@/app/admin/payments/actions"
+import ModerationSubmitButton from "@/components/moderation/ModerationSubmitButton"
 import StatCard from "@/components/shared/StatCard"
 import { requireAdminUser } from "@/lib/auth"
 import { getFlittReadiness } from "@/lib/flitt"
@@ -105,6 +106,7 @@ function flashLabel(value?: string) {
     case "flitt_check_missing": return "ტრანზაქცია ვერ მოიძებნა."
     case "flitt_check_unsupported": return "ამ ჩანაწერზე provider check დაუშვებელია."
     case "flitt_refunded": return "თანხა სრულად დაბრუნდა და პაკეტი გაითიშა."
+    case "flitt_already_refunded": return "თანხა უკვე დაბრუნებულია. მეორედ არაფერი დაბრუნდა."
     case "flitt_refund_processing": return "Flitt-მა დაბრუნება მიიღო, საბოლოო სტატუსი ჯერ არ შეცვლილა. რამდენიმე წუთში დააჭირე სტატუსის გადამოწმებას."
     case "flitt_refund_failed": return "დაბრუნება ვერ დადასტურდა. გაიმეორე: ერთი შეკვეთის თანხა ორჯერ არ დაბრუნდება. თუ ისევ ვერ შესრულდა, შეამოწმე Flitt-ის კაბინეტი."
     case "flitt_refund_confirm": return "დასაბრუნებლად ჯერ მონიშნე დადასტურება."
@@ -517,7 +519,7 @@ export default async function AdminPaymentsPage({
                   <input type="checkbox" name="confirmRefund" value="yes" required />
                   ვადასტურებ: {formatAmount(attempt.amount, attempt.currency)} სრულად დაბრუნდეს და პაკეტი გაითიშოს
                 </label>
-                <button className="inline-flex items-center justify-center rounded-full border border-red-200 bg-white px-5 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50">თანხის დაბრუნება</button>
+                <ModerationSubmitButton className="inline-flex items-center justify-center rounded-full border border-red-200 bg-white px-5 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50" idleLabel="თანხის დაბრუნება" pendingLabel="თანხა ბრუნდება…" />
               </form>
             ) : null}
 

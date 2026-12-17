@@ -29,6 +29,7 @@ vi.mock("@/lib/flitt", async (original) => ({
 import { refreshFlittPaymentAttemptAction, refundFlittBoostAction } from "@/app/admin/payments/actions"
 import { POST as flittCallback } from "@/app/api/payments/flitt/callback/route"
 import { adminReviewBoostOrderAction } from "@/app/dashboard/boosts/actions"
+import { flittStatusLabel, paymentFailureReasonLabel } from "@/lib/boosts"
 import { resolveFlittAttemptStatus } from "@/lib/flitt"
 import { reconcileFlittPayments } from "@/lib/flitt-sync"
 
@@ -172,6 +173,15 @@ describe("Flitt callback", () => {
     expect(tables.listing_boost_order_events).toHaveLength(1)
   })
 
+  it("keeps the approval time when the payment is refunded", async () => {
+    const approvedAt = ago(5)
+    Object.assign(attempt(), { status: "approved", provider_verified_at: approvedAt, provider_verification_source: "status_api" })
+    Object.assign(order(), { status: "active", paid_at: approvedAt })
+    flittSays("reversed")
+    expect((await deliver()).status).toBe(200)
+    expect(attempt()).toMatchObject({ status: "reversed", provider_verified_at: approvedAt, provider_verification_source: "status_api" })
+  })
+
   it("never closes a paid order", async () => {
     attempt().status = "approved"; Object.assign(order(), { status: "active", paid_at: ago(5) })
     flittSays("expired")
@@ -214,6 +224,12 @@ describe("admin operations", () => {
     flittSays("reversed")
     await expect(refreshFlittPaymentAttemptAction(form({ attemptId: ATTEMPT }))).rejects.toThrow("flitt_check_reversed")
     expect(order().status).toBe("cancelled")
+  })
+
+  it("says the money is already back on a second click and sends nothing to Flitt", async () => {
+    attempt().status = "reversed"
+    await expect(refundFlittBoostAction(form({ attemptId: ATTEMPT, confirmRefund: "yes" }))).rejects.toThrow("flitt_already_refunded")
+    expect(mocks.reverse).not.toHaveBeenCalled()
   })
 
   it("never refunds without confirmation, admin rights or an approved payment", async () => {
@@ -259,3 +275,12 @@ it("database blocks deletion during an open checkout and after payment, then rel
   expect((await db.query("select id from listings order by id")).rows).toEqual([{ id: 1 }, { id: 4 }])
   await db.close()
 }, 30_000)
+
+it("shows sellers Georgian refund text and leaves other reasons unchanged", () => {
+  // The reason is written by the reverse_flitt_boost_payment database function.
+  const sql = readFileSync("supabase/migrations/20260915090335_reconcile_reversed_flitt_boosts.sql", "utf8")
+  expect(sql).toContain("'Flitt status: reversed'")
+  expect(paymentFailureReasonLabel("Flitt status: reversed")).toContain("თანხა სრულად დაბრუნდა")
+  expect(paymentFailureReasonLabel("სხვა მიზეზი")).toBe("სხვა მიზეზი")
+  expect(flittStatusLabel("reversed")).toBe("თანხა დაბრუნებულია")
+})

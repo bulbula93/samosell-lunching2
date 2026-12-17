@@ -254,3 +254,30 @@ export function firstFreeVipErrorFlash(message?: string | null) {
   if (text.includes("promo_unavailable")) return "free_vip_unavailable"
   return "free_vip_failed"
 }
+
+/** Georgian text for the raw Flitt order status shown to sellers. */
+export function flittStatusLabel(value?: string | null) {
+  switch (String(value ?? "").trim().toLowerCase()) {
+    case "created": return "გადახდის მოლოდინში"
+    case "processing": return "მუშავდება"
+    case "approved": return "დადასტურებული"
+    case "declined": return "უარყოფილი"
+    case "expired": return "ვადაგასული"
+    case "reversed": return "თანხა დაბრუნებულია"
+    default: return value || "—"
+  }
+}
+
+/** Translates the fixed English reasons stored by payment code; other text stays as is. */
+export function paymentFailureReasonLabel(value?: string | null) {
+  switch (value) {
+    case "Flitt status: reversed":
+      return "თანხა სრულად დაბრუნდა და პაკეტი გაითიშა. ბარათზე ასახვის დრო ბანკზეა დამოკიდებული."
+    case "Flitt payment attempt could not be initialized.":
+      return "გადახდის დაწყება ვერ მოხერხდა. მოგვწერე მხარდაჭერაზე."
+    case "Flitt checkout creation could not be confirmed. Manual reconciliation required.":
+    case "Checkout creation could not be confirmed. Manual reconciliation required.":
+      return "გადახდის გვერდის გახსნა ვერ დადასტურდა. შეკვეთას ვამოწმებთ."
+    default: return value || ""
+  }
+}

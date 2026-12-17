@@ -149,8 +149,9 @@ export async function POST(request: Request) {
       status: verified.nextStatus,
       provider_status: verified.providerStatus || null,
       response_status: verified.responseStatus || null,
-      provider_verified_at: independentlyApproved ? now : null,
-      provider_verification_source: independentlyApproved ? "status_api" : null,
+      // Keep the approval evidence when the payment is refunded later.
+      provider_verified_at: independentlyApproved ? now : attempt.provider_verified_at,
+      provider_verification_source: independentlyApproved ? "status_api" : attempt.provider_verification_source,
       callback_count: attempt.callback_count + 1,
       last_callback_at: now,
       updated_at: now,

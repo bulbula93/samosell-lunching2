@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { reviewBoostRefundAction } from "@/app/admin/payments/actions"
 import { refreshBoostOrderStatusAction } from "@/app/dashboard/boosts/actions"
 import { requireAdminUser } from "@/lib/auth"
-import { formatDateOnly } from "@/lib/boosts"
+import { formatDateOnly, paymentFailureReasonLabel } from "@/lib/boosts"
 import { refundStatusLabel } from "@/lib/payment-status"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { tbcProviderStatusLabel, isTbcCheckoutEnabled } from "@/lib/tbc"
@@ -87,7 +87,7 @@ export default async function AdminPaymentDetailPage({ params, searchParams }: P
               <div><dt className="text-text-soft">გაუქმდა</dt><dd>{order.cancelled_at ? formatDateOnly(order.cancelled_at) : "—"}</dd></div>
               <div><dt className="text-text-soft">Provider result code</dt><dd>{order.provider_result_code || "—"}</dd></div>
             </dl>
-            {order.failure_reason ? <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{order.failure_reason}</p> : null}
+            {order.failure_reason ? <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{paymentFailureReasonLabel(order.failure_reason)}</p> : null}
           </div>
 
           <div className="ui-card p-5">
