@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { normalizeSizePreferences } from "@/lib/size-preferences"
 import { getUserAvatar } from "@/lib/profiles"
 import { createClient } from "@/lib/supabase/server"
 import type { MarketplaceUserState } from "@/components/layout/MobileNavigation"
@@ -28,12 +29,12 @@ export async function GET() {
 
   if (!userId) {
     return NextResponse.json(
-      { userState: guestUserState, favoriteIds: [], storyRail: null },
+      { userState: guestUserState, favoriteIds: [], storyRail: null, mySizes: [] },
       { headers: privateHeaders },
     )
   }
 
-  const [profileResponse, unreadResponse, chatUnreadResponse, favoritesResponse] = await Promise.all([
+  const [profileResponse, unreadResponse, chatUnreadResponse, favoritesResponse, sizesResponse] = await Promise.all([
     supabase
       .from("profiles")
       .select("is_admin, avatar_url, full_name, username, store_logo_url, seller_type")
@@ -55,6 +56,11 @@ export async function GET() {
       .from("favorites")
       .select("listing_id")
       .eq("user_id", userId),
+    supabase
+      .from("user_size_preferences")
+      .select("sizes")
+      .eq("user_id", userId)
+      .maybeSingle(),
   ])
 
   const profile = profileResponse.data
@@ -75,6 +81,7 @@ export async function GET() {
         ? []
         : (favoritesResponse.data ?? []).map((item) => item.listing_id),
       storyRail: null,
+      mySizes: normalizeSizePreferences(sizesResponse.data?.sizes),
     },
     { headers: privateHeaders },
   )

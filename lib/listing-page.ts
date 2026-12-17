@@ -385,7 +385,10 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
     similarCategoryQuery,
     similarGenderQuery,
     similarBrandQuery,
-    related.then((rows) => rows[5]),
+    // Reserved/sold listings are not in the public batch; RLS lets the owner and chat buyer read them.
+    isActive
+      ? related.then((rows) => rows[5])
+      : supabase.from("listings").select("measurements").eq("id", listing.id),
     shouldLoadFavoriteData
       ? supabase
           .from("favorites")

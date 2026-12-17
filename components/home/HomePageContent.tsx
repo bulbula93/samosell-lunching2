@@ -4,6 +4,7 @@ import AdSlotRow from "@/components/ads/AdSlotRow"
 import HomeCollectionsSection from "@/components/home/HomeCollectionsSection"
 import HomeHowItWorks from "@/components/home/HomeHowItWorks"
 import HomeMarketplaceEmptyState from "@/components/home/HomeMarketplaceEmptyState"
+import HomeMySizesSection from "@/components/home/HomeMySizesSection"
 import HomeProductsSection from "@/components/home/HomeProductsSection"
 import HomePromoBanner from "@/components/home/HomePromoBanner"
 import HomeSearchHeroSection from "@/components/home/HomeSearchHeroSection"
@@ -16,6 +17,7 @@ export default function HomePageContent({data,heroAds=[],midAds={},catalogUnavai
  {data.vipItems.length > 0 ? <HomeProductsSection title="VIP განცხადებები" href="/catalog?vip=1&sort=vip" items={data.vipItems} favoriteIds={[]} layout="horizontal" promotionOnly/> : null}
  {!catalogUnavailable&&data.latestItems.length===0&&data.vipItems.length===0?<HomeMarketplaceEmptyState/>:null}
  {!catalogUnavailable?<HomeProductsSection title={ka.home.latest} href="/catalog?sort=latest" items={data.latestItems} favoriteIds={[]} mobileLimit={6}/>:null}
+ <HomeMySizesSection/>
  {/* Mid-page slot: rendered only when sold (fetched with the ISR page, no extra request). */}{midAds.home_mid_left||midAds.home_mid_right?<AdSlotRow placementKeys={["home_mid_left","home_mid_right"]} pagePath="/" ads={midAds} className="mt-8 sm:mt-10"/>:null}
  {/* Only paid banners render here; the seller-facing banner offer lives in /dashboard/listings. */}<HomePromoBanner bannerItems={data.bannerItems}/>
  <HomeProductsSection title={ka.home.popular} description="დალაგებულია რჩეულებისა და ნახვების რაოდენობის მიხედვით" href="/catalog?sort=popular" items={data.popularItems} favoriteIds={[]} layout="rail"/>

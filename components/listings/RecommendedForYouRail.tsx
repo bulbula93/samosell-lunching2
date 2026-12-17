@@ -208,7 +208,7 @@ export default function RecommendedForYouRail() {
                       </div>
                     ) : null}
                     <Link href={`/listing/${item.slug}`} className="block min-w-0">
-                      <div className="line-clamp-2 text-base font-medium text-[#2d2d2d] transition group-hover:text-[#8e3df1]">
+                      <div className="line-clamp-2 text-base font-medium text-[#2d2d2d] transition group-hover:text-brand">
                         {item.title}
                       </div>
                       <div className="mt-1 line-clamp-1 text-xs text-[#5f6368]">
