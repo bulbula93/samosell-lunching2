@@ -74,6 +74,7 @@ export default async function ListingDetailsPage({
     viewerId,
     authenticatedUser,
     reviewData,
+    favoriteOffer,
   } = pageData
 
   const searchId = normalizeSearchId(
@@ -197,6 +198,7 @@ export default async function ListingDetailsPage({
               searchId={searchId}
               sellerStoryOwner={sellerStoryOwner}
               currentUserId={viewerId}
+              favoriteOffer={favoriteOffer}
             />
           </div>
         </section>

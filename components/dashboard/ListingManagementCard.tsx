@@ -1,6 +1,7 @@
 import Link from "next/link"
 import ListingStatusBadge from "@/components/dashboard/ListingStatusBadge"
 import DeleteListingInlineButton from "@/components/dashboard/DeleteListingInlineButton"
+import FavoriteOfferControl from "@/components/dashboard/FavoriteOfferControl"
 import ListingStatusControl from "@/components/dashboard/ListingStatusControl"
 import SmartImage from "@/components/shared/SmartImage"
 import { activePromotionBadges, formatDateOnly } from "@/lib/boosts"
@@ -31,7 +32,7 @@ export type ListingManagementItem = {
 
 const DETAIL_VISIBLE_STATUSES = new Set<ListingStatus>(["active", "reserved", "sold"])
 
-export default function ListingManagementCard({ item, filter, freeVipEligible = false }: { item: ListingManagementItem; filter?: string; freeVipEligible?: boolean }) {
+export default function ListingManagementCard({ item, filter, freeVipEligible = false, interestedCount = 0 }: { item: ListingManagementItem; filter?: string; freeVipEligible?: boolean; interestedCount?: number }) {
   const promotionBadges = activePromotionBadges(item)
   const canOpenDetail = DETAIL_VISIBLE_STATUSES.has(item.status)
   const canPromote = item.status === "active"
@@ -99,6 +100,10 @@ export default function ListingManagementCard({ item, filter, freeVipEligible = 
               />
             </div>
           </div>
+
+          {item.status === "active" ? (
+            <FavoriteOfferControl listingId={item.id} price={Number(item.price)} currency={item.currency} count={interestedCount} />
+          ) : null}
 
           <div className="border-t border-line pt-4">
             <ListingStatusControl

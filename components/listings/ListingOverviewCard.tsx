@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { getCatalogItemLabel, MATERIAL_TYPED_CATEGORIES } from "@/lib/catalog-taxonomy"
 import FavoriteToggleForm from "@/components/favorites/FavoriteToggleForm"
+import ListingOfferPanel, { type ViewerFavoriteOffer } from "@/components/listings/ListingOfferPanel"
 import MobileListingActionBar from "@/components/listings/MobileListingActionBar"
 import ReviewSummary from "@/components/reviews/ReviewSummary"
 import SellerPhoneReveal from "@/components/sellers/SellerPhoneReveal"
@@ -50,6 +51,7 @@ type ListingOverviewCardProps = {
   searchId?: string | null
   sellerStoryOwner?: StoryOwner | null
   currentUserId?: string | null
+  favoriteOffer?: ViewerFavoriteOffer | null
 }
 
 type DetailItem = {
@@ -135,6 +137,7 @@ export default function ListingOverviewCard({
   searchId = null,
   sellerStoryOwner = null,
   currentUserId = null,
+  favoriteOffer = null,
 }: ListingOverviewCardProps) {
   const isActive = listing.status === "active"
   const statusMessage = getStatusMessage(listing.status)
@@ -211,6 +214,17 @@ export default function ListingOverviewCard({
           </ul>
         ) : null}
       </header>
+
+      {isActive && !isOwner && listing.price > 0 && listing.sale_type !== "gift" && (canChat || !isAuthenticated) ? (
+        <ListingOfferPanel
+          listingId={listing.id}
+          listingSlug={listing.slug}
+          price={Number(listing.price)}
+          currency={listing.currency}
+          isAuthenticated={isAuthenticated}
+          favoriteOffer={favoriteOffer}
+        />
+      ) : null}
 
       {statusMessage ? (
         <p
