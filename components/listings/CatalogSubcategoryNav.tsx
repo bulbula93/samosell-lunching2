@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { getCatalogSubcategories, isCosmeticsSubcategory, subcategoryPath, type CatalogSubcategory } from "@/lib/catalog-urls"
+import { catalogCategoryHref, getCatalogSubcategories, INDEXABLE_CATALOG_CATEGORIES, isCosmeticsSubcategory, subcategoryPath, type CatalogSubcategory } from "@/lib/catalog-urls"
 
 type Card = { href: string; label: string; active: boolean }
 
@@ -9,23 +9,23 @@ type Card = { href: string; label: string; active: boolean }
  * Mobile: one swipeable row of 44px-tall chips, so the first products stay visible.
  * Desktop: a single wrapping row.
  */
-export default function CatalogSubcategoryNav({ active }: { active: CatalogSubcategory | null }) {
+export default function CatalogSubcategoryNav({ parent = "perfume", active }: { parent?: string; active: CatalogSubcategory | null }) {
   // Perfume pages list the perfume audiences plus a "კოსმეტიკა" entry;
   // cosmetics pages list the cosmetics types. Both start with a link back up.
-  const all = getCatalogSubcategories("perfume")
+  const all = getCatalogSubcategories(parent)
   const cosmeticsMode = isCosmeticsSubcategory(active)
   const items = all.filter((item) =>
     cosmeticsMode ? isCosmeticsSubcategory(item) : !isCosmeticsSubcategory(item) || item.slug === "cosmetics",
   )
   const cards: Card[] = [
-    { href: "/catalog/perfume", label: cosmeticsMode ? "← პარფიუმერია" : "ყველა", active: !active },
+    { href: catalogCategoryHref(parent), label: cosmeticsMode ? "← პარფიუმერია" : "ყველა", active: !active },
     ...items.map((item) => ({
       href: subcategoryPath(item),
       label: cosmeticsMode && item.slug === "cosmetics" ? "ყველა კოსმეტიკა" : item.label,
       active: active?.slug === item.slug,
     })),
   ]
-  const parentLabel = cosmeticsMode ? "კოსმეტიკა" : "პარფიუმერია"
+  const parentLabel = cosmeticsMode ? "კოსმეტიკა" : INDEXABLE_CATALOG_CATEGORIES.find((item) => item.value === parent)?.label ?? "კატალოგი"
 
   return (
     <nav aria-label={`${parentLabel} — ქვეკატეგორიები`} className="mt-4">

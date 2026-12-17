@@ -57,6 +57,7 @@ export default function CatalogLandingFilters({
   const collapsed = values.category === "perfume"
   const renderForm = (className: string) => (
     <form action="/catalog" className={className}>
+      {values.topic ? <input type="hidden" name="topic" value={values.topic} /> : null}
       {values.recent === "7" ? <input type="hidden" name="recent" value="7" /> : null}
       {/* The header search is the only search field; the current query rides along here so applying filters keeps it. */}
       {values.q ? <input type="hidden" name="q" value={values.q} /> : null}

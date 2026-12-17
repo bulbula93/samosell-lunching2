@@ -9,7 +9,7 @@ import { after } from "next/server"
 import AdSlotRow from "@/components/ads/AdSlotRow"
 import SiteHeader from "@/components/layout/SiteHeader"
 import Link from "next/link"
-import { buildCatalogUrl } from "@/lib/catalog-urls"
+import { buildCatalogUrl, getCatalogSubcategories } from "@/lib/catalog-urls"
 import CatalogLandingFilters from "@/components/listings/CatalogLandingFilters"
 import PerfumeBrandCarousel from "@/components/listings/PerfumeBrandCarousel"
 import CatalogPagination from "@/components/listings/CatalogPagination"
@@ -74,10 +74,10 @@ function rescueLabel(mode: string, resolvedQuery: string, originalQuery: string)
 
 export default async function CatalogView({ params = {} }: { params?: CatalogPageParams }) {
   const { filters, sort, page, queryParams, currentPath } = resolveCatalogState(params)
-  const { q, category, item_type, brand, size, color, city, condition, gender, vip, sale_type, min_price, max_price, recent } = filters
-  const filterValuesFromUrl = { q, category, item_type, brand, size, color, city, condition, gender, vip, sale_type, sort, min_price, max_price, recent }
+  const { q, category, item_type, topic, brand, size, color, city, condition, gender, vip, sale_type, min_price, max_price, recent } = filters
+  const filterValuesFromUrl = { q, category, item_type, topic, brand, size, color, city, condition, gender, vip, sale_type, sort, min_price, max_price, recent }
   const databaseFilters = getCatalogDatabaseFilters(filters)
-  const useRankedSearch = Boolean(databaseFilters.query && sort === "relevance" && !sale_type)
+  const useRankedSearch = Boolean(databaseFilters.query && sort === "relevance" && !sale_type && !topic)
   const analyticsAllowed = await serverAllowsAnalytics()
   const searchId = q && analyticsAllowed && !isReadOnlyPreview() ? randomUUID() : null
 
@@ -265,8 +265,8 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
   const landing = landingFromParams(params)
   const catalogSeo = resolveCatalogSeo(params, await getLandingSeoContext(landing))
-  // Perfumery shows sub-category cards: perfumes by audience and cosmetics by type.
-  const showSubcategoryNav = category === "perfume"
+  // Sections with sub-pages show them as crawlable links above the listings.
+  const showSubcategoryNav = getCatalogSubcategories(category).length > 0
   const onlyLandingFilters = landing
     ? Object.keys(filterValuesFromUrl).every((key) => {
         const value = filterValuesFromUrl[key as keyof typeof filterValuesFromUrl]
@@ -342,7 +342,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
           {!queryError ? <CatalogPageHeader totalCount={totalCount} categorySeo={catalogSeo.headerSeo} hideCount={Boolean(landing)} /> : null}
 
           {showSubcategoryNav ? (
-            <CatalogSubcategoryNav active={landing?.subcategory ?? null} />
+            <CatalogSubcategoryNav parent={category} active={landing?.subcategory ?? null} />
           ) : null}
 
           <CatalogLandingFilters
