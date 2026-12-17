@@ -4,12 +4,11 @@ import { render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }))
-import CatalogSubcategoryNav from "@/components/listings/CatalogSubcategoryNav"
 import CatalogLandingFilters from "@/components/listings/CatalogLandingFilters"
 import { minIndexableListings } from "@/lib/catalog-landing-server"
 import { applyCatalogFilters, resolveCatalogState } from "@/lib/catalog-page"
 import { buildCatalogMetadata, LANDING_PARAM } from "@/lib/catalog-seo"
-import { buildCatalogUrl, CATALOG_SUBCATEGORIES, CATALOG_TOPICS, getCatalogRedirectPath, getCatalogSubcategory, NEW_CATALOG_LANDINGS } from "@/lib/catalog-urls"
+import { buildCatalogUrl, CATALOG_SUBCATEGORIES, CATALOG_TOPICS, getCatalogRedirectPath, NEW_CATALOG_LANDINGS } from "@/lib/catalog-urls"
 
 const topicPages = CATALOG_SUBCATEGORIES.filter((item) => item.filterKey === "topic")
 
@@ -87,20 +86,16 @@ describe("topic pages", () => {
     expect(meta.alternates?.canonical).toBe("https://samosell.ge/catalog/women/zara")
   })
 
-  it("links topic pages from their section", () => {
-    render(<CatalogSubcategoryNav parent="women" active={getCatalogSubcategory("women", "zara")} />)
-    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "/catalog/women", "/catalog/women/dresses", "/catalog/women/jackets", "/catalog/women/trousers", "/catalog/women/jeans", "/catalog/women/zara",
-    ])
-    expect(screen.getByRole("link", { name: "Zara" })).toHaveAttribute("aria-current", "page")
+  it("shows the sub-category row only in perfumery", () => {
+    const view = readFileSync("app/catalog/catalog-view.tsx", "utf8")
+    expect(view).toContain('const showSubcategoryNav = category === "perfume"')
   })
 
-  it("keeps the topic when a filter is applied without repeating it as a chip", () => {
+  it("keeps the topic when a filter is applied and lets shoppers leave it", () => {
     const values = { q: "", category: "women", item_type: "", topic: "dresses", brand: "", size: "", color: "", city: "", condition: "", gender: "", vip: "", sort: "latest", min_price: "", max_price: "" }
     const { container } = render(<CatalogLandingFilters categories={[]} sizes={[]} colors={[]} cities={[]} values={values} />)
     expect(container.querySelector('input[name="topic"]')).toHaveValue("dresses")
-    // The section links above already show and clear the topic.
-    expect(screen.queryByRole("link", { name: /კაბები/ })).toBeNull()
+    expect(screen.getByRole("link", { name: /კაბები/ })).toHaveAttribute("href", "/catalog/women")
     expect(readFileSync("components/listings/MobileFiltersDrawer.tsx", "utf8")).toContain('name="topic"')
   })
 })

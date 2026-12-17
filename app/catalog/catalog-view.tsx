@@ -9,7 +9,7 @@ import { after } from "next/server"
 import AdSlotRow from "@/components/ads/AdSlotRow"
 import SiteHeader from "@/components/layout/SiteHeader"
 import Link from "next/link"
-import { buildCatalogUrl, getCatalogSubcategories } from "@/lib/catalog-urls"
+import { buildCatalogUrl } from "@/lib/catalog-urls"
 import CatalogLandingFilters from "@/components/listings/CatalogLandingFilters"
 import PerfumeBrandCarousel from "@/components/listings/PerfumeBrandCarousel"
 import CatalogPagination from "@/components/listings/CatalogPagination"
@@ -265,8 +265,9 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
   const landing = landingFromParams(params)
   const catalogSeo = resolveCatalogSeo(params, await getLandingSeoContext(landing))
-  // Sections with sub-pages show them as crawlable links above the listings.
-  const showSubcategoryNav = getCatalogSubcategories(category).length > 0
+  // Only perfumery shows sub-category cards. Topic pages (women/dresses, …) are
+  // search landings: the owner does not want a row of links to them in the section.
+  const showSubcategoryNav = category === "perfume"
   const onlyLandingFilters = landing
     ? Object.keys(filterValuesFromUrl).every((key) => {
         const value = filterValuesFromUrl[key as keyof typeof filterValuesFromUrl]
@@ -342,7 +343,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
           {!queryError ? <CatalogPageHeader totalCount={totalCount} categorySeo={catalogSeo.headerSeo} hideCount={Boolean(landing)} /> : null}
 
           {showSubcategoryNav ? (
-            <CatalogSubcategoryNav parent={category} active={landing?.subcategory ?? null} />
+            <CatalogSubcategoryNav active={landing?.subcategory ?? null} />
           ) : null}
 
           <CatalogLandingFilters
