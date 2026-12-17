@@ -47,6 +47,8 @@ function getFlashMessage(params: MyListingsSearchParams) {
       return "განცხადება წაიშალა."
     case "payment_history":
       return "ამ განცხადების წაშლა შეუძლებელია, რადგან მას რეალური VIP/გადახდის ისტორია აქვს. საჭიროების შემთხვევაში გადაიტანე არქივში."
+    case "open_payment":
+      return "ამ განცხადებაზე VIP-ის გადახდა დაწყებულია, ამიტომ ჯერ ვერ წაიშლება. გადაიტანე არქივში ან სცადე 12 საათში."
     case "rate_limited":
       return "ძალიან ბევრი წაშლის მცდელობა დაფიქსირდა. ცოტა ხანში სცადე ხელახლა."
     case "error":
@@ -83,7 +85,7 @@ export default async function DashboardListingsPage({
   const rangeFrom = (page - 1) * MY_LISTINGS_PAGE_SIZE
   const rangeTo = rangeFrom + MY_LISTINGS_PAGE_SIZE - 1
   const flashMessage = getFlashMessage(params)
-  const flashIsWarning = ["payment_history", "rate_limited", "error"].includes(readParam(params.flash))
+  const flashIsWarning = ["payment_history", "open_payment", "rate_limited", "error"].includes(readParam(params.flash))
 
   const { supabase, user } = await requireAuthenticatedUser(
     getMyListingsPath(activeFilter, page, publicId)

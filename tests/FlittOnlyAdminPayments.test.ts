@@ -84,10 +84,9 @@ describe("Flitt-only admin payment operations", () => {
     expect(payments).toContain("Callback მოვიდა, მაგრამ Flitt ჯერ processing-ს აბრუნებს")
     expect(payments).toContain("Approved verification")
     expect(paymentActions).toContain("refreshFlittPaymentAttemptAction")
-    expect(paymentActions).toContain("fetchFlittOrderStatus")
-    expect(paymentActions).toContain('"admin_status_api"')
-    expect(paymentActions).toContain("finalizeFlittBoostPayment")
-    expect(paymentActions).toContain("finalizeFlittAdPayment")
+    expect(paymentActions).toContain("syncFlittAttempt(attempt)")
+    // The database CHECK accepts only "status_api"; anything else breaks recovery.
+    expect(paymentActions).not.toContain("admin_status_api")
     expect(paymentActions).not.toContain("FLITT_SECRET_KEY")
   })
 

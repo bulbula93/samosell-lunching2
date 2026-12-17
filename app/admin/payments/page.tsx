@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { refreshFlittPaymentAttemptAction } from "@/app/admin/payments/actions"
+import { refreshFlittPaymentAttemptAction, refundFlittBoostAction } from "@/app/admin/payments/actions"
 import StatCard from "@/components/shared/StatCard"
 import { requireAdminUser } from "@/lib/auth"
 import { getFlittReadiness } from "@/lib/flitt"
@@ -104,6 +104,11 @@ function flashLabel(value?: string) {
     case "flitt_check_invalid": return "ტრანზაქციის ID არასწორია."
     case "flitt_check_missing": return "ტრანზაქცია ვერ მოიძებნა."
     case "flitt_check_unsupported": return "ამ ჩანაწერზე provider check დაუშვებელია."
+    case "flitt_refunded": return "თანხა სრულად დაბრუნდა და პაკეტი გაითიშა."
+    case "flitt_refund_processing": return "Flitt-მა დაბრუნება მიიღო, საბოლოო სტატუსი ჯერ არ შეცვლილა. რამდენიმე წუთში დააჭირე სტატუსის გადამოწმებას."
+    case "flitt_refund_failed": return "დაბრუნება ვერ დადასტურდა. გაიმეორე: ერთი შეკვეთის თანხა ორჯერ არ დაბრუნდება. თუ ისევ ვერ შესრულდა, შეამოწმე Flitt-ის კაბინეტი."
+    case "flitt_refund_confirm": return "დასაბრუნებლად ჯერ მონიშნე დადასტურება."
+    case "flitt_refund_unavailable": return "ამ გადახდის დაბრუნება აქედან შეუძლებელია."
     case "flitt_check_error": return "Flitt provider status-ის გადამოწმება ვერ შესრულდა. Runtime logs-ში ჩაიწერა ტექნიკური მიზეზი."
     default: return ""
   }
@@ -473,7 +478,7 @@ export default async function AdminPaymentsPage({
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {attempt.status === "pending" ? (
+                {attempt.status !== "reversed" ? (
                   <form action={refreshFlittPaymentAttemptAction}>
                     <input type="hidden" name="attemptId" value={attempt.id} />
                     <input type="hidden" name="nextPath" value={currentPath} />
@@ -504,6 +509,18 @@ export default async function AdminPaymentsPage({
                 </p>
               ) : null}
             </div>
+
+            {attempt.status === "approved" && attempt.purpose === "boost_order" ? (
+              <form action={refundFlittBoostAction} className="mt-4 flex flex-wrap items-center gap-3 rounded-[1.2rem] border border-line px-4 py-3 text-sm">
+                <input type="hidden" name="attemptId" value={attempt.id} />
+                <input type="hidden" name="nextPath" value={currentPath} />
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" name="confirmRefund" value="yes" required />
+                  ვადასტურებ: {formatAmount(attempt.amount, attempt.currency)} სრულად დაბრუნდეს და პაკეტი გაითიშოს
+                </label>
+                <button className="inline-flex items-center justify-center rounded-full border border-red-200 bg-white px-5 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50">თანხის დაბრუნება</button>
+              </form>
+            ) : null}
 
             <div className="mt-4 grid gap-3 text-sm md:grid-cols-2 xl:grid-cols-4">
               <div className="rounded-[1rem] bg-surface-alt px-4 py-3">
