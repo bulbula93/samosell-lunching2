@@ -21,7 +21,7 @@ export type ChatOfferSummary = {
   status: "pending" | "accepted" | "rejected" | "withdrawn" | "released" | "completed"
   created_at: string
   responded_at: string | null
-  initiated_by?: "buyer" | "seller"
+  initiated_by: "buyer" | "seller"
 }
 
 function offerStatusLabel(status: ChatOfferSummary["status"]) {
@@ -68,7 +68,7 @@ export default function ChatCommercePanel({
     [initialOffers],
   )
   // The party that did not make the pending offer answers it.
-  const offerToAnswer = pendingOffer && (pendingOffer.initiated_by ?? "buyer") !== role ? pendingOffer : null
+  const offerToAnswer = pendingOffer && pendingOffer.initiated_by !== role ? pendingOffer : null
   const reservationForThisBuyer = listingStatus === "reserved" && reservedForUserId === buyerId
   const reservationForOtherBuyer = listingStatus === "reserved" && Boolean(reservedForUserId) && reservedForUserId !== buyerId
   const genericReservation = listingStatus === "reserved" && !reservedForUserId

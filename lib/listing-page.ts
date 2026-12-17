@@ -481,8 +481,9 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
     sellerActiveListingsCount: sellerActiveCountResponse.count ?? 0,
     similarItems,
     favoriteIds: (favoritesResponse.data ?? []).map((item) => item.listing_id),
-    favoriteOffer: favoriteOfferResponse.data && Number(favoriteOfferResponse.data.amount) < Number(listing.price)
-      ? { ...favoriteOfferResponse.data, amount: Number(favoriteOfferResponse.data.amount) } as ViewerFavoriteOffer
+    favoriteOffer: favoriteOfferResponse.data
+      ? { ...favoriteOfferResponse.data, // Same rule as respond_favorite_offer: a later public price drop wins.
+          amount: Math.min(Number(favoriteOfferResponse.data.amount), Number(listing.price)) } as ViewerFavoriteOffer
       : null,
     isFavorited: Boolean(favoriteRowResponse.data),
     isAuthenticated: Boolean(user),

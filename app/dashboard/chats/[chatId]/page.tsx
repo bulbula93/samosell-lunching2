@@ -139,6 +139,7 @@ export default async function ChatThreadPage({
     status: offer.status as ChatOfferSummary["status"],
     created_at: offer.created_at,
     responded_at: offer.responded_at,
+    initiated_by: offer.initiated_by === "seller" ? "seller" : "buyer",
   }))
 
   return (

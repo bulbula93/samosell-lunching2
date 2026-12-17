@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -94,6 +95,11 @@ describe("FavoriteOfferControl", () => {
 })
 
 describe("ChatCommercePanel", () => {
+  it("gets the offer initiator from the chat page", () => {
+    const page = readFileSync("app/dashboard/chats/[chatId]/page.tsx", "utf8")
+    expect(page.slice(page.indexOf("const offers: ChatOfferSummary[]"))).toContain("initiated_by: offer.initiated_by")
+  })
+
   const offer = (initiated_by: "buyer" | "seller"): ChatOfferSummary => ({ id: "o1", amount: 80, currency: "GEL", status: "pending", created_at: "", responded_at: null, initiated_by })
   const props = { chatId: "c1", buyerId: "b1", currentUserId: "b1", listingStatus: "active", listingPrice: 100, currency: "GEL", reservedForUserId: null, soldToUserId: null }
 
