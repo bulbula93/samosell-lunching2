@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { makeListingOfferAction, respondFavoriteOfferAction } from "@/app/dashboard/chats/commerce-actions"
 import OfferAmountForm from "@/components/listings/OfferAmountForm"
 import { formatPrice } from "@/lib/listings"
+import { offerDeadlineLabel } from "@/lib/offers"
 
 export type ViewerFavoriteOffer = { id: string; amount: number; expires_at: string }
 
@@ -68,7 +69,7 @@ export default function ListingOfferPanel({
         <section aria-label="გამყიდველის შეთავაზება" className="mb-3 rounded-2xl border border-brand/25 bg-brand-soft/40 p-4">
           <p className="text-sm font-black text-text">გამყიდველი გთავაზობს {formatPrice(favoriteOffer.amount, currency)}</p>
           <p className="mt-1 text-xs leading-5 text-text-soft">
-            ფასი: {formatPrice(price, currency)} · მოქმედებს {new Intl.DateTimeFormat("ka-GE", { day: "numeric", month: "long", timeZone: "Asia/Tbilisi" }).format(new Date(favoriteOffer.expires_at))}-მდე.
+            ფასი: {formatPrice(price, currency)} · მოქმედებს {offerDeadlineLabel(favoriteOffer.expires_at)}.
             მიღებისას ნივთი შენთვის დაიჯავშნება.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">

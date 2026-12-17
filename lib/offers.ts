@@ -19,3 +19,11 @@ export function quickOfferAmounts(price: number, percents: readonly number[] = [
 export function offerMessage(amount: number) {
   return `გთავაზობ ${Number.isInteger(amount) ? amount : amount.toFixed(2)} ₾-ს.`
 }
+
+const MONTHS_KA = ["იანვრამდე", "თებერვლამდე", "მარტამდე", "აპრილამდე", "მაისამდე", "ივნისამდე", "ივლისამდე", "აგვისტომდე", "სექტემბრამდე", "ოქტომბრამდე", "ნოემბრამდე", "დეკემბრამდე"]
+
+/** "24 დეკემბრამდე" in Tbilisi time (UTC+4). Not Intl: Node and Chrome format ka-GE differently, which breaks hydration. */
+export function offerDeadlineLabel(expiresAt: string) {
+  const date = new Date(new Date(expiresAt).getTime() + 4 * 3_600_000)
+  return Number.isNaN(date.getTime()) ? "" : `${date.getUTCDate()} ${MONTHS_KA[date.getUTCMonth()]}`
+}

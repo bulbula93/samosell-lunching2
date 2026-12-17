@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }))
 import ChatCommercePanel, { type ChatOfferSummary } from "@/components/chat/ChatCommercePanel"
 import FavoriteOfferControl from "@/components/dashboard/FavoriteOfferControl"
 import ListingOfferPanel from "@/components/listings/ListingOfferPanel"
-import { normalizeOfferAmount, quickOfferAmounts } from "@/lib/offers"
+import { normalizeOfferAmount, offerDeadlineLabel, quickOfferAmounts } from "@/lib/offers"
 
 beforeEach(() => { vi.clearAllMocks(); window.history.replaceState(null, "", "/listing/kaba") })
 
@@ -23,6 +23,10 @@ describe("offer amounts", () => {
   it("normalises decimals and rejects anything that is not a positive amount", () => {
     expect(normalizeOfferAmount("80,5")).toBe(80.5)
     for (const bad of ["", "0", "-5", "abc", "0.001", null, Infinity]) expect(normalizeOfferAmount(bad)).toBeNull()
+  })
+  it("writes the deadline in Tbilisi time", () => {
+    expect(offerDeadlineLabel("2026-12-24T21:00:00Z")).toBe("25 დეკემბრამდე")
+    expect(offerDeadlineLabel("x")).toBe("")
   })
   it("suggests distinct discounts below the price", () => {
     expect(quickOfferAmounts(100).map((item) => item.amount)).toEqual([90, 85, 80])
