@@ -478,15 +478,14 @@ export default async function AdminPaymentsPage({
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {attempt.status !== "reversed" ? (
-                  <form action={refreshFlittPaymentAttemptAction}>
-                    <input type="hidden" name="attemptId" value={attempt.id} />
-                    <input type="hidden" name="nextPath" value={currentPath} />
-                    <button className="ui-btn-primary">
-                      Flitt-ში სტატუსის გადამოწმება
-                    </button>
-                  </form>
-                ) : null}
+                {/* Also for reversed: repeats switching the package off if that step failed. */}
+                <form action={refreshFlittPaymentAttemptAction}>
+                  <input type="hidden" name="attemptId" value={attempt.id} />
+                  <input type="hidden" name="nextPath" value={currentPath} />
+                  <button className="ui-btn-primary">
+                    Flitt-ში სტატუსის გადამოწმება
+                  </button>
+                </form>
                 {attempt.boost_order_id ? (
                   <Link href="/admin/boosts" className="ui-btn-secondary">
                     Boost-ების მართვა

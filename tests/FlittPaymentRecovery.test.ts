@@ -73,6 +73,8 @@ function database() {
         is: (k: string, v: unknown) => { filters.push((r) => (r[k] ?? null) === v); return query },
         in: (k: string, v: unknown[]) => { filters.push((r) => v.includes(r[k])); return query },
         lte: (k: string, v: string) => { filters.push((r) => String(r[k]) <= v); return query },
+        gte: (k: string, v: string) => { filters.push((r) => String(r[k]) >= v); return query },
+        lt: (k: string, v: string) => { filters.push((r) => String(r[k]) < v); return query },
         update: (v: Row) => { values = v; return query },
         insert: (v: Row) => { values = v; insert = true; return query },
         maybeSingle: async () => { const r = result(); return { data: r.data?.[0] ?? null, error: r.error } },
@@ -204,6 +206,13 @@ describe("admin operations", () => {
     await expect(refundFlittBoostAction(form({ attemptId: ATTEMPT, confirmRefund: "yes" }))).rejects.toThrow("flash=flitt_refunded")
     expect(mocks.reverse).toHaveBeenCalledWith(expect.objectContaining({ amount: 990, reverseId: `boostref-${ORDER}` }))
     expect(`boostref-${ORDER}`.length).toBeLessThanOrEqual(50)
+    expect(order().status).toBe("cancelled")
+  })
+
+  it("switches the package off on a repeated check if that step failed after the refund", async () => {
+    attempt().status = "reversed"; Object.assign(order(), { status: "active", paid_at: ago(5) })
+    flittSays("reversed")
+    await expect(refreshFlittPaymentAttemptAction(form({ attemptId: ATTEMPT }))).rejects.toThrow("flitt_check_reversed")
     expect(order().status).toBe("cancelled")
   })
 

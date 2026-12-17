@@ -95,8 +95,8 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 
 /**
- * Recovers orders whose Flitt callback was lost. Costs one or two small queries
- * when nothing is waiting. Orders older than 48 hours are retried once a day.
+ * Recovers orders whose Flitt callback was lost. Costs three small indexed
+ * queries when nothing is waiting. Orders older than 48 hours are retried once a day.
  */
 export async function reconcileFlittPayments(limit = 4) {
   if (!getFlittReadiness().liveEnabled) return { enabled: false, attempted: 0, failed: 0 }
@@ -104,15 +104,18 @@ export async function reconcileFlittPayments(limit = 4) {
   const started = Date.now()
   const admin = createAdminClient()
   const recent = new Date(started - 10 * MINUTE).toISOString()
-  const [boosts, ads] = await Promise.all([
-    admin
-      .from("listing_boost_orders")
-      .select("id, created_at, last_payment_sync_at")
-      .eq("payment_provider", "flitt")
-      .in("status", ["pending_payment", "under_review", "approved"])
-      .or(`last_payment_sync_at.is.null,last_payment_sync_at.lte.${recent}`)
-      .order("last_payment_sync_at", { ascending: true, nullsFirst: true })
-      .limit(50),
+  const freshSince = new Date(started - 48 * HOUR).toISOString()
+  const openOrders = () => admin
+    .from("listing_boost_orders")
+    .select("id")
+    .eq("payment_provider", "flitt")
+    .in("status", ["pending_payment", "under_review", "approved"])
+    .order("last_payment_sync_at", { ascending: true })
+    .limit(limit)
+  // Separate queries, so a backlog of old orders can never hide a fresh payment.
+  const [fresh, old, ads] = await Promise.all([
+    openOrders().gte("created_at", freshSince).lte("last_payment_sync_at", recent),
+    openOrders().lt("created_at", freshSince).lte("last_payment_sync_at", new Date(started - 24 * HOUR).toISOString()),
     admin
       .from("flitt_payment_attempts")
       .select(FLITT_SYNC_ATTEMPT_COLUMNS)
@@ -123,16 +126,11 @@ export async function reconcileFlittPayments(limit = 4) {
       .order("updated_at", { ascending: true })
       .limit(1),
   ])
-  if (boosts.error) throw boosts.error
+  if (fresh.error) throw fresh.error
+  if (old.error) throw old.error
   if (ads.error) throw ads.error
 
-  const dueIds = (boosts.data ?? [])
-    .filter((order) => {
-      if (started - Date.parse(order.created_at) < 48 * HOUR || !order.last_payment_sync_at) return true
-      return started - Date.parse(order.last_payment_sync_at) >= 24 * HOUR
-    })
-    .slice(0, limit)
-    .map((order) => String(order.id))
+  const dueIds = [...(fresh.data ?? []), ...(old.data ?? [])].slice(0, limit).map((order) => String(order.id))
 
   let attempts = (ads.data ?? []) as FlittSyncAttempt[]
   if (dueIds.length > 0) {
