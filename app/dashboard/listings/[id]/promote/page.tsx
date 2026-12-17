@@ -11,7 +11,9 @@ import {
   boostProductName,
   boostStatusLabel,
   buildSuggestedBoostReference,
+  flittStatusLabel,
   formatDateOnly,
+  paymentFailureReasonLabel,
   paymentMethodLabel,
   placementLabel,
   promotionStateFromListing,
@@ -412,10 +414,10 @@ export default async function DashboardListingPromotePage({
                 <div className="rounded-[1rem] bg-white px-4 py-3 text-sm text-text-soft"><span className="font-semibold text-text">რეფერენსი:</span> {order.payment_reference || "—"}</div>
                 <div className="rounded-[1rem] bg-white px-4 py-3 text-sm text-text-soft"><span className="font-semibold text-text">შეიქმნა:</span> {formatDateOnly(order.created_at)}</div>
                 <div className="rounded-[1rem] bg-white px-4 py-3 text-sm text-text-soft"><span className="font-semibold text-text">ვადა:</span> {order.ends_at ? formatDateOnly(order.ends_at) : "—"}</div>
-                {order.provider_status ? <div className="rounded-[1rem] bg-white px-4 py-3 text-sm text-text-soft"><span className="font-semibold text-text">{order.payment_provider === "tbc_checkout" ? "TBC სტატუსი:" : "გადახდის სტატუსი:"}</span> {order.payment_provider === "tbc_checkout" ? tbcProviderStatusLabel(order.provider_status) : order.provider_status}</div> : null}
+                {order.provider_status ? <div className="rounded-[1rem] bg-white px-4 py-3 text-sm text-text-soft"><span className="font-semibold text-text">{order.payment_provider === "tbc_checkout" ? "TBC სტატუსი:" : "გადახდის სტატუსი:"}</span> {order.payment_provider === "tbc_checkout" ? tbcProviderStatusLabel(order.provider_status) : flittStatusLabel(order.provider_status)}</div> : null}
                 {order.last_payment_sync_at ? <div className="rounded-[1rem] bg-white px-4 py-3 text-sm text-text-soft"><span className="font-semibold text-text">ბოლო სინქი:</span> {formatDateOnly(order.last_payment_sync_at)}</div> : null}
               </div>
-              {order.failure_reason ? <div className="mt-3 rounded-[1rem] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">გადახდის მიზეზი: {order.failure_reason}</div> : null}
+              {order.failure_reason ? <div className="mt-3 rounded-[1rem] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">გადახდის მიზეზი: {paymentFailureReasonLabel(order.failure_reason)}</div> : null}
               {order.notes ? <div className="mt-3 rounded-[1rem] bg-white px-4 py-3 text-sm text-text-soft">შენი შენიშვნა: {order.notes}</div> : null}
               {order.admin_note ? <div className="mt-3 rounded-[1rem] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">ადმინის შენიშვნა: {order.admin_note}</div> : null}
               <BoostCheckoutRecovery order={order} nextPath={`/dashboard/listings/${listing.id}/promote`} enabled={flittEnabled && listing.status === "active"} />

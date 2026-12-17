@@ -5,7 +5,7 @@ import Link from "next/link"
 import SmartImage from "@/components/shared/SmartImage"
 import StatCard from "@/components/shared/StatCard"
 import { adminReviewBoostOrderAction } from "@/app/dashboard/boosts/actions"
-import { boostProductName, boostStatusLabel, formatDateOnly, paymentMethodLabel } from "@/lib/boosts"
+import { boostProductName, boostStatusLabel, formatDateOnly, paymentFailureReasonLabel, paymentMethodLabel } from "@/lib/boosts"
 import { reconcileExpiredBoostOrders } from "@/lib/boost-reconciliation"
 import { requireAdminUser } from "@/lib/auth"
 import type { BoostOrder } from "@/types/boost"
@@ -203,7 +203,7 @@ export default async function AdminBoostsPage({ searchParams }: { searchParams?:
                   {order.cancelled_at ? <div className="rounded-[1.2rem] bg-surface-alt px-4 py-3 text-sm text-text-soft"><span className="font-semibold text-text">გაუქმდა:</span> {formatDateOnly(order.cancelled_at)}</div> : null}
                 </div>
 
-                {order.failure_reason ? <div className="mt-3 rounded-[1.2rem] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Payment მიზეზი: {order.failure_reason}</div> : null}
+                {order.failure_reason ? <div className="mt-3 rounded-[1.2rem] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Payment მიზეზი: {paymentFailureReasonLabel(order.failure_reason)}</div> : null}
                 {order.notes ? <div className="mt-3 rounded-[1.2rem] bg-surface-alt px-4 py-3 text-sm text-text-soft">გამყიდველის შენიშვნა: {order.notes}</div> : null}
                 {order.admin_note ? <div className="mt-3 rounded-[1.2rem] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">ადმინის შენიშვნა: {order.admin_note}</div> : null}
               </div>

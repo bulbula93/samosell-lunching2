@@ -94,6 +94,7 @@ export async function refundFlittBoostAction(formData: FormData) {
   const nextPath = String(formData.get("nextPath") ?? "/admin/payments")
   if (formData.get("confirmRefund") !== "yes") paymentsRedirect(nextPath, "flitt_refund_confirm")
   const attempt = await loadLiveFlittAttempt(formData, nextPath)
+  if (attempt.status === "reversed") paymentsRedirect(nextPath, "flitt_already_refunded")
   if (attempt.purpose !== "boost_order" || !attempt.boost_order_id || attempt.status !== "approved") {
     paymentsRedirect(nextPath, "flitt_refund_unavailable")
   }

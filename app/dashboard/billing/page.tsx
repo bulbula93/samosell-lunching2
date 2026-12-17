@@ -6,7 +6,7 @@ import SmartImage from "@/components/shared/SmartImage"
 import UiPageHeader from "@/components/shared/UiPageHeader"
 import UiEmptyState from "@/components/shared/UiEmptyState"
 import BoostCheckoutRecovery from "@/components/payments/BoostCheckoutRecovery"
-import { boostProductName, boostStatusLabel, formatDateOnly, paymentMethodLabel } from "@/lib/boosts"
+import { boostProductName, boostStatusLabel, flittStatusLabel, formatDateOnly, paymentFailureReasonLabel, paymentMethodLabel } from "@/lib/boosts"
 import { reconcileExpiredBoostOrders } from "@/lib/boost-reconciliation"
 import { getBoostPaymentConfig } from "@/lib/boost-payment-config"
 import { isRefundRequestEligible, refundStatusLabel } from "@/lib/payment-status"
@@ -226,13 +226,13 @@ export default async function DashboardBillingPage({ searchParams }: { searchPar
                 <div>აქტივაციის სტატუსი: <span className="font-medium text-text">{boostStatusLabel(order.status, order.ends_at)}</span></div>
                 <div>დაწყება: {order.starts_at ? formatDateOnly(order.starts_at) : "—"}</div>
                 <div>დასრულება: {order.ends_at ? formatDateOnly(order.ends_at) : "—"}</div>
-                {order.provider_status ? <div>გადახდის სტატუსი: <span className="font-medium text-text">{order.payment_provider === "tbc_checkout" ? tbcProviderStatusLabel(order.provider_status) : order.provider_status}</span></div> : <div>გადახდის სტატუსი: <span className="font-medium text-text">{order.approved_at ? "დადასტურებული" : "მოლოდინში"}</span></div>}
+                {order.provider_status ? <div>გადახდის სტატუსი: <span className="font-medium text-text">{order.payment_provider === "tbc_checkout" ? tbcProviderStatusLabel(order.provider_status) : flittStatusLabel(order.provider_status)}</span></div> : <div>გადახდის სტატუსი: <span className="font-medium text-text">{order.approved_at ? "დადასტურებული" : "მოლოდინში"}</span></div>}
                 {order.checkout_session_started_at ? <div>Checkout დაიწყო: {formatDateOnly(order.checkout_session_started_at)}</div> : null}
                 {order.last_payment_sync_at ? <div>ბოლო სინქი: {formatDateOnly(order.last_payment_sync_at)}</div> : null}
                 {order.paid_at ? <div>გადახდილია: {formatDateOnly(order.paid_at)}</div> : null}
                 {order.cancelled_at ? <div>გაუქმდა: {formatDateOnly(order.cancelled_at)}</div> : null}
               </div>
-              {order.failure_reason ? <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">გადახდის მიზეზი: {order.failure_reason}</div> : null}
+              {order.failure_reason ? <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">გადახდის მიზეზი: {paymentFailureReasonLabel(order.failure_reason)}</div> : null}
               {order.notes ? <div className="mt-3 rounded-2xl bg-surface-alt px-3 py-2 text-sm text-text-soft">შენი შენიშვნა: {order.notes}</div> : null}
               {order.admin_note ? <div className="mt-3 rounded-2xl bg-amber-50 px-3 py-2 text-sm text-amber-900">ადმინის შენიშვნა: {order.admin_note}</div> : null}
               {refundMap.get(order.id) ? <div className="mt-3 rounded-2xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">დაბრუნების სტატუსი: {refundStatusLabel(refundMap.get(order.id)?.status)}</div> : null}
