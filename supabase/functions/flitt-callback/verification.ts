@@ -119,7 +119,7 @@ function mapStatus(value: unknown): FlittAttemptStatus {
 
 export function resolveStatus(current: FlittAttemptStatus, incoming: FlittAttemptStatus): FlittAttemptStatus {
   if (current === "reversed" || incoming === "reversed") return "reversed";
-  if (current === "approved") return "approved";
+  if (current === "approved" || incoming === "approved") return "approved";
   if (["declined", "expired", "failed"].includes(current)) return current;
   return incoming;
 }

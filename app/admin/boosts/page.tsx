@@ -39,6 +39,10 @@ function flashLabel(value?: string) {
     case "not_found": return "ჩანაწერი ვერ მოიძებნა."
     case "missing": return "აუცილებელი ველები აკლია."
     case "bad_product": return "არასწორი პროდუქტის კონფიგურაცია."
+    case "flitt_payment_open": return "ჯერ ვერ უარყოფ: გადახდის ბმული აქტიურია და მომხმარებელს შეუძლია გადაიხადოს. ვადის გასვლისას შეკვეთა თავად დაიხურება."
+    case "flitt_synced": return "Flitt-ში გადახდას უკვე აქვს საბოლოო შედეგი და შეკვეთის სტატუსი განახლდა."
+    case "flitt_check_error": return "Flitt-თან გადამოწმება ვერ მოხერხდა, ამიტომ შეკვეთა არ უარყოფილა. სცადე მოგვიანებით."
+    case "tbc_sync_required": return "ბარათით გადახდა ხელით ვერ გააქტიურდება, ის ავტომატურად დასტურდება."
     case "invalid_status": return "ამ სტატუსის მქონე შეკვეთაზე მოქმედება აღარ შეიძლება."
     default: return value ? decodeURIComponent(value) : ""
   }

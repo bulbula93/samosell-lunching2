@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { reconcileFlittPayments } from "@/lib/flitt-sync"
 import { reconcilePendingTbcOrders, reconcileProcessingTbcRefunds } from "@/lib/tbc-sync"
 
 export const dynamic = "force-dynamic"
@@ -30,6 +31,16 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 })
   }
 
+  // The existing 15-minute schedule also recovers Flitt, the live provider, so no
+  // second cron is needed. A Flitt problem must not stop the TBC part.
+  let flitt: Awaited<ReturnType<typeof reconcileFlittPayments>> | { error: true }
+  try {
+    flitt = await reconcileFlittPayments()
+  } catch (error) {
+    console.error("[flitt] protected reconciliation failed", error instanceof Error ? error.message : "unknown error")
+    flitt = { error: true }
+  }
+
   try {
     // Keep the batch small enough to stay comfortably within the function
     // duration even if TBC status calls approach their network timeout.
@@ -37,7 +48,8 @@ export async function GET(request: Request) {
     const payments = await reconcilePendingTbcOrders(2)
 
     return NextResponse.json({
-      ok: true,
+      ok: !("error" in flitt),
+      flitt,
       payments,
       refunds,
     })

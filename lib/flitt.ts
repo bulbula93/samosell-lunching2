@@ -332,7 +332,8 @@ export function mapFlittOrderStatus(value: unknown): FlittAttemptStatus {
 export function resolveFlittAttemptStatus(current: FlittAttemptStatus, incoming: FlittAttemptStatus) {
   if (current === "reversed") return "reversed"
   if (incoming === "reversed") return "reversed"
-  if (current === "approved") return "approved"
+  // Money was taken: a verified approval must win over an earlier failure.
+  if (current === "approved" || incoming === "approved") return "approved"
   if (["declined", "expired", "failed"].includes(current)) return current
   return incoming
 }

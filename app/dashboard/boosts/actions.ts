@@ -10,7 +10,8 @@ import { getBoostPaymentConfig } from "@/lib/boost-payment-config"
 import { createFlittBoostCheckoutSession } from "@/lib/flitt-boost-checkout"
 import type { BoostOrder } from "@/types/boost"
 import { activateBoostOrder, reconcileExpiredBoostOrders } from "@/lib/boost-reconciliation"
-import { getFlittCheckoutConfig } from "@/lib/flitt"
+import { getFlittCheckoutConfig, getFlittReadiness } from "@/lib/flitt"
+import { FLITT_SYNC_ATTEMPT_COLUMNS, syncFlittAttempt, type FlittSyncAttempt } from "@/lib/flitt-sync"
 import { humanizeSupabaseError } from "@/lib/listings"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -92,6 +93,35 @@ async function requireAdmin() {
   if (!profile?.is_admin) redirect("/dashboard")
 
   return { supabase, user }
+}
+
+// A Flitt checkout link stays payable until Flitt closes it. Rejecting the order
+// earlier could take the seller's money without delivering the package.
+async function flittRejectionBlocker(orderId: string) {
+  const { data, error } = await createAdminClient()
+    .from("flitt_payment_attempts")
+    .select(FLITT_SYNC_ATTEMPT_COLUMNS)
+    .eq("boost_order_id", orderId)
+    .maybeSingle()
+  if (error) throw error
+  const attempt = data as FlittSyncAttempt | null
+  if (!attempt || attempt.mode !== getFlittReadiness().mode) return null
+
+  try {
+    await syncFlittAttempt(attempt)
+    const { data: order, error: orderError } = await createAdminClient()
+      .from("listing_boost_orders").select("status").eq("id", orderId).maybeSingle()
+    if (orderError) throw orderError
+    return ["pending_payment", "under_review", "approved"].includes(String(order?.status)) ? "flitt_payment_open" : "flitt_synced"
+  } catch (syncError) {
+    console.error("[flitt] status check before rejection failed", {
+      orderId,
+      message: syncError instanceof Error ? syncError.message : "unknown_error",
+    })
+    // Links live 10 hours. After a day an order unknown to Flitt is safe to close.
+    const closed = attempt.status !== "approved" && Date.now() - Date.parse(attempt.created_at) > 24 * 60 * 60 * 1000
+    return closed ? null : "flitt_check_error"
+  }
 }
 
 async function getOwnedListing(supabase: Awaited<ReturnType<typeof createClient>>, listingId: string, sellerId: string) {
@@ -444,6 +474,14 @@ export async function adminReviewBoostOrderAction(formData: FormData) {
       if (reviewError) throw reviewError
     } else if (decision === "reject") {
       if (!reviewableStatuses.includes(orderRow.status)) redirect(withFlash(nextPath, "invalid_status"))
+      if (orderRow.payment_provider === "flitt") {
+        const blocker = await flittRejectionBlocker(orderId)
+        if (blocker) {
+          revalidatePath("/admin/boosts")
+          revalidatePath("/dashboard/billing")
+          redirect(withFlash(nextPath, blocker))
+        }
+      }
       const { error: rejectError } = await createAdminClient()
         .from("listing_boost_orders")
         .update({ status: "rejected", admin_note: adminNote || null, reviewed_by: user.id, approved_at: null })

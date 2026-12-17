@@ -480,6 +480,23 @@ export async function deleteListingAction(formData: FormData) {
     redirect(buildRedirect(filter, "payment_history"))
   }
 
+  // Deleting the listing would also delete the payment record behind a checkout
+  // link that can still be paid. Links live 10 hours; the margin is two more.
+  const { data: openPayments, error: openPaymentsError } = await supabase
+    .from("listing_boost_orders")
+    .select("id")
+    .eq("listing_id", listingId)
+    .eq("seller_id", user.id)
+    .eq("payment_provider", "flitt")
+    .in("status", ["pending_payment", "under_review", "approved"])
+    .gt("checkout_session_started_at", new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString())
+    .limit(1)
+  if (openPaymentsError) {
+    console.error("listing_delete_open_payment_lookup_failed", openPaymentsError.message)
+    redirect(buildRedirect(filter, "error"))
+  }
+  if ((openPayments ?? []).length > 0) redirect(buildRedirect(filter, "open_payment"))
+
   const { data: listingImages, error: imagesError } = await supabase
     .from("listing_images")
     .select("image_url")
@@ -502,6 +519,9 @@ export async function deleteListingAction(formData: FormData) {
   const { error: deleteError } = await supabase.from("listings").delete().eq("id", listingId).eq("seller_id", user.id)
   if (deleteError?.message.includes("listing_has_payment_history")) {
     redirect(buildRedirect(filter, "payment_history"))
+  }
+  if (deleteError?.message.includes("listing_has_open_payment")) {
+    redirect(buildRedirect(filter, "open_payment"))
   }
   if (deleteError) {
     console.error("listing_delete_database_failed", deleteError.message)

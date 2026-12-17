@@ -1,10 +1,9 @@
 import Link from "next/link"
 import UiPageHeader from "@/components/shared/UiPageHeader"
 import { createClient } from "@/lib/supabase/server"
-import { createAdminClient } from "@/lib/supabase/admin"
 import { failFlittAdPayment, finalizeFlittAdPayment, reverseFlittAdPayment } from "@/lib/flitt-ad"
-import { finalizeFlittBoostPayment } from "@/lib/flitt-boost"
-import { fetchFlittOrderStatus, type FlittAttemptStatus } from "@/lib/flitt"
+import { ensureFlittBoostActivated, failFlittBoostPayment, isFlittTerminalFailure } from "@/lib/flitt-boost"
+import { FLITT_SYNC_ATTEMPT_COLUMNS, syncFlittAttempt, type FlittSyncAttempt } from "@/lib/flitt-sync"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
@@ -21,17 +20,7 @@ function statusText(status?: string | null) {
   }
 }
 
-type PaymentAttempt = {
-  status: FlittAttemptStatus
-  amount: number
-  currency: string
-  merchant_id: string
-  provider_payment_id: string | null
-  boost_order_id: string | null
-  ad_order_id: string | null
-  mode: string
-  purpose: string
-}
+type PaymentAttempt = FlittSyncAttempt & { provider_status: string | null }
 
 export default async function PaymentResultPage({
   searchParams,
@@ -54,7 +43,7 @@ export default async function PaymentResultPage({
   if (userId && safeOrder) {
     const { data } = await supabase
       .from("flitt_payment_attempts")
-      .select("status, amount, currency, merchant_id, provider_payment_id, boost_order_id, ad_order_id, mode, purpose")
+      .select(`${FLITT_SYNC_ATTEMPT_COLUMNS}, provider_status`)
       .eq("order_id", safeOrder)
       .eq("user_id", userId)
       .maybeSingle()
@@ -64,44 +53,7 @@ export default async function PaymentResultPage({
   if (userId && attempt?.status === "pending" && ["test", "live"].includes(attempt.mode) && ["sandbox_test", "boost_order", "ad_order"].includes(attempt.purpose)) {
     fallbackChecked = true
     try {
-      const verified = await fetchFlittOrderStatus({
-        orderId: safeOrder,
-        amount: attempt.amount,
-        currency: attempt.currency,
-        merchantId: attempt.merchant_id,
-        providerPaymentId: attempt.provider_payment_id,
-        status: attempt.status,
-      })
-
-      const now = new Date().toISOString()
-      const admin = createAdminClient()
-      const nextStatus = verified.nextStatus as FlittAttemptStatus
-      const independentlyApproved = nextStatus === "approved"
-        && verified.providerStatus.toLowerCase() === "approved"
-        && verified.responseStatus.toLowerCase() === "success"
-      const { error: updateError } = await admin
-        .from("flitt_payment_attempts")
-        .update({
-          provider_payment_id: attempt.provider_payment_id ?? verified.paymentId,
-          status: nextStatus,
-          provider_status: verified.providerStatus || null,
-          response_status: verified.responseStatus || null,
-          provider_verified_at: independentlyApproved ? now : null,
-          provider_verification_source: independentlyApproved ? "status_api" : null,
-          updated_at: now,
-        })
-        .eq("order_id", safeOrder)
-        .eq("user_id", userId)
-
-      if (updateError) {
-        console.error("[flitt] signed status fallback persistence failed", { code: updateError.code, orderId: safeOrder })
-      } else {
-        attempt = {
-          ...attempt,
-          provider_payment_id: attempt.provider_payment_id ?? verified.paymentId,
-          status: nextStatus,
-        }
-      }
+      attempt = { ...attempt, status: await syncFlittAttempt(attempt) }
     } catch (error) {
       console.warn("[flitt] signed status fallback unavailable", {
         orderId: safeOrder,
@@ -112,11 +64,23 @@ export default async function PaymentResultPage({
 
   if (attempt?.purpose === "boost_order" && attempt.boost_order_id && attempt.status === "approved") {
     try {
-      const activation = await finalizeFlittBoostPayment(attempt.boost_order_id)
-      boostActivated = activation.status === "active"
+      boostActivated = await ensureFlittBoostActivated(attempt.boost_order_id) === "active"
     } catch (error) {
       boostActivationFailed = true
       console.error("[flitt] approved boost status could not be finalized", {
+        orderId: safeOrder,
+        boostOrderId: attempt.boost_order_id,
+        message: error instanceof Error ? error.message : "unknown_error",
+      })
+    }
+  }
+
+  // Also repairs older orders whose attempt closed before the order did.
+  if (attempt?.purpose === "boost_order" && attempt.boost_order_id && !["approved", "reversed"].includes(attempt.status) && isFlittTerminalFailure(attempt.provider_status)) {
+    try {
+      await failFlittBoostPayment(attempt.boost_order_id, String(attempt.provider_status))
+    } catch (error) {
+      console.error("[flitt] terminal boost status could not be reconciled", {
         orderId: safeOrder,
         boostOrderId: attempt.boost_order_id,
         message: error instanceof Error ? error.message : "unknown_error",
