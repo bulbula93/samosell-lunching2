@@ -1,4 +1,5 @@
 import { isValidSellerPhone, normalizeSellerPhone } from "@/lib/phone"
+import { parseMeasurementInput, type ListingMeasurements, type MeasurementInput } from "@/lib/listing-measurements"
 import { GEORGIA_CITIES, LISTING_COLORS, isAllowedListingAttribute, standardAttributeValue } from "@/lib/marketplace-options"
 
 export const OTHER_BRAND_LABEL = "სხვა"
@@ -47,6 +48,7 @@ export type ListingFormInput = {
   color: string
   material: string
   city: string
+  measurements?: MeasurementInput
   sellerPhone: string
   publishNow: boolean
 }
@@ -68,6 +70,7 @@ export type ValidatedListingInput = {
   color: string | null
   material: string | null
   city: string | null
+  measurements: ListingMeasurements | null
   sellerPhone: string
   publishNow: boolean
 }
@@ -185,6 +188,8 @@ export function validateListingInput(
   if (!isAllowedListingAttribute(GEORGIA_CITIES, city, existing.city)) {
     fieldErrors.city = "აირჩიე ქალაქი სიიდან."
   }
+  const { measurements, error: measurementError } = parseMeasurementInput(input.measurements)
+  if (measurementError) fieldErrors.measurements = measurementError
   const sellerPhone = normalizeSellerPhone(input.sellerPhone)
 
   if (!fieldErrors.color && color && textLength(color) > LISTING_TEXT_LIMITS.colorMax) {
@@ -223,6 +228,7 @@ export function validateListingInput(
       color,
       material,
       city,
+      measurements,
       sellerPhone,
       publishNow: input.publishNow,
     },

@@ -11,6 +11,7 @@ import { enforceRateLimit } from "@/lib/rate-limit"
 import { NON_STANDARD_BRAND_MESSAGE, looksLikeNonBrandText, standardBrandName } from "@/lib/popular-brands"
 import { sizeGroupAllowedForListing } from "@/lib/marketplace-options"
 import { notifyAdminNewListing } from "@/lib/admin-activity-email"
+import type { ListingMeasurements } from "@/lib/listing-measurements"
 import {
   detectListingImageMimeType,
   EDITABLE_LISTING_STATUSES,
@@ -91,6 +92,7 @@ type OwnedListing = {
   color: string | null
   material: string | null
   city: string | null
+  measurements?: ListingMeasurements | null
   status: string
   published_at: string | null
   cover_image_url: string | null
@@ -173,7 +175,7 @@ async function getOwnedListing(
   const { data, error } = await supabase
     .from("listings")
     .select(
-      "id, seller_id, category_id, brand_id, size_id, title, slug, description, price, condition, sale_type, gender, color, material, city, status, published_at, cover_image_url"
+      "id, seller_id, category_id, brand_id, size_id, title, slug, description, price, condition, sale_type, gender, color, material, city, measurements, status, published_at, cover_image_url"
     )
     .eq("id", listingId)
     .eq("seller_id", userId)
@@ -832,6 +834,7 @@ export async function saveListingAction(input: SaveListingInput): Promise<SaveLi
       color: data.color,
       material: data.material,
       city: data.city,
+      measurements: data.measurements,
       status,
       published_at: publishedAt,
       cover_image_url: coverImageUrl,
@@ -957,6 +960,7 @@ export async function saveListingAction(input: SaveListingInput): Promise<SaveLi
         color: ownedListing.color,
         material: ownedListing.material,
         city: ownedListing.city,
+        measurements: ownedListing.measurements ?? null,
         status: ownedListing.status,
         published_at: ownedListing.published_at,
         cover_image_url: ownedListing.cover_image_url,

@@ -1,5 +1,7 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import SizePreferencesCard from "@/components/dashboard/SizePreferencesCard"
+import { normalizeSizePreferences, sizePreferenceOptions } from "@/lib/size-preferences"
 import ProfileForm from "@/components/dashboard/ProfileForm"
 import UiPageHeader from "@/components/shared/UiPageHeader"
 import { createClient } from "@/lib/supabase/server"
@@ -16,7 +18,14 @@ export default async function DashboardProfilePage({ searchParams }: { searchPar
   } = await supabase.auth.getUser()
 
   if (!user) redirect("/login?next=%2Fdashboard%2Fprofile")
-  const [profile, modeSnapshots] = await Promise.all([loadEditableProfile(supabase, user.id), loadProfileModeSnapshots(supabase, user.id)])
+  const [profile, modeSnapshots, sizesResult, preferencesResult] = await Promise.all([
+    loadEditableProfile(supabase, user.id),
+    loadProfileModeSnapshots(supabase, user.id),
+    supabase.from("sizes").select("label, group_name").order("sort_order", { ascending: true }),
+    supabase.from("user_size_preferences").select("sizes").eq("user_id", user.id).maybeSingle(),
+  ])
+  // Hidden when it cannot be read, so saving never overwrites sizes the person did not see.
+  const showSizes = !sizesResult.error && !preferencesResult.error
 
   return (
     <main className="ui-page-shell">
@@ -38,6 +47,13 @@ export default async function DashboardProfilePage({ searchParams }: { searchPar
             <span className="mt-1 block text-sm text-text-soft">მომხმარებლები, რომლებსაც შენ იწერ</span>
           </Link>
         </nav>
+      ) : null}
+
+      {showSizes ? (
+        <SizePreferencesCard
+          groups={sizePreferenceOptions(sizesResult.data ?? [])}
+          initialSizes={normalizeSizePreferences(preferencesResult.data?.sizes)}
+        />
       ) : null}
 
       <div className="mt-6">

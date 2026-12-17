@@ -11,6 +11,7 @@ import StoryRingAvatar from "@/components/stories/StoryRingAvatar"
 import type { StoryOwner } from "@/types/story"
 import ListingSocialShare from "@/components/listings/ListingSocialShare"
 import { buildListingShareCaption } from "@/lib/share-post"
+import { measurementRows } from "@/lib/listing-measurements"
 import { ka } from "@/lib/i18n/ka"
 import {
   conditionLabel,
@@ -28,6 +29,7 @@ import type { SellerReviewSummary } from "@/types/review"
 
 type ListingOverviewCardProps = {
   listing: CatalogListing
+  measurements?: unknown
   sellerProfile?: ListingSellerProfile | null
   sellerLabel: string
   sellerAvatarSrc: string | null
@@ -113,6 +115,7 @@ function buildDetailItems(listing: CatalogListing) {
 
 export default function ListingOverviewCard({
   listing,
+  measurements = null,
   sellerProfile,
   sellerLabel,
   sellerAvatarSrc,
@@ -139,6 +142,7 @@ export default function ListingOverviewCard({
   const isActive = listing.status === "active"
   const statusMessage = getStatusMessage(listing.status)
   const details = buildDetailItems(listing)
+  const measurementItems = measurementRows(measurements)
   const quickFacts = buildQuickFacts(listing)
   const description = listing.description?.trim() || ""
   // "ხელმისაწვდომია" is the default state — only reserved/sold (or VIP) earn a badge row on top.
@@ -291,6 +295,21 @@ export default function ListingOverviewCard({
                 <dd className="mt-1 break-words text-sm font-bold text-text [overflow-wrap:anywhere]">
                   {item.value}
                 </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
+      {measurementItems.length > 0 ? (
+        <section aria-labelledby="listing-measurements-heading" className="mt-6 border-t border-line pt-5">
+          <h2 id="listing-measurements-heading" className="text-lg font-black text-text">გაზომვები</h2>
+          <p className="mt-1 text-xs text-text-soft">ბრტყლად გაშლილი ნივთის ზომები, გამყიდველის მითითებით.</p>
+          <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-3">
+            {measurementItems.map((item) => (
+              <div key={item.key} className="min-w-0 border-b border-line/70 pb-3">
+                <dt className="text-xs font-semibold text-text-soft">{item.label}</dt>
+                <dd className="mt-1 text-sm font-bold text-text">{item.value}</dd>
               </div>
             ))}
           </dl>

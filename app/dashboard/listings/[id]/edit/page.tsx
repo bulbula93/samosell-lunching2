@@ -4,6 +4,7 @@ import DeleteListingCard from "@/components/dashboard/DeleteListingCard"
 import ProfilePhoneRequiredCard from "@/components/dashboard/ProfilePhoneRequiredCard"
 import { deleteListingAction } from "@/app/dashboard/listings/actions"
 import { requireAuthenticatedUser } from "@/lib/auth"
+import { measurementsToInput } from "@/lib/listing-measurements"
 import { isUuid } from "@/lib/listing-form"
 import { isValidSellerPhone } from "@/lib/phone"
 import type { ListingFormInitialData } from "@/types/marketplace"
@@ -15,7 +16,7 @@ export default async function DashboardEditListingPage({ params }: { params: Pro
   const { supabase, user } = await requireAuthenticatedUser(`/dashboard/listings/${id}/edit`)
   const { data: listing, error: listingError } = await supabase
     .from("listings")
-    .select("id, seller_id, category_id, brand_id, size_id, title, slug, description, price, condition, sale_type, gender, color, material, city, status, published_at")
+    .select("id, seller_id, category_id, brand_id, size_id, title, slug, description, price, condition, sale_type, gender, color, material, city, measurements, status, published_at")
     .eq("id", id)
     .eq("seller_id", user.id)
     .maybeSingle()
@@ -73,6 +74,7 @@ export default async function DashboardEditListingPage({ params }: { params: Pro
     color: listing.color ?? "",
     material: listing.material ?? "",
     city: listing.city ?? "",
+    measurements: measurementsToInput(listing.measurements),
     status: listing.status,
     published_at: listing.published_at,
     images: (imagesResult.data ?? []).map((image) => ({ id: image.id, image_url: image.image_url, sort_order: image.sort_order })),

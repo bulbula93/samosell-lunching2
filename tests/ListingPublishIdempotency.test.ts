@@ -120,7 +120,7 @@ beforeAll(async () => {
     create table listings (
       id uuid primary key, seller_id uuid not null, category_id integer, brand_id uuid, size_id uuid,
       title text, slug text unique, description text, price numeric, currency text, condition text,
-      sale_type text, gender text, color text, material text, city text, status text,
+      sale_type text, gender text, color text, material text, measurements jsonb, city text, status text,
       published_at timestamptz, cover_image_url text not null check (length(trim(cover_image_url))>0)
     );
     create table listing_images (id uuid primary key, listing_id uuid references listings(id) on delete cascade, image_url text not null, sort_order integer);
