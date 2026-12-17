@@ -48,7 +48,9 @@ function notificationIcon(type: string) {
     type === "review_received" ||
     type === "review_request_canceled"
   ) return "★"
-  if (type === "price_drop") return "₾"
+  if (type === "price_drop" || type === "favorite_offer") return "₾"
+  if (type === "listing_favorited") return "♥"
+  if (type === "followed_seller_listing") return "＋"
   if (type === "boost_expiry") return "VIP"
   return "•"
 }

@@ -81,7 +81,7 @@ export default async function ChatThreadPage({
     typedThread.chat_type === "listing"
       ? supabase
           .from("chat_offers")
-          .select("id, amount, currency, status, created_at, responded_at")
+          .select("id, amount, currency, status, created_at, responded_at, initiated_by")
           .eq("chat_id", chatId)
           .order("created_at", { ascending: false })
           .limit(8)

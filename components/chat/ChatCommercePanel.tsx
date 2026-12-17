@@ -6,10 +6,12 @@ import { sendChatMessageAction } from "@/app/dashboard/chats/actions"
 import {
   completeChatSaleAction,
   createChatOfferAction,
+  createSellerChatOfferAction,
   releaseChatReservationAction,
   reserveChatListingAction,
   respondChatOfferAction,
 } from "@/app/dashboard/chats/commerce-actions"
+import OfferAmountForm from "@/components/listings/OfferAmountForm"
 import { formatPrice } from "@/lib/listings"
 
 export type ChatOfferSummary = {
@@ -19,6 +21,7 @@ export type ChatOfferSummary = {
   status: "pending" | "accepted" | "rejected" | "withdrawn" | "released" | "completed"
   created_at: string
   responded_at: string | null
+  initiated_by?: "buyer" | "seller"
 }
 
 function offerStatusLabel(status: ChatOfferSummary["status"]) {
@@ -56,7 +59,6 @@ export default function ChatCommercePanel({
   initialOffers: ChatOfferSummary[]
 }) {
   const router = useRouter()
-  const [offerAmount, setOfferAmount] = useState("")
   const [busyKey, setBusyKey] = useState("")
   const [feedback, setFeedback] = useState("")
   const [feedbackError, setFeedbackError] = useState(false)
@@ -65,6 +67,8 @@ export default function ChatCommercePanel({
     () => initialOffers.find((offer) => offer.status === "pending") ?? null,
     [initialOffers],
   )
+  // The party that did not make the pending offer answers it.
+  const offerToAnswer = pendingOffer && (pendingOffer.initiated_by ?? "buyer") !== role ? pendingOffer : null
   const reservationForThisBuyer = listingStatus === "reserved" && reservedForUserId === buyerId
   const reservationForOtherBuyer = listingStatus === "reserved" && Boolean(reservedForUserId) && reservedForUserId !== buyerId
   const genericReservation = listingStatus === "reserved" && !reservedForUserId
@@ -99,16 +103,12 @@ export default function ChatCommercePanel({
     })
   }
 
-  async function submitOffer(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const amount = Number(offerAmount)
-    if (!Number.isFinite(amount) || amount <= 0 || amount > listingPrice) {
-      setFeedbackError(true)
-      setFeedback(`შეიყვანე თანხა 0-ზე მეტი და მაქსიმუმ ${formatPrice(listingPrice, currency)}.`)
-      return
-    }
-    await run("offer", () => createChatOfferAction({ chatId, amount }))
-    setOfferAmount("")
+  async function submitOffer(amount: number) {
+    const result = role === "buyer"
+      ? await createChatOfferAction({ chatId, amount })
+      : await createSellerChatOfferAction({ chatId, amount })
+    if (result.ok) router.refresh()
+    return result
   }
 
   return (
@@ -139,9 +139,33 @@ export default function ChatCommercePanel({
       >
         {feedback || `მზადაა ${currentUserId ? "" : ""}`}
       </div>
+      {offerToAnswer ? (
+        <div className="mt-2 rounded-2xl border border-brand/25 bg-brand-soft/35 p-4">
+          <div className="text-xs font-black uppercase tracking-[0.14em] text-brand">{role === "seller" ? "მყიდველი გთავაზობს" : "გამყიდველი გთავაზობს"}</div>
+          <div className="mt-1 text-xl font-black text-text">{formatPrice(offerToAnswer.amount, offerToAnswer.currency)}</div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={Boolean(busyKey) || listingStatus !== "active"}
+              onClick={() => void run(`accept:${offerToAnswer.id}`, () => respondChatOfferAction({ chatId, offerId: offerToAnswer.id, action: "accept" }))}
+              className="ui-btn-primary"
+            >
+              {busyKey === `accept:${offerToAnswer.id}` ? "მუშავდება…" : "მიღება და დაჯავშნა"}
+            </button>
+            <button
+              type="button"
+              disabled={Boolean(busyKey)}
+              onClick={() => void run(`reject:${offerToAnswer.id}`, () => respondChatOfferAction({ chatId, offerId: offerToAnswer.id, action: "reject" }))}
+              className="ui-btn-secondary"
+            >
+              {busyKey === `reject:${offerToAnswer.id}` ? "მუშავდება…" : "უარყოფა"}
+            </button>
+          </div>
+        </div>
+      ) : null}
       <details className="group mt-1">
         <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-text-soft transition hover:bg-surface-alt [&::-webkit-details-marker]:hidden">
-          <span aria-hidden="true">⋯</span> {pendingOffer && role === "seller" ? "ფასის შეთავაზება" : "ფასი, ჯავშანი და სხვა"}
+          <span aria-hidden="true">⋯</span> ფასი, ჯავშანი და სხვა
           <span aria-hidden="true" className="group-open:rotate-180">⌄</span>
         </summary>
         <div className="max-h-[32dvh] overflow-y-auto border-t border-line pt-2">
@@ -162,56 +186,16 @@ export default function ChatCommercePanel({
         ))}
       </div>
 
-      {role === "buyer" && listingStatus === "active" ? (
-        <form onSubmit={submitOffer} className="mt-5 rounded-2xl border border-line bg-surface-alt p-4">
-          <label htmlFor="chat-offer-amount" className="text-sm font-black text-text">
-            შესთავაზე ფასი
-          </label>
-          <p className="mt-1 text-xs leading-5 text-text-soft">
-            განცხადების ფასი: {formatPrice(listingPrice, currency)}
-          </p>
-          <div className="mt-3 flex gap-2">
-            <input
-              id="chat-offer-amount"
-              type="number"
-              min="0.01"
-              max={listingPrice}
-              step="0.01"
-              inputMode="decimal"
-              value={offerAmount}
-              onChange={(event) => setOfferAmount(event.target.value)}
-              placeholder="მაგ. 80"
-              className="ui-input min-w-0 flex-1"
-            />
-            <button type="submit" disabled={Boolean(busyKey) || !offerAmount} className="ui-btn-primary shrink-0">
-              {busyKey === "offer" ? "იგზავნება…" : pendingOffer ? "ახალი შეთავაზება" : "შეთავაზება"}
-            </button>
-          </div>
-        </form>
-      ) : null}
-
-      {role === "seller" && pendingOffer ? (
-        <div className="mt-5 rounded-2xl border border-brand/25 bg-brand-soft/35 p-4">
-          <div className="text-xs font-black uppercase tracking-[0.14em] text-brand">ფასის შეთავაზება</div>
-          <div className="mt-2 text-2xl font-black text-text">{formatPrice(pendingOffer.amount, pendingOffer.currency)}</div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={Boolean(busyKey) || listingStatus !== "active"}
-              onClick={() => void run(`accept:${pendingOffer.id}`, () => respondChatOfferAction({ chatId, offerId: pendingOffer.id, action: "accept" }))}
-              className="ui-btn-primary"
-            >
-              {busyKey === `accept:${pendingOffer.id}` ? "მუშავდება…" : "მიღება და დაჯავშნა"}
-            </button>
-            <button
-              type="button"
-              disabled={Boolean(busyKey)}
-              onClick={() => void run(`reject:${pendingOffer.id}`, () => respondChatOfferAction({ chatId, offerId: pendingOffer.id, action: "reject" }))}
-              className="ui-btn-secondary"
-            >
-              {busyKey === `reject:${pendingOffer.id}` ? "მუშავდება…" : "უარყოფა"}
-            </button>
-          </div>
+      {listingStatus === "active" && listingPrice > 0 ? (
+        <div className="mt-5 rounded-2xl border border-line bg-surface-alt p-4">
+          <OfferAmountForm
+            id="chat-offer-amount"
+            price={listingPrice}
+            currency={currency}
+            label={role === "buyer" ? "შესთავაზე ფასი" : offerToAnswer ? "შესთავაზე სხვა ფასი" : "შესთავაზე ფასი მყიდველს"}
+            submitLabel={pendingOffer && !offerToAnswer ? "ახალი შეთავაზება" : "შეთავაზება"}
+            onSubmit={submitOffer}
+          />
         </div>
       ) : null}
 
@@ -268,7 +252,7 @@ export default function ChatCommercePanel({
           <div className="mt-3 space-y-2">
             {initialOffers.slice(0, 4).map((offer) => (
               <div key={offer.id} className="flex items-center justify-between gap-3 rounded-xl bg-surface-alt px-3 py-2 text-sm">
-                <span className="font-black text-text">{formatPrice(offer.amount, offer.currency)}</span>
+                <span className="font-black text-text">{formatPrice(offer.amount, offer.currency)} <span className="text-xs font-semibold text-text-soft">{offer.initiated_by === "seller" ? "გამყიდველი" : "მყიდველი"}</span></span>
                 <span className="text-xs font-bold text-text-soft">{offerStatusLabel(offer.status)}</span>
               </div>
             ))}
