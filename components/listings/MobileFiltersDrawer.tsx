@@ -213,6 +213,7 @@ export default function MobileFiltersDrawer({
             {panel === "filters" ? (
               <form action="/catalog" className="min-h-0 overflow-y-auto px-5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
                 {values.q ? <input type="hidden" name="q" value={values.q} /> : null}
+                {values.topic ? <input type="hidden" name="topic" value={values.topic} /> : null}
                 {values.recent === "7" ? <input type="hidden" name="recent" value="7" /> : null}
 
                 <div className="pb-6 pt-2">

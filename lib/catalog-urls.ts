@@ -24,7 +24,20 @@ export function isCatalogCategory(value: unknown): value is CatalogCategory {
  * reuse item_type (stored in listings.material, like perfume concentration).
  * New landings are indexable only with enough inventory (catalog-landing-server).
  */
-export const CATALOG_SUBCATEGORIES = [
+export type CatalogSubcategory = {
+  parent: CatalogCategory
+  slug: string
+  label: string
+  filterKey: "gender" | "item_type" | "topic"
+  filterValue: string
+  /**
+   * Inventory below which an already launched page leaves Google. Set it only for
+   * pages reviewed with 8+ listings, so one sale does not flip them in and out.
+   */
+  keepIndexedFrom?: number
+}
+
+export const CATALOG_SUBCATEGORIES: readonly CatalogSubcategory[] = [
   { parent: "perfume", slug: "women", label: "ქალის სუნამოები", filterKey: "gender", filterValue: "women" },
   { parent: "perfume", slug: "men", label: "მამაკაცის სუნამოები", filterKey: "gender", filterValue: "men" },
   { parent: "perfume", slug: "unisex", label: "უნისექს სუნამოები", filterKey: "gender", filterValue: "unisex" },
@@ -32,9 +45,27 @@ export const CATALOG_SUBCATEGORIES = [
   { parent: "perfume", slug: "lipsticks", label: "ტუჩსაცხები", filterKey: "item_type", filterValue: "lipstick" },
   { parent: "perfume", slug: "mascara", label: "ტუში", filterKey: "item_type", filterValue: "mascara" },
   { parent: "perfume", slug: "foundation", label: "ტონალური კრემი", filterKey: "item_type", filterValue: "foundation" },
-] as const
+  // Topic pages match listing titles (see CATALOG_TOPICS). One topic = one page:
+  // do not add near-duplicates such as "კაბა" next to "კაბები".
+  { parent: "women", slug: "dresses", label: "კაბები", filterKey: "topic", filterValue: "dresses", keepIndexedFrom: 4 },
+  { parent: "women", slug: "jackets", label: "ქურთუკები", filterKey: "topic", filterValue: "jackets", keepIndexedFrom: 4 },
+  { parent: "women", slug: "trousers", label: "შარვლები", filterKey: "topic", filterValue: "trousers", keepIndexedFrom: 4 },
+  { parent: "women", slug: "jeans", label: "ჯინსები", filterKey: "topic", filterValue: "jeans" },
+  { parent: "women", slug: "zara", label: "Zara", filterKey: "topic", filterValue: "zara", keepIndexedFrom: 4 },
+  { parent: "footwear", slug: "boots", label: "ჩექმები და კაზაჩოკები", filterKey: "topic", filterValue: "boots", keepIndexedFrom: 4 },
+]
 
-export type CatalogSubcategory = (typeof CATALOG_SUBCATEGORIES)[number]
+export type CatalogTopic = { titleTerms: readonly string[]; excludeTitleTerms?: readonly string[]; brand?: string }
+
+/** What each topic page lists. Sellers write titles in Georgian, Latin and Russian. */
+export const CATALOG_TOPICS: Record<string, CatalogTopic> = {
+  dresses: { titleTerms: ["კაბა", "კაბებ", "dress", "платье"] },
+  jackets: { titleTerms: ["ქურთუკ", "კურტკ", "ბომბერ", "jacket", "bomber", "куртк"] },
+  trousers: { titleTerms: ["შარვალ", "შარვლ", "trouser", "pants", "брюк"], excludeTitleTerms: ["ჯინს", "jean", "джинс"] },
+  jeans: { titleTerms: ["ჯინს", "jean", "джинс"], excludeTitleTerms: ["კაბა", "ქურთუკ", "куртк", "jacket"] },
+  zara: { titleTerms: ["zara", "ზარა"], brand: "zara" },
+  boots: { titleTerms: ["ჩექმ", "კაზაჩოკ", "ბათინკ", "boots", "сапог", "ботин"] },
+}
 
 /** A new landing page (a sub-category). */
 export type CatalogLanding = { key: string; path: string; label: string; parent: string; subcategory: CatalogSubcategory | null }
@@ -104,11 +135,15 @@ export function buildCatalogUrl(params: URLSearchParams = new URLSearchParams())
       const values = next.getAll(item.filterKey)
       return values.length === 1 && values[0] === item.filterValue
     })
-    if (subcategory) {
-      next.delete(subcategory.filterKey)
-      path = subcategoryPath(subcategory)
+    // A chosen item type replaces the topic ("jeans" picked on the dresses page).
+    const usable = subcategory?.filterKey === "topic" && next.get("item_type") ? undefined : subcategory
+    if (usable) {
+      next.delete(usable.filterKey)
+      path = subcategoryPath(usable)
     }
   }
+  // A topic only exists as its own path, never as a query filter.
+  next.delete("topic")
   return next.size ? `${path}?${next}` : path
 }
 

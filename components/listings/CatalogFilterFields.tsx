@@ -9,6 +9,7 @@ export type CatalogFilterValues = {
   q: string
   category: string
   item_type: string
+  topic?: string
   brand: string
   size: string
   color: string

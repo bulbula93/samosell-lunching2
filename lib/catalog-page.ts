@@ -1,4 +1,4 @@
-import { buildCatalogUrl } from "@/lib/catalog-urls"
+import { buildCatalogUrl, CATALOG_TOPICS, getCatalogSubcategories } from "@/lib/catalog-urls"
 import {
   getCatalogItemKeywords,
   getCatalogItemLabel,
@@ -14,6 +14,7 @@ export type CatalogSearchParams = {
   q?: string | string[]
   category?: string | string[]
   item_type?: string | string[]
+  topic?: string | string[]
   brand?: string | string[]
   size?: string | string[]
   color?: string | string[]
@@ -34,6 +35,8 @@ export type CatalogFilters = {
   q: string
   category: string
   item_type: string
+  /** Topic page (/catalog/women/dresses). Empty unless it belongs to the category. */
+  topic: string
   brand: string
   size: string
   color: string
@@ -119,6 +122,8 @@ export function getCatalogDatabaseFilters(
       gender = ""
     } else if (category === "accessories" || category === "vintage" || category === "perfume") {
       categorySlug = category
+    } else if (filters.topic) {
+      // The topic's title match is narrower than the section's keywords.
     } else if (category === "footwear" || category === "bags") {
       addItemKeywords(itemKeywords, category)
     } else if (!TOP_LEVEL_CATEGORY_SLUGS.has(category)) {
@@ -197,6 +202,17 @@ export function applyCatalogFilters<T>(
     ) as T & CatalogFilterable
   }
 
+  const topic = filters.topic ? CATALOG_TOPICS[filters.topic] : undefined
+  if (topic) {
+    next = next.or([
+      ...topic.titleTerms.map((term) => `title.ilike.%${term}%`),
+      ...(topic.brand ? [`brand_name.ilike.${topic.brand}`] : []),
+    ].join(",")) as T & CatalogFilterable
+    for (const term of topic.excludeTitleTerms ?? []) {
+      next = next.or(`title.not.ilike.%${term}%`) as T & CatalogFilterable
+    }
+  }
+
   if (databaseFilters.categorySlug) {
     next = next.eq("category_slug", databaseFilters.categorySlug) as T & CatalogFilterable
   }
@@ -272,11 +288,16 @@ export function summarizeFilters(filters: Record<string, string>) {
   return active
 }
 
+function readTopic(category: string, value: string) {
+  return getCatalogSubcategories(category).some((item) => item.filterKey === "topic" && item.filterValue === value) ? value : ""
+}
+
 export function resolveCatalogState(params: CatalogSearchParams = {}) {
   const filters: CatalogFilters = {
     q: safeQueryValue(readParam(params.q)),
     category: readParam(params.category),
     item_type: readParam(params.item_type),
+    topic: readTopic(readParam(params.category), readParam(params.topic)),
     brand: readParam(params.brand),
     size: readParam(params.size),
     color: readParam(params.color),
