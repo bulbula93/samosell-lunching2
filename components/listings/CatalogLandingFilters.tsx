@@ -1,5 +1,5 @@
 
-import { buildCatalogUrl, catalogFilterResetHref } from "@/lib/catalog-urls"
+import { buildCatalogUrl, catalogFilterResetHref, getCatalogSubcategories } from "@/lib/catalog-urls"
 import Link from "next/link"
 import CatalogFilterFields, {
   type CatalogFilterOptions,
@@ -31,6 +31,9 @@ export default function CatalogLandingFilters({
   const options = { categories, sizes, colors, cities, brands }
   const chips: Array<{ key: FilterKey | "price"; label: string }> = []
   if (values.q) chips.push({ key: "q", label: `ძებნა: ${values.q}` })
+  // On a topic page the removable chip is the way back to the whole section.
+  const topicPage = values.topic ? getCatalogSubcategories(values.category).find((item) => item.filterKey === "topic" && item.filterValue === values.topic) : undefined
+  if (topicPage) chips.push({ key: "topic", label: topicPage.label })
   if (values.item_type) chips.push({ key: "item_type", label: getCatalogItemLabel(values.item_type) })
   if (values.brand) chips.push({ key: "brand", label: values.brand })
   if (values.size) chips.push({ key: "size", label: `${values.category === "perfume" ? "მოცულობა" : "ზომა"} ${values.size}` })
