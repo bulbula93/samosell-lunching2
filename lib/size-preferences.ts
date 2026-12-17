@@ -27,6 +27,13 @@ export function normalizeSizePreferences(values: unknown): string[] {
     .slice(0, MAX_SIZE_PREFERENCES)
 }
 
+// Letter sizes come from three lookup groups with their own sort orders, so order them here.
+const LETTER_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL"]
+function compareLabels(left: string, right: string) {
+  const a = LETTER_ORDER.indexOf(left), b = LETTER_ORDER.indexOf(right)
+  return a >= 0 && b >= 0 ? a - b : left.localeCompare(right, "en", { numeric: true })
+}
+
 export function sizePreferenceOptions(sizes: Array<{ label?: string | null; group_name?: string | null }>) {
   return SIZE_PREFERENCE_GROUPS.map((group) => ({
     ...group,
@@ -34,6 +41,7 @@ export function sizePreferenceOptions(sizes: Array<{ label?: string | null; grou
       .filter((size) => sizeGroupMatchesType(size.group_name, group.type))
       .map((size) => String(size.label ?? "").trim())))
       .filter((label) => VALUE_PATTERN.test(`${group.type}:${label}`))
+      .sort(compareLabels)
       .map((label) => ({ value: `${group.type}:${label}`, label })),
   })).filter((group) => group.options.length > 0)
 }

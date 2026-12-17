@@ -50,6 +50,10 @@ describe("size preferences", () => {
     expect(normalizeSizePreferences(["shoes:38", "shoes:38", "x", 5, "perfume:50"])).toEqual(["shoes:38"])
     expect(sizePreferenceHref("kids_shoes:30")).toBe("/catalog?size=30&gender=kids")
   })
+  it("orders sizes from small to large", () => {
+    const groups = sizePreferenceOptions(["XS", "S", "3XL", "XXS", "M"].map((label) => ({ label, group_name: "clothing" })).concat(["40", "36"].map((label) => ({ label, group_name: "shoes" }))))
+    expect(groups.map((group) => group.options.map((option) => option.label))).toEqual([["XXS", "XS", "S", "M", "3XL"], ["36", "40"]])
+  })
   it("saves the toggled sizes", async () => {
     vi.mocked(saveSizePreferencesAction).mockResolvedValue({ ok: true, message: "ზომები შენახულია." })
     const groups = sizePreferenceOptions([{ label: "M", group_name: "clothing" }, { label: "M", group_name: "men" }, { label: "38", group_name: "shoes" }, { label: "50 ml", group_name: "perfume" }])
