@@ -103,7 +103,7 @@ export default function MarketplaceProductCard({
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold leading-4 text-text">{sellerLabel}</span>
         {isStore ? (
-          <span className="block text-[11px] font-semibold leading-3 text-brand">მაღაზია</span>
+          <span className="mt-0.5 block w-fit whitespace-nowrap rounded-full border border-[#9AD6C5] bg-[#DDF6EE] px-1.5 py-px text-[11px] font-bold leading-[14px] text-[#074D42]">მაღაზია</span>
         ) : null}
       </span>
       {SHOW_SELLER_VERIFICATION_BADGE && item.seller_is_verified ? (
