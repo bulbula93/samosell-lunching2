@@ -71,7 +71,7 @@ export default function CatalogLandingFilters({
       {values.recent === "7" ? <input type="hidden" name="recent" value="7" /> : null}
       {/* The header search is the only search field; the current query rides along here so applying filters keeps it. */}
       {values.q ? <input type="hidden" name="q" value={values.q} /> : null}
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center justify-between gap-3">
         <p className="min-w-0 truncate text-sm font-semibold text-text-soft">
           {values.q ? <>ძებნა: <span className="text-text">{values.q}</span></> : "ძებნა ზედა ველიდან — ფილტრები შენარჩუნდება"}
         </p>
@@ -80,61 +80,65 @@ export default function CatalogLandingFilters({
           <Link href={catalogFilterResetHref(values)} className="ui-btn-secondary shrink-0 !font-semibold">{ka.catalog.clear}</Link>
         </div>
       </div>
-      <CatalogFilterFields
-        key={`${values.category}:${values.item_type}:${values.size}:${values.gender}`}
-        options={options}
-        values={values}
-      />
+      <div className="col-span-full min-w-0">
+        <CatalogFilterFields
+          key={`${values.category}:${values.item_type}:${values.size}:${values.gender}`}
+          options={options}
+          values={values}
+        />
+      </div>
     </form>
   )
 
   return (
     <section aria-label="კატალოგის ფილტრები" className="mt-6">
-      <Link
-        href={needsSetup ? sizeSetupHref(values.category, signedIn) : buildCatalogHref({ ...values, size: active ? "" : MY_SIZE })}
-        prefetch={false}
-        aria-current={active ? "true" : undefined}
-        aria-label={needsSetup ? "ჩემი ზომა — ზომების შეყვანა" : active ? `${mySizeLabel} ფილტრის მოხსნა` : mySizeLabel}
-        className={`mb-3 inline-flex min-h-14 w-full max-w-full items-center gap-2 rounded-2xl px-4 py-3 text-base font-bold shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-[360px]:gap-1.5 max-[360px]:px-3 lg:w-auto lg:min-w-72 lg:px-5 ${active ? "bg-brand text-white hover:bg-brand-hover" : "bg-accent text-text hover:bg-accent-hover"}`}
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
-          <path d="m3 15 12-12 6 6-12 12zM6 12l2 2m1-5 3 3m0-6 2 2" />
-        </svg>
-        <span className="shrink-0">ჩემი ზომა</span>
-        {mySizes.length > 0 ? (
-          <span className="min-w-0 rounded-lg bg-white/90 px-2 py-1 text-center text-sm font-extrabold text-text [overflow-wrap:anywhere] max-[360px]:text-xs">
-            {mySizes.slice(0, 2).join(", ")}{mySizes.length > 2 ? ` +${mySizes.length - 2}` : ""}
-          </span>
-        ) : null}
-        {needsSetup ? (
-          <span aria-hidden="true" className="ml-auto grid size-8 place-items-center rounded-full bg-white/90 text-xl leading-none text-brand">+</span>
-        ) : (
-          <span aria-hidden="true" className={`ml-auto flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 ${active ? "justify-end bg-accent" : "bg-black/35"}`}>
-            <span className="grid size-5 place-items-center rounded-full bg-white text-brand shadow-sm">
-              {active ? <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 8 3 3 7-7" /></svg> : null}
+      <div className="ui-card grid grid-cols-1 items-center gap-3 p-3 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[max(16rem,calc((100%_-_2.25rem)/4.6))_minmax(0,1fr)]">
+        <Link
+          href={needsSetup ? sizeSetupHref(values.category, signedIn) : buildCatalogHref({ ...values, size: active ? "" : MY_SIZE })}
+          prefetch={false}
+          aria-current={active ? "true" : undefined}
+          aria-label={needsSetup ? "ჩემი ზომა — ზომების შეყვანა" : active ? `${mySizeLabel} ფილტრის მოხსნა` : mySizeLabel}
+          className={`inline-flex min-h-14 w-full min-w-0 items-center gap-2 rounded-2xl px-4 py-3 text-base font-bold shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-[360px]:gap-1.5 max-[360px]:px-3 lg:min-h-11 lg:self-stretch lg:rounded-xl lg:px-3 lg:py-1.5 lg:text-sm ${active ? "bg-brand text-white hover:bg-brand-hover" : "bg-accent text-text hover:bg-accent-hover"}`}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
+            <path d="m3 15 12-12 6 6-12 12zM6 12l2 2m1-5 3 3m0-6 2 2" />
+          </svg>
+          <span className="shrink-0">ჩემი ზომა</span>
+          {mySizes.length > 0 ? (
+            <span className="min-w-0 rounded-lg bg-white/90 px-2 py-1 text-center text-sm font-extrabold text-text [overflow-wrap:anywhere] max-[360px]:text-xs">
+              {mySizes.slice(0, 2).join(", ")}{mySizes.length > 2 ? ` +${mySizes.length - 2}` : ""}
             </span>
-          </span>
-        )}
-      </Link>
-      <MobileFiltersDrawer options={options} values={values} activeCount={activeCount} />
+          ) : null}
+          {needsSetup ? (
+            <span aria-hidden="true" className="ml-auto grid size-8 place-items-center rounded-full bg-white/90 text-xl leading-none text-brand">+</span>
+          ) : (
+            <span aria-hidden="true" className={`ml-auto flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 ${active ? "justify-end bg-accent" : "bg-black/35"}`}>
+              <span className="grid size-5 place-items-center rounded-full bg-white text-brand shadow-sm">
+                {active ? <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 8 3 3 7-7" /></svg> : null}
+              </span>
+            </span>
+          )}
+        </Link>
+        <MobileFiltersDrawer options={options} values={values} activeCount={activeCount} />
 
-      {collapsed ? (
-        // Perfumery: the large panel stays behind one button on desktop
-        // (mobile already uses the drawer button). Native <details>, no client JS.
-        <details className="group/filters hidden lg:block">
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-2xl border border-line bg-white px-4 py-2 text-sm font-semibold text-text transition hover:border-brand/35 hover:bg-brand-soft/45 hover:text-brand [&::-webkit-details-marker]:hidden">
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-brand" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-            <span>{ka.catalog.filters}</span>
-            {activeCount > 0 ? (
-              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-2 text-xs font-bold text-white" aria-label={`${activeCount} აქტიური`}>{activeCount}</span>
-            ) : null}
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-text-soft transition group-open/filters:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
-          </summary>
-          {renderForm("ui-card mt-3 p-3")}
-        </details>
-      ) : (
-        renderForm("ui-card hidden p-3 lg:block")
-      )}
+        {collapsed ? (
+          // Perfumery: the large panel stays behind one button on desktop
+          // (mobile already uses the drawer button). Native <details>, no client JS.
+          <details className="group/filters hidden lg:block lg:open:col-span-full">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-2xl border border-line bg-white px-4 py-2 text-sm font-semibold text-text transition hover:border-brand/35 hover:bg-brand-soft/45 hover:text-brand [&::-webkit-details-marker]:hidden">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-brand" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+              <span>{ka.catalog.filters}</span>
+              {activeCount > 0 ? (
+                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-2 text-xs font-bold text-white" aria-label={`${activeCount} აქტიური`}>{activeCount}</span>
+              ) : null}
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-text-soft transition group-open/filters:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+            </summary>
+            {renderForm("mt-3 grid gap-3")}
+          </details>
+        ) : (
+          renderForm("hidden lg:contents")
+        )}
+      </div>
 
       {chips.length > 0 ? (
         <div
