@@ -5,6 +5,7 @@ import { serverAllowsAnalytics } from "@/lib/browser-consent-server"
 import { isReadOnlyPreview } from "@/lib/preview-read-only"
 import { randomUUID } from "node:crypto"
 import { getCachedCatalogFilterOptions } from "@/lib/catalog-filter-options"
+import { MY_SIZE, catalogSavedSizes, catalogSizeGroup } from "@/lib/catalog-my-size"
 import { after } from "next/server"
 import AdSlotRow from "@/components/ads/AdSlotRow"
 import SiteHeader from "@/components/layout/SiteHeader"
@@ -78,7 +79,8 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
   const { q, category, item_type, topic, brand, size, color, city, condition, gender, vip, sale_type, min_price, max_price, recent } = filters
   const filterValuesFromUrl = { q, category, item_type, topic, brand, size, color, city, condition, gender, vip, sale_type, sort, min_price, max_price, recent }
   const databaseFilters = getCatalogDatabaseFilters(filters)
-  const useRankedSearch = Boolean(databaseFilters.query && sort === "relevance" && !sale_type && !topic && !usesSizeAudience(databaseFilters, size))
+  const mySizeActive = size === MY_SIZE
+  const useRankedSearch = Boolean(databaseFilters.query && sort === "relevance" && !sale_type && !topic && !mySizeActive && !usesSizeAudience(databaseFilters, size))
   const analyticsAllowed = await serverAllowsAnalytics()
   const searchId = q && analyticsAllowed && !isReadOnlyPreview() ? randomUUID() : null
 
@@ -94,6 +96,15 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
     }),
   ])
   const user = authResponse.data.user
+  const group = catalogSizeGroup(filters)
+  const savedSizes = user && group
+    ? withQueryTimeout(supabase.from("user_size_preferences").select("sizes").eq("user_id", user.id), 3000)
+        .then(({ data }) => catalogSavedSizes(group, data?.[0]?.sizes))
+        .catch(() => [])
+    : Promise.resolve([])
+  // Ordinary browsing can load the shortcut and results in parallel.
+  const selectedSizes = mySizeActive ? await savedSizes : undefined
+  const missingSizes = mySizeActive && !selectedSizes?.length
 
   // Colours/cities that differ only by case or spacing are one filter option.
   // Old URLs with any spelling still select the merged option and match every
@@ -134,7 +145,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
       .select(CATALOG_LISTING_SELECT, { count: "exact" })
       .eq("status", "active"),
     filters,
-    { color: selectedColorGroup?.variants, city: selectedCityGroup?.variants },
+    { color: selectedColorGroup?.variants, city: selectedCityGroup?.variants, mySizes: selectedSizes },
   )
 
   switch (sort) {
@@ -178,19 +189,21 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
     ? withQueryTimeout(supabase.rpc("search_catalog_ranked", isReadOnlyPreview() ? compactReadOnlyRpcArgs(rankedArgs) : rankedArgs, { get: isReadOnlyPreview() }))
     : Promise.resolve({ data: null, error: null })
 
-  const listingsPromise = useRankedSearch
+  const listingsPromise = useRankedSearch || missingSizes
     ? Promise.resolve({ data: [] as CatalogListing[], count: 0, error: null })
     : withQueryTimeout(listingsQuery.range(rangeFrom, rangeTo))
   const [
     rankedSearchResponse,
     listingsResponse,
     favoritesResponse,
+    mySizes,
   ] = await Promise.all([
     rankedSearchPromise,
     listingsPromise,
     user
       ? withQueryTimeout(supabase.from("favorites").select("listing_id").eq("user_id", user.id))
       : Promise.resolve({ data: [] as { listing_id: string }[], error: null }),
+    savedSizes,
   ])
 
   const rankedPayload = (rankedSearchResponse.data ?? null) as RankedSearchPayload | null
@@ -233,7 +246,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
   // These are NOT query matches and MUST NOT affect the zero-result count,
   // analytics search attribution, paging or the canonical URL.
   let suggestedListings: CatalogListing[] = []
-  if (!queryError && q && totalCount === 0 && page === 1) {
+  if (!queryError && !mySizeActive && q && totalCount === 0 && page === 1) {
     let suggestedQuery = supabase.from("listings_catalog")
       .select(CATALOG_LISTING_SELECT)
       .eq("status", "active")
@@ -348,6 +361,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
           ) : null}
 
           <CatalogLandingFilters
+            mySizes={mySizes}
             categories={categories}
             sizes={sizes ?? []}
             colors={uniqueColors}
@@ -382,7 +396,12 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
             contained={false}
           />
 
-          {queryError ? (
+          {missingSizes ? (
+            <p role="status" className="mt-5 rounded-2xl bg-brand-soft p-4 text-brand">
+              ამ კატეგორიისთვის შენი ზომები ვერ მოიძებნა.{" "}
+              <Link href="/dashboard/profile#my-sizes" className="font-semibold underline">შეამოწმე პროფილი</Link>
+            </p>
+          ) : queryError ? (
             <section role="alert" className="mt-8 rounded-2xl border border-border bg-surface p-6 text-center">
               <h2 className="text-lg font-bold">განცხადებები დროებით ვერ ჩაიტვირთა</h2>
               <p className="mt-2 text-sm">სერვერთან კავშირი შეფერხებულია. სცადე გვერდის განახლება.</p>
@@ -399,11 +418,11 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
             />
           </div> : null}
 
-          {q && !queryError && totalCount === 0 && page === 1 ? (
+          {q && !missingSizes && !queryError && totalCount === 0 && page === 1 ? (
             <section className="mt-8 space-y-4" aria-label="ალტერნატიული განცხადებები">
               <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-950">
                 <h2 className="font-bold">„{q}“ — ზუსტი შედეგი ვერ მოიძებნა</h2>
-                <p className="mt-1 leading-6">შეგიძლიათ შეცვალოთ საძიებო სიტყვა ან ნახოთ სხვა აქტიური ნივთები. ქვემოთ ნაჩვენები განცხადებები არ არის ამ ძიების შედეგები.</p>
+                <p className="mt-1 leading-6">{mySizeActive ? "სცადე სხვა სიტყვა ან მოხსენი „ჩემი ზომა“." : "შეგიძლიათ შეცვალოთ საძიებო სიტყვა ან ნახოთ სხვა აქტიური ნივთები. ქვემოთ ნაჩვენები განცხადებები არ არის ამ ძიების შედეგები."}</p>
                 <Link href="/catalog" className="mt-3 inline-flex font-semibold text-brand underline underline-offset-4">ყველა განცხადების ნახვა →</Link>
               </div>
               {suggestedListings.length > 0 ? (
