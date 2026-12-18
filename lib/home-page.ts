@@ -8,7 +8,7 @@ import { createPublicServerClient } from "@/lib/supabase/public-server"
 import { PUBLIC_QUERY_TIMEOUT_MS, withQueryTimeout } from "@/lib/supabase/query-timeout"
 import { guardPublicLoad } from "@/lib/public-load-guard"
 import type { CatalogListing } from "@/types/marketplace"
-import { HOME_SECTION_CARD_LIMIT, latestWithoutVisibleVip } from "@/lib/home-sections"
+import { diverseCards, latestCandidates, latestWithoutVisibleVip } from "@/lib/home-sections"
 import type { StoryRailData } from "@/types/story"
 
 export const baseListingSelect =
@@ -237,35 +237,30 @@ const getCachedPublicHomePageData = unstable_cache(
       )
       .slice(0, 4)
 
-    const popularItems = [...rows]
+    const popularItems = diverseCards([...rows]
       .sort(
         (a, b) =>
           numberValue(b.favorites_count) - numberValue(a.favorites_count) ||
           numberValue(b.views_count) - numberValue(a.views_count) ||
           dateValue(b.published_at) - dateValue(a.published_at),
-      )
-      .slice(0, 10)
+      ))
 
-    const affordableItems = rows
+    const affordableItems = diverseCards(rows
       .filter(isAffordableClothing)
       .sort(
         (a, b) =>
           numberValue(a.price) - numberValue(b.price) ||
           dateValue(b.published_at) - dateValue(a.published_at),
-      )
-      .slice(0, 10)
+      ))
 
-    const vintageItems = newestFirst
-      .filter((row) => row.category_slug === "vintage")
-      .slice(0, 10)
+    const vintageItems = diverseCards(newestFirst
+      .filter((row) => row.category_slug === "vintage"))
 
     return {
       heroItems,
       vipItems,
       bannerItems,
-      // Newest-first pool large enough to replace every visible VIP card;
-      // the final de-duplicated list is cut in getPublicHomePageData.
-      latestItems: newestFirst.slice(0, HOME_SECTION_CARD_LIMIT * 2 + 2),
+      latestItems: latestCandidates(newestFirst, vipItems),
       popularItems,
       affordableItems,
       vintageItems,
@@ -273,7 +268,7 @@ const getCachedPublicHomePageData = unstable_cache(
       activeCount: usable.count ?? rows.length,
     }
   }),
-  ["home-public-data-v8"],
+  ["home-public-data-v9"],
   {
     // Must not be shorter than app/page.tsx revalidate: Next regenerates a page at the
     // SHORTEST data-cache window it reads. Freshness comes from tag invalidation.
