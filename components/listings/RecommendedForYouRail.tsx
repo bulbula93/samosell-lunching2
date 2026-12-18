@@ -6,7 +6,7 @@ import SmartImage from "@/components/shared/SmartImage"
 import { useBrowserConsent } from "@/components/privacy/useBrowserConsent"
 import { activePromotionBadges } from "@/lib/boosts"
 import { subscribePreferences } from "@/lib/browser-preferences"
-import { sizePreferenceHref } from "@/lib/size-preferences"
+import { sizePreferenceShortcuts } from "@/lib/size-preferences"
 import { readRecentlyViewedIds } from "@/lib/recently-viewed"
 import type { CatalogListing } from "@/types/marketplace"
 
@@ -130,7 +130,7 @@ export default function RecommendedForYouRail() {
 
   const loading = consent?.personalization && result.status === "loading"
   const items = result.key === requestKey ? result.items : []
-  const mySizes = result.key === requestKey ? result.mySizes ?? [] : []
+  const mySizes = result.key === requestKey ? sizePreferenceShortcuts(result.mySizes ?? []) : []
 
   if (!consent?.personalization || (!loading && items.length === 0)) return null
 
@@ -151,8 +151,8 @@ export default function RecommendedForYouRail() {
             <nav aria-label="ნივთები ჩემს ზომაში" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
               <span className="text-[#5f6368]">ჩემი ზომები:</span>
               {mySizes.slice(0, 8).map((size) => (
-                <Link key={size} prefetch={false} href={sizePreferenceHref(size)} className="inline-flex min-h-9 items-center rounded-full border border-line bg-white px-3 font-semibold text-brand hover:bg-brand-soft">
-                  {size.split(":")[1]}
+                <Link key={size.value} prefetch={false} href={size.href} className="inline-flex min-h-9 items-center rounded-full border border-line bg-white px-3 font-semibold text-brand hover:bg-brand-soft">
+                  {size.label}
                 </Link>
               ))}
               <Link prefetch={false} href="/dashboard/profile#my-sizes" className="font-semibold text-brand underline underline-offset-4">შეცვლა</Link>

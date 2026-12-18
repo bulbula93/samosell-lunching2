@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { applyCatalogFilters, catalogSectionClause, getCatalogDatabaseFilters } from "@/lib/catalog-page"
+import { applyCatalogFilters, catalogSectionClause, getCatalogDatabaseFilters, resolveCatalogState, usesSizeAudience } from "@/lib/catalog-page"
+import { sizePreferenceHref } from "@/lib/size-preferences"
 
 function recorder() {
   const calls: Array<[string, ...unknown[]]> = []
@@ -9,6 +10,19 @@ function recorder() {
 }
 
 describe("section pages (women / men / kids)", () => {
+  it.each([
+    ["shoes:35", "and(gender.neq.kids,or(category_slug.is.null,category_slug.neq.kids))"],
+    ["kids_shoes:35", "gender.eq.kids,category_slug.eq.kids"],
+  ])("keeps the audience of %s from the shortcut through the catalog query", (saved, clause) => {
+    const url = new URL(sizePreferenceHref(saved), "https://samosell.ge")
+    const { filters, currentPath } = resolveCatalogState(Object.fromEntries(url.searchParams))
+    expect(currentPath).toContain("gender=")
+    expect(usesSizeAudience(getCatalogDatabaseFilters(filters), filters.size)).toBe(true)
+    const { q, calls } = recorder()
+    applyCatalogFilters(q, filters)
+    expect(calls).toEqual([["eq", "size_label", "35"], ["or", clause]])
+  })
+
   it.each([
     ["women", "gender.eq.women,category_slug.eq.women,and(gender.eq.unisex,or(category_slug.is.null,category_slug.not.in.(men,kids)))"],
     ["men", "gender.eq.men,category_slug.eq.men,and(gender.eq.unisex,or(category_slug.is.null,category_slug.not.in.(women,kids)))"],

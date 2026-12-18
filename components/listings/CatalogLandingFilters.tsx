@@ -49,6 +49,7 @@ export default function CatalogLandingFilters({
       men: "მამაკაცებისთვის",
       unisex: "უნისექსი",
       kids: "ბავშვებისთვის",
+      adult: "ზრდასრულებისთვის",
     }
     chips.push({ key: "gender", label: genderLabels[values.gender] || values.gender })
   }
@@ -74,7 +75,7 @@ export default function CatalogLandingFilters({
         </div>
       </div>
       <CatalogFilterFields
-        key={`${values.category}:${values.item_type}:${values.size}`}
+        key={`${values.category}:${values.item_type}:${values.size}:${values.gender}`}
         options={options}
         values={values}
       />

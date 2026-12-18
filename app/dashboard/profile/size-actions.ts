@@ -6,7 +6,10 @@ import { createClient } from "@/lib/supabase/server"
 
 export async function saveSizePreferencesAction(values: string[]): Promise<{ ok: boolean; message: string }> {
   const sizes = normalizeSizePreferences(values)
-  if (Array.isArray(values) && values.length > 0 && sizes.length === 0) return { ok: false, message: "არჩეული ზომები არასწორია." }
+  // Only an explicit empty array may clear saved choices. Never write a rejected or truncated set.
+  if (!Array.isArray(values) || new Set(values).size !== sizes.length) {
+    return { ok: false, message: "არჩეული ზომები არასწორია." }
+  }
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

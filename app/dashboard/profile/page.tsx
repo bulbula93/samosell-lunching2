@@ -21,11 +21,12 @@ export default async function DashboardProfilePage({ searchParams }: { searchPar
   const [profile, modeSnapshots, sizesResult, preferencesResult] = await Promise.all([
     loadEditableProfile(supabase, user.id),
     loadProfileModeSnapshots(supabase, user.id),
-    supabase.from("sizes").select("label, group_name").order("sort_order", { ascending: true }),
+    supabase.from("sizes").select("label, group_name"),
     supabase.from("user_size_preferences").select("sizes").eq("user_id", user.id).maybeSingle(),
   ])
   // Hidden when it cannot be read, so saving never overwrites sizes the person did not see.
   const showSizes = !sizesResult.error && !preferencesResult.error
+  const savedSizes = normalizeSizePreferences(preferencesResult.data?.sizes)
 
   return (
     <main className="ui-page-shell">
@@ -51,8 +52,8 @@ export default async function DashboardProfilePage({ searchParams }: { searchPar
 
       {showSizes ? (
         <SizePreferencesCard
-          groups={sizePreferenceOptions(sizesResult.data ?? [])}
-          initialSizes={normalizeSizePreferences(preferencesResult.data?.sizes)}
+          groups={sizePreferenceOptions(sizesResult.data ?? [], savedSizes)}
+          initialSizes={savedSizes}
         />
       ) : null}
 

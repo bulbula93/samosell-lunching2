@@ -104,6 +104,22 @@ export function sizeGroupMatchesType(groupName: string | null | undefined, sizeT
   return group === sizeType
 }
 
+// Legacy men's, women's and shared sizes have overlapping database sort orders.
+export const CLOTHING_SIZE_ORDER: readonly string[] = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL"]
+const naturalSizeOrder = new Intl.Collator("en", { numeric: true })
+
+export function compareSizeLabels(left: string, right: string) {
+  const a = CLOTHING_SIZE_ORDER.indexOf(left)
+  const b = CLOTHING_SIZE_ORDER.indexOf(right)
+  if (a !== b) {
+    if (a < 0) return 1
+    if (b < 0) return -1
+    return a - b
+  }
+  // Break numeric ties (e.g. 09 and 9) without rewriting stored labels.
+  return naturalSizeOrder.compare(left, right) || (left < right ? -1 : left > right ? 1 : 0)
+}
+
 export function getCatalogSizeLabels(
   sizes: SizeLookupOption[],
   categorySlug?: string | null,
@@ -122,7 +138,7 @@ export function getCatalogSizeLabels(
 
   const current = String(currentSize ?? "").trim()
   if (current) labels.push(current)
-  return Array.from(new Set(labels))
+  return Array.from(new Set(labels)).sort(compareSizeLabels)
 }
 
 /**
