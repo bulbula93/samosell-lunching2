@@ -1,5 +1,11 @@
 import { recommendedListingSizeType } from "@/lib/marketplace-options"
 import { normalizeSizePreferences, sizePreferenceOptions } from "@/lib/size-preferences"
+import { isCatalogCategory } from "@/lib/catalog-urls"
+
+export function sizeSetupHref(category: unknown, signedIn: boolean) {
+  const path = "/dashboard/profile?setup=sizes" + (isCatalogCategory(category) ? `&category=${category}` : "")
+  return signedIn ? path : `/login?next=${encodeURIComponent(path)}`
+}
 
 // Keep the actual profile values out of shareable URLs and analytics.
 export const MY_SIZE = "mine"

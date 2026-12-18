@@ -361,6 +361,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
           ) : null}
 
           <CatalogLandingFilters
+            signedIn={Boolean(user)}
             mySizes={mySizes}
             categories={categories}
             sizes={sizes ?? []}
@@ -398,8 +399,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
 
           {missingSizes ? (
             <p role="status" className="mt-5 rounded-2xl bg-brand-soft p-4 text-brand">
-              ამ კატეგორიისთვის შენი ზომები ვერ მოიძებნა.{" "}
-              <Link href="/dashboard/profile#my-sizes" className="font-semibold underline">შეამოწმე პროფილი</Link>
+              ამ კატეგორიისთვის შენი ზომები ვერ მოიძებნა. ზომების შესაყვანად დააჭირე „ჩემი ზომა“.
             </p>
           ) : queryError ? (
             <section role="alert" className="mt-8 rounded-2xl border border-border bg-surface p-6 text-center">

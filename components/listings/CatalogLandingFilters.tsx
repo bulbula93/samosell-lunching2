@@ -9,7 +9,7 @@ import MobileFiltersDrawer from "@/components/listings/MobileFiltersDrawer"
 import { getCatalogItemLabel } from "@/lib/catalog-taxonomy"
 import { conditionLabel } from "@/lib/listings"
 import { ka } from "@/lib/i18n/ka"
-import { MY_SIZE } from "@/lib/catalog-my-size"
+import { MY_SIZE, sizeSetupHref } from "@/lib/catalog-my-size"
 
 type FilterKey = keyof CatalogFilterValues
 
@@ -29,9 +29,11 @@ export default function CatalogLandingFilters({
   brands,
   values,
   mySizes = [],
-}: CatalogFilterOptions & { values: CatalogFilterValues; mySizes?: string[] }) {
+  signedIn = false,
+}: CatalogFilterOptions & { values: CatalogFilterValues; mySizes?: string[]; signedIn?: boolean }) {
   const options = { categories, sizes, colors, cities, brands }
-  const active = values.size === MY_SIZE
+  const needsSetup = mySizes.length === 0
+  const active = values.size === MY_SIZE && !needsSetup
   const mySizeLabel = ["ჩემი ზომა", mySizes.join(", ")].filter(Boolean).join(" · ")
   const chips: Array<{ key: FilterKey | "price"; label: string }> = []
   if (values.q) chips.push({ key: "q", label: `ძებნა: ${values.q}` })
@@ -40,7 +42,7 @@ export default function CatalogLandingFilters({
   if (topicPage) chips.push({ key: "topic", label: topicPage.label })
   if (values.item_type) chips.push({ key: "item_type", label: getCatalogItemLabel(values.item_type) })
   if (values.brand) chips.push({ key: "brand", label: values.brand })
-  if (values.size && !active) chips.push({ key: "size", label: `${values.category === "perfume" ? "მოცულობა" : "ზომა"} ${values.size}` })
+  if (values.size && !active) chips.push({ key: "size", label: values.size === MY_SIZE ? "ჩემი ზომა" : `${values.category === "perfume" ? "მოცულობა" : "ზომა"} ${values.size}` })
   if (values.condition) {
     const perfumeLabels: Record<string, string> = { new: "ახალი / გაუხსნელი", like_new: "გახსნილი, თითქმის სავსე", good: "გამოყენებული", fair: "ნაწილობრივ დარჩენილი" }
     chips.push({ key: "condition", label: values.category === "perfume" ? perfumeLabels[values.condition] || conditionLabel(values.condition) : conditionLabel(values.condition) })
@@ -88,30 +90,32 @@ export default function CatalogLandingFilters({
 
   return (
     <section aria-label="კატალოგის ფილტრები" className="mt-6">
-      {mySizes.length || active ? (
-        <Link
-          href={buildCatalogHref({ ...values, size: active ? "" : MY_SIZE })}
-          prefetch={false}
-          aria-current={active ? "true" : undefined}
-          aria-label={active ? `${mySizeLabel} ფილტრის მოხსნა` : mySizeLabel}
-          className={`mb-3 inline-flex min-h-14 w-full max-w-full items-center gap-2 rounded-2xl px-4 py-3 text-base font-bold shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-[360px]:gap-1.5 max-[360px]:px-3 lg:w-auto lg:min-w-72 lg:px-5 ${active ? "bg-brand text-white hover:bg-brand-hover" : "bg-accent text-text hover:bg-accent-hover"}`}
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
-            <path d="m3 15 12-12 6 6-12 12zM6 12l2 2m1-5 3 3m0-6 2 2" />
-          </svg>
-          <span className="shrink-0">ჩემი ზომა</span>
-          {mySizes.length > 0 ? (
-            <span className="min-w-0 rounded-lg bg-white/90 px-2 py-1 text-center text-sm font-extrabold text-text [overflow-wrap:anywhere] max-[360px]:text-xs">
-              {mySizes.slice(0, 2).join(", ")}{mySizes.length > 2 ? ` +${mySizes.length - 2}` : ""}
-            </span>
-          ) : null}
+      <Link
+        href={needsSetup ? sizeSetupHref(values.category, signedIn) : buildCatalogHref({ ...values, size: active ? "" : MY_SIZE })}
+        prefetch={false}
+        aria-current={active ? "true" : undefined}
+        aria-label={needsSetup ? "ჩემი ზომა — ზომების შეყვანა" : active ? `${mySizeLabel} ფილტრის მოხსნა` : mySizeLabel}
+        className={`mb-3 inline-flex min-h-14 w-full max-w-full items-center gap-2 rounded-2xl px-4 py-3 text-base font-bold shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-[360px]:gap-1.5 max-[360px]:px-3 lg:w-auto lg:min-w-72 lg:px-5 ${active ? "bg-brand text-white hover:bg-brand-hover" : "bg-accent text-text hover:bg-accent-hover"}`}
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
+          <path d="m3 15 12-12 6 6-12 12zM6 12l2 2m1-5 3 3m0-6 2 2" />
+        </svg>
+        <span className="shrink-0">ჩემი ზომა</span>
+        {mySizes.length > 0 ? (
+          <span className="min-w-0 rounded-lg bg-white/90 px-2 py-1 text-center text-sm font-extrabold text-text [overflow-wrap:anywhere] max-[360px]:text-xs">
+            {mySizes.slice(0, 2).join(", ")}{mySizes.length > 2 ? ` +${mySizes.length - 2}` : ""}
+          </span>
+        ) : null}
+        {needsSetup ? (
+          <span aria-hidden="true" className="ml-auto grid size-8 place-items-center rounded-full bg-white/90 text-xl leading-none text-brand">+</span>
+        ) : (
           <span aria-hidden="true" className={`ml-auto flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 ${active ? "justify-end bg-accent" : "bg-black/35"}`}>
             <span className="grid size-5 place-items-center rounded-full bg-white text-brand shadow-sm">
               {active ? <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 8 3 3 7-7" /></svg> : null}
             </span>
           </span>
-        </Link>
-      ) : null}
+        )}
+      </Link>
       <MobileFiltersDrawer options={options} values={values} activeCount={activeCount} />
 
       {collapsed ? (
