@@ -76,7 +76,8 @@ export default function MarketplaceProductCard({
   const statusBadge = statusLabel(item.status)
   const promotionBadge = !statusBadge ? promotionLabel(item) : ""
   const sellerLabel = item.seller_full_name || item.seller_username || "გამყიდველი"
-  const sellerAvatar = item.seller_type === "store"
+  const isStore = item.seller_type === "store"
+  const sellerAvatar = isStore
     ? item.seller_store_logo_url || item.seller_avatar_url
     : item.seller_avatar_url
   const sellerHref = item.seller_username
@@ -99,7 +100,12 @@ export default function MarketplaceProductCard({
         textClassName="text-[10px]"
         className="shrink-0 border border-line/80 shadow-none ring-0"
       />
-      <span className="min-w-0 flex-1 truncate font-bold text-text">{sellerLabel}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bold leading-4 text-text">{sellerLabel}</span>
+        {isStore ? (
+          <span className="block text-[11px] font-semibold leading-3 text-brand">მაღაზია</span>
+        ) : null}
+      </span>
       {SHOW_SELLER_VERIFICATION_BADGE && item.seller_is_verified ? (
         <span
           title="დადასტურებული გამყიდველი"
@@ -212,7 +218,7 @@ export default function MarketplaceProductCard({
             <Link
               href={sellerHref}
               prefetch={false}
-              aria-label={`${sellerLabel} — გამყიდველის გვერდი`}
+              aria-label={isStore ? `${sellerLabel} — მაღაზიის გვერდი` : `${sellerLabel} — გამყიდველის გვერდი`}
               className="group/seller relative z-20 -mx-1 flex min-w-0 items-center gap-2 rounded-xl px-1.5 py-1 text-xs text-text-soft transition hover:bg-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
             >
               {sellerIdentity}

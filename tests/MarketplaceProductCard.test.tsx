@@ -5,6 +5,18 @@ import { ka } from "@/lib/i18n/ka"
 import { makeListing } from "@/tests/fixtures"
 
 describe("MarketplaceProductCard", () => {
+  it("labels a store without a logo inside its profile link", () => {
+    render(<MarketplaceProductCard homeGrid item={makeListing({ seller_type: "store", seller_store_logo_url: null })} />)
+    const link = screen.getByRole("link", { name: "ნინო — მაღაზიის გვერდი" })
+    expect(link).toHaveAttribute("href", "/seller/nino")
+    expect(link).toHaveTextContent("მაღაზია")
+  })
+
+  it("does not label an individual seller with a logo as a store", () => {
+    render(<MarketplaceProductCard item={makeListing({ seller_type: "individual", seller_store_logo_url: "/logo.png" })} />)
+    expect(screen.queryByText("მაღაზია")).toBeNull()
+  })
+
   it("keeps the verified seller profile link without displaying the badge", () => {
     render(<MarketplaceProductCard item={makeListing({ seller_is_verified: true })} />)
     expect(screen.getByText("ნინო").closest("a")).toHaveAttribute("href", "/seller/nino")
