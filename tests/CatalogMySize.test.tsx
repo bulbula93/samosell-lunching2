@@ -52,6 +52,13 @@ describe("catalog My Size", () => {
     }
   })
 
+  it("keeps longer selections compact while announcing every size", () => {
+    render(<CatalogLandingFilters {...options} values={values} mySizes={["S", "M", "L", "XL"]} />)
+    const shortcut = screen.getByRole("link", { name: "ჩემი ზომა · S, M, L, XL" })
+    expect(shortcut).toHaveTextContent("S, M +2")
+    expect(shortcut).not.toHaveAttribute("aria-current")
+  })
+
   it("hides the shortcut when unavailable and lets a visitor clear a shared filter", () => {
     const { rerender } = render(<CatalogLandingFilters {...options} values={values} />)
     expect(screen.queryByRole("link", { name: /ჩემი ზომა/ })).toBeNull()
