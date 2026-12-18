@@ -44,7 +44,7 @@ describe("catalog My Size", () => {
     url.searchParams.delete("size")
     expect(remove).toHaveAttribute("href", url.pathname + url.search)
     expect(getCatalogPath(resolveCatalogState(active).queryParams, 2)).toContain("size=mine")
-    await user.click(screen.getByRole("button", { name: /ფილტრები/ }))
+    await user.click(screen.getByRole("button", { name: /^ფილტრები/ }))
     const forms = [container.querySelector("form")!, screen.getByRole("dialog").querySelector("form")!]
     for (const form of forms) {
       expect(new FormData(form).getAll("size")).toEqual(["mine"])

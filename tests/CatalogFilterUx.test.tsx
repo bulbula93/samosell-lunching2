@@ -11,6 +11,24 @@ const values: CatalogFilterValues = {
 }
 
 describe("catalog filter UX", () => {
+  it("keeps extra filter choices when the compact row is folded", async () => {
+    const user = userEvent.setup()
+    const { container } = render(<CatalogLandingFilters {...options} values={{ ...values, item_type: "", condition: "" }} />)
+    const more = screen.getByRole("button", { name: /მეტი ფილტრები/ })
+    const panel = document.getElementById(more.getAttribute("aria-controls")!)!
+    expect(more).toHaveAttribute("aria-expanded", "false")
+    expect(panel).not.toBeVisible()
+    await user.click(more)
+    expect(panel).toBeVisible()
+    await user.click(within(panel).getByRole("button", { name: "თითქმის ახალი" }))
+    await user.click(more)
+    expect(panel).not.toBeVisible()
+    expect(new FormData(container.querySelector("form")!).get("condition")).toBe("like_new")
+    await user.keyboard("{Enter}")
+    expect(more).toHaveAttribute("aria-expanded", "true")
+    expect(within(panel).getByRole("button", { name: "თითქმის ახალი", pressed: true })).toBeVisible()
+  })
+
   it.each([
     ["adult", "ზრდასრულებისთვის", "36", "33"],
     ["kids", "ბავშვებისთვის", "33", "36"],
@@ -24,7 +42,7 @@ describe("catalog filter UX", () => {
     // The two shortcuts can share the same size and differ only in the URL's audience.
     const previous = { ...filters, gender: gender === "adult" ? "kids" : "adult" }
     const { container, rerender } = render(<CatalogLandingFilters {...options} sizes={sizes} values={previous} />)
-    await user.click(screen.getByRole("button", { name: /ფილტრები/ }))
+    await user.click(screen.getByRole("button", { name: /^ფილტრები/ }))
     rerender(<CatalogLandingFilters {...options} sizes={sizes} values={filters} />)
     expect(screen.getByRole("link", { name: audience + " ფილტრის მოხსნა" })).toBeInTheDocument()
     const desktop = container.querySelector("form")!
@@ -94,7 +112,7 @@ describe("catalog filter UX", () => {
   it("offers a brand filter for clothing built from brands with active listings", async () => {
     const user = userEvent.setup()
     render(<CatalogLandingFilters {...options} brands={["Zara", "Nike"]} values={{ ...values, brand: "" }} />)
-    await user.click(screen.getByRole("button", { name: /ფილტრები/ }))
+    await user.click(screen.getByRole("button", { name: /^ფილტრები/ }))
     const dialog = screen.getByRole("dialog")
     const brand = within(dialog).getByText("ყველა ბრენდი", { selector: "summary span[id]" }).closest("summary")!
     expect(brand).toHaveAccessibleName("ბრენდი ყველა ბრენდი")
@@ -106,7 +124,7 @@ describe("catalog filter UX", () => {
   it("hides the clothing brand filter when no brand has listings and none is selected", async () => {
     const user = userEvent.setup()
     render(<CatalogLandingFilters {...options} brands={[]} values={{ ...values, brand: "" }} />)
-    await user.click(screen.getByRole("button", { name: /ფილტრები/ }))
+    await user.click(screen.getByRole("button", { name: /^ფილტრები/ }))
     expect(within(screen.getByRole("dialog")).queryByText("ყველა ბრენდი")).not.toBeInTheDocument()
   })
 })
