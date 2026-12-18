@@ -279,6 +279,8 @@ export default function CatalogFilterFields({
   hideSort?: boolean
 }) {
   const selectedCategory = values.category
+  const moreId = useId()
+  const [moreExpanded, setMoreExpanded] = useState<boolean | null>(null)
   const [selectedItemType, setSelectedItemType] = useState(values.item_type)
   const [selectedSize, setSelectedSize] = useState(values.size)
   const [selectedGenderFilter, setSelectedGenderFilter] = useState(values.gender)
@@ -571,9 +573,10 @@ export default function CatalogFilterFields({
     values.sale_type === "gift" ? "gift" : "",
     values.vip === "1" ? "vip" : "",
   ].filter(Boolean).length
+  const showMore = moreExpanded ?? (moreActiveCount > 0)
 
   return (
-    <div className="space-y-4 lg:space-y-3">
+    <div className={mobile ? "space-y-4" : "contents"}>
       <input type="hidden" name="category" value={selectedCategory} />
 
       {!selectedCategory && values.gender ? (
@@ -581,7 +584,7 @@ export default function CatalogFilterFields({
       ) : null}
 
       {selectedCategory === "footwear" ? (
-        <div className="rounded-[22px] border border-[#e3ece8] bg-[#fbfdfc] p-4 lg:p-3">
+        <div className="col-span-full rounded-[22px] border border-[#e3ece8] bg-[#fbfdfc] p-4 lg:p-3">
           <FilterLabel>ვისთვისაა</FilterLabel>
           <PillGroup
             name="gender"
@@ -683,7 +686,7 @@ export default function CatalogFilterFields({
       ) : (
         <>
           {/* Desktop: the four filters people use most stay in view; the rest open under "მეტი ფილტრები". */}
-          <div className="grid items-end gap-3 md:grid-cols-2 xl:grid-cols-[repeat(2,minmax(0,1fr))_minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="col-span-full grid items-end gap-3 md:grid-cols-2 xl:grid-cols-[repeat(2,minmax(0,1fr))_minmax(0,1.6fr)_minmax(0,1fr)]">
             <PlayfulSelect
               label={selectedCategory === "footwear" ? "ფეხსაცმლის ზომა" : "ზომა"}
               name="size"
@@ -719,60 +722,64 @@ export default function CatalogFilterFields({
             )}
           </div>
 
-          <details className="group/more" open={moreActiveCount > 0}>
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl border border-line bg-white px-4 text-sm font-semibold text-brand transition hover:border-brand/35 hover:bg-brand-soft/45 [&::-webkit-details-marker]:hidden">
-              <span>მეტი ფილტრები</span>
-              {moreActiveCount > 0 ? (
-                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-2 text-xs font-bold text-white" aria-label={`${moreActiveCount} აქტიური`}>{moreActiveCount}</span>
-              ) : null}
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-text-soft transition group-open/more:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
-            </summary>
-            <div className="mt-3 space-y-3">
-              <div className="grid gap-3 md:grid-cols-3">
-                {showItemType ? (
-                  <PlayfulSelect
-                    label="ნივთის ტიპი"
-                    name="item_type"
-                    value={selectedItemType}
-                    onChange={handleItemTypeChange}
-                    options={itemTypeOptions}
-                    icon="item"
-                  />
-                ) : (
-                  <input type="hidden" name="item_type" value="" />
-                )}
+          <button
+            type="button"
+            aria-expanded={showMore}
+            aria-controls={moreId}
+            onClick={() => setMoreExpanded(!showMore)}
+            className="group order-1 inline-flex min-h-11 cursor-pointer items-center gap-2 self-stretch rounded-xl border border-line bg-white px-4 text-sm font-semibold text-brand transition hover:border-brand/35 hover:bg-brand-soft/45 aria-expanded:bg-brand-soft"
+          >
+            <span>მეტი ფილტრები</span>
+            {moreActiveCount > 0 ? (
+              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-2 text-xs font-bold text-white" aria-label={`${moreActiveCount} აქტიური`}>{moreActiveCount}</span>
+            ) : null}
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-text-soft transition group-aria-expanded:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+          <div id={moreId} hidden={!showMore} className="order-4 col-span-full min-w-0 space-y-3">
+            <div className="grid gap-3 md:grid-cols-3">
+              {showItemType ? (
                 <PlayfulSelect
-                  label="მდებარეობა"
-                  name="city"
-                  value={selectedCityFilter}
-                  onChange={setSelectedCityFilter}
-                  options={cityOptions}
-                  icon="city"
+                  label="ნივთის ტიპი"
+                  name="item_type"
+                  value={selectedItemType}
+                  onChange={handleItemTypeChange}
+                  options={itemTypeOptions}
+                  icon="item"
                 />
-                <PlayfulSelect
-                  label="ფერი"
-                  name="color"
-                  value={selectedColorFilter}
-                  onChange={setSelectedColorFilter}
-                  options={colorOptions}
-                  icon="color"
-                />
-              </div>
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="min-w-0 flex-1">
-                  <FilterLabel>მდგომარეობა</FilterLabel>
-                  <PillGroup
-                    name="condition"
-                    value={selectedConditionFilter}
-                    onChange={setSelectedConditionFilter}
-                    options={conditionOptions}
-                    compact
-                  />
-                </div>
-                <ExtraToggles values={values} />
-              </div>
+              ) : (
+                <input type="hidden" name="item_type" value="" />
+              )}
+              <PlayfulSelect
+                label="მდებარეობა"
+                name="city"
+                value={selectedCityFilter}
+                onChange={setSelectedCityFilter}
+                options={cityOptions}
+                icon="city"
+              />
+              <PlayfulSelect
+                label="ფერი"
+                name="color"
+                value={selectedColorFilter}
+                onChange={setSelectedColorFilter}
+                options={colorOptions}
+                icon="color"
+              />
             </div>
-          </details>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="min-w-0 flex-1">
+                <FilterLabel>მდგომარეობა</FilterLabel>
+                <PillGroup
+                  name="condition"
+                  value={selectedConditionFilter}
+                  onChange={setSelectedConditionFilter}
+                  options={conditionOptions}
+                  compact
+                />
+              </div>
+              <ExtraToggles values={values} />
+            </div>
+          </div>
         </>
       )}
     </div>

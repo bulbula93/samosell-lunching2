@@ -71,8 +71,8 @@ export default function CatalogLandingFilters({
       {values.recent === "7" ? <input type="hidden" name="recent" value="7" /> : null}
       {/* The header search is the only search field; the current query rides along here so applying filters keeps it. */}
       {values.q ? <input type="hidden" name="q" value={values.q} /> : null}
-      <div className="flex min-w-0 items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-sm font-semibold text-text-soft">
+      <div className={`flex min-w-0 items-center justify-between gap-3 ${collapsed ? "" : "order-3"}`}>
+        <p className={`min-w-0 truncate text-sm font-semibold text-text-soft ${!values.q && !collapsed ? "invisible xl:visible" : ""}`}>
           {values.q ? <>ძებნა: <span className="text-text">{values.q}</span></> : "ძებნა ზედა ველიდან — ფილტრები შენარჩუნდება"}
         </p>
         <div className="flex shrink-0 gap-2">
@@ -80,7 +80,7 @@ export default function CatalogLandingFilters({
           <Link href={catalogFilterResetHref(values)} className="ui-btn-secondary shrink-0 !font-semibold">{ka.catalog.clear}</Link>
         </div>
       </div>
-      <div className="col-span-full min-w-0">
+      <div className={collapsed ? "min-w-0" : "contents"}>
         <CatalogFilterFields
           key={`${values.category}:${values.item_type}:${values.size}:${values.gender}`}
           options={options}
@@ -92,13 +92,13 @@ export default function CatalogLandingFilters({
 
   return (
     <section aria-label="კატალოგის ფილტრები" className="mt-6">
-      <div className="ui-card grid grid-cols-1 items-center gap-3 p-3 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[max(16rem,calc((100%_-_2.25rem)/4.6))_minmax(0,1fr)]">
+      <div className={`ui-card grid grid-cols-1 items-center gap-3 p-3 ${collapsed ? "lg:grid-cols-[16rem_minmax(0,1fr)]" : "lg:grid-cols-[auto_16rem_minmax(0,1fr)]"}`}>
         <Link
           href={needsSetup ? sizeSetupHref(values.category, signedIn) : buildCatalogHref({ ...values, size: active ? "" : MY_SIZE })}
           prefetch={false}
           aria-current={active ? "true" : undefined}
           aria-label={needsSetup ? "ჩემი ზომა — ზომების შეყვანა" : active ? `${mySizeLabel} ფილტრის მოხსნა` : mySizeLabel}
-          className={`inline-flex min-h-14 w-full min-w-0 items-center gap-2 rounded-2xl px-4 py-3 text-base font-bold shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-[360px]:gap-1.5 max-[360px]:px-3 lg:min-h-11 lg:self-stretch lg:rounded-xl lg:px-3 lg:py-1.5 lg:text-sm ${active ? "bg-brand text-white hover:bg-brand-hover" : "bg-accent text-text hover:bg-accent-hover"}`}
+          className={`inline-flex min-h-14 w-full min-w-0 items-center gap-2 rounded-2xl px-4 py-3 text-base font-bold shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-[360px]:gap-1.5 max-[360px]:px-3 lg:min-h-11 lg:self-stretch lg:rounded-xl lg:px-3 lg:py-1.5 lg:text-sm ${collapsed ? "" : "lg:order-2"} ${active ? "bg-brand text-white hover:bg-brand-hover" : "bg-accent text-text hover:bg-accent-hover"}`}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
             <path d="m3 15 12-12 6 6-12 12zM6 12l2 2m1-5 3 3m0-6 2 2" />
