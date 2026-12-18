@@ -7,8 +7,10 @@ import UiPageHeader from "@/components/shared/UiPageHeader"
 import { createClient } from "@/lib/supabase/server"
 import { loadEditableProfile, loadProfileModeSnapshots } from "@/lib/profile-editor-server"
 import { getStoreSetupPath } from "@/lib/store-onboarding"
+import { sizeSetupHref } from "@/lib/catalog-my-size"
+import { catalogCategoryHref, isCatalogCategory } from "@/lib/catalog-urls"
 
-export default async function DashboardProfilePage({ searchParams }: { searchParams?: Promise<{ setup?: string | string[]; next?: string | string[] }> }) {
+export default async function DashboardProfilePage({ searchParams }: { searchParams?: Promise<{ setup?: string | string[]; next?: string | string[]; category?: string | string[] }> }) {
   const params = (await searchParams) ?? {}
   const setup = Array.isArray(params.setup) ? params.setup[0] : params.setup
   if (setup === "store") redirect(getStoreSetupPath(Array.isArray(params.next) ? params.next[0] : params.next))
@@ -17,16 +19,42 @@ export default async function DashboardProfilePage({ searchParams }: { searchPar
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user) redirect("/login?next=%2Fdashboard%2Fprofile")
-  const [profile, modeSnapshots, sizesResult, preferencesResult] = await Promise.all([
-    loadEditableProfile(supabase, user.id),
-    loadProfileModeSnapshots(supabase, user.id),
+  const sizesOnly = setup === "sizes"
+  if (!user) redirect(sizesOnly ? sizeSetupHref(params.category, false) : "/login?next=%2Fdashboard%2Fprofile")
+  const [sizesResult, preferencesResult, profileData] = await Promise.all([
     supabase.from("sizes").select("label, group_name"),
     supabase.from("user_size_preferences").select("sizes").eq("user_id", user.id).maybeSingle(),
+    sizesOnly ? null : Promise.all([
+      loadEditableProfile(supabase, user.id),
+      loadProfileModeSnapshots(supabase, user.id),
+    ]),
   ])
   // Hidden when it cannot be read, so saving never overwrites sizes the person did not see.
   const showSizes = !sizesResult.error && !preferencesResult.error
   const savedSizes = normalizeSizePreferences(preferencesResult.data?.sizes)
+  const groups = sizePreferenceOptions(sizesResult.data ?? [], savedSizes)
+  const sizeCard = showSizes && groups.length > 0 ? (
+    <SizePreferencesCard groups={groups} initialSizes={savedSizes} expanded={sizesOnly} />
+  ) : null
+
+  if (!profileData) {
+    const back = isCatalogCategory(params.category) ? catalogCategoryHref(params.category) : "/catalog"
+    return (
+      <main className="ui-page-shell">
+        <div className="ui-page-container max-w-3xl">
+          <h1 className="sr-only">ზომების შეყვანა</h1>
+          {sizeCard ?? (
+            <p role="alert" className="ui-card p-5">
+              ზომები ვერ ჩაიტვირთა.{" "}
+              <a className="font-bold underline" href={sizeSetupHref(params.category, true)}>სცადე ხელახლა</a>
+            </p>
+          )}
+          <Link className="ui-btn-secondary mt-4" href={back}>← კატალოგში დაბრუნება</Link>
+        </div>
+      </main>
+    )
+  }
+  const [profile, modeSnapshots] = profileData
 
   return (
     <main className="ui-page-shell">
@@ -50,12 +78,7 @@ export default async function DashboardProfilePage({ searchParams }: { searchPar
         </nav>
       ) : null}
 
-      {showSizes ? (
-        <SizePreferencesCard
-          groups={sizePreferenceOptions(sizesResult.data ?? [], savedSizes)}
-          initialSizes={savedSizes}
-        />
-      ) : null}
+      {sizeCard}
 
       <div className="mt-6">
         <ProfileForm

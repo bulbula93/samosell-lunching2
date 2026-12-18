@@ -59,11 +59,22 @@ describe("catalog My Size", () => {
     expect(shortcut).not.toHaveAttribute("aria-current")
   })
 
-  it("hides the shortcut when unavailable and lets a visitor clear a shared filter", () => {
+  it("keeps the setup button visible to guests even with a removable shared filter", () => {
     const { rerender } = render(<CatalogLandingFilters {...options} values={values} />)
-    expect(screen.queryByRole("link", { name: /ჩემი ზომა/ })).toBeNull()
+    const setup = () => screen.getByRole("link", { name: "ჩემი ზომა — ზომების შეყვანა" })
+    const login = new URL(setup().getAttribute("href")!, "https://samosell.ge")
+    expect(login.pathname).toBe("/login")
+    expect(login.searchParams.get("next")).toBe("/dashboard/profile?setup=sizes&category=women")
     rerender(<CatalogLandingFilters {...options} values={{ ...values, size: MY_SIZE }} />)
+    expect(setup()).not.toHaveAttribute("aria-current")
     expect(screen.getByRole("link", { name: "ჩემი ზომა ფილტრის მოხსნა" }).getAttribute("href")).not.toContain("size=")
+  })
+
+  it.each(["", "footwear", "kids", "perfume", "bags", "accessories", "men"])("links directly to size entry without a matching size in %s", category => {
+    render(<CatalogLandingFilters {...options} signedIn values={{ ...values, category }} />)
+    expect(screen.getByRole("link", { name: /ჩემი ზომა/ })).toHaveAttribute(
+      "href", "/dashboard/profile?setup=sizes" + (category ? "&category=" + category : ""),
+    )
   })
 
   it("restricts the database query to all matching sizes without including kids' shoes", () => {

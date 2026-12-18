@@ -5,9 +5,10 @@ import { saveSizePreferencesAction } from "@/app/dashboard/profile/size-actions"
 import { clearRecommendationCache } from "@/components/listings/RecommendedForYouRail"
 import { MAX_SIZE_PREFERENCES, type sizePreferenceOptions } from "@/lib/size-preferences"
 
-export default function SizePreferencesCard({ groups, initialSizes }: {
+export default function SizePreferencesCard({ groups, initialSizes, expanded = false }: {
   groups: ReturnType<typeof sizePreferenceOptions>
   initialSizes: string[]
+  expanded?: boolean
 }) {
   const [sizes, setSizes] = useState(initialSizes)
   const [pending, setPending] = useState(false)
@@ -33,10 +34,10 @@ export default function SizePreferencesCard({ groups, initialSizes }: {
   }
 
   return (
-    <details id="my-sizes" className="ui-card mt-6 p-5" open={initialSizes.length === 0 ? undefined : false}>
+    <details id="my-sizes" className="ui-card mt-6 p-5" open={expanded || undefined}>
       <summary className="cursor-pointer text-lg font-black text-brand">ჩემი ზომები{initialSizes.length > 0 ? ` (${initialSizes.length})` : ""}</summary>
       <p className="mt-2 text-sm leading-6 text-text-soft">
-        აირჩიე შენი ზომები და მთავარ გვერდზე რეკომენდაციებში პირველად მათ ნახავ. მხოლოდ შენ ხედავ. მუშაობს, თუ პერსონალიზაცია ჩართული გაქვს.
+        აირჩიე ზომები და შეინახე. კატალოგში „ჩემი ზომა“ შენს ზომებს გაფილტრავს. მხოლოდ შენ ხედავ შენს არჩევანს. თუ პერსონალიზაცია ჩართული გაქვს, ზომებს რეკომენდაციებისთვისაც გამოვიყენებთ.
       </p>
       <div className="mt-4 grid gap-5">
         {groups.map((group) => (
