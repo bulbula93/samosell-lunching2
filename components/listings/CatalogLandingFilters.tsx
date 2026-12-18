@@ -9,13 +9,14 @@ import MobileFiltersDrawer from "@/components/listings/MobileFiltersDrawer"
 import { getCatalogItemLabel } from "@/lib/catalog-taxonomy"
 import { conditionLabel } from "@/lib/listings"
 import { ka } from "@/lib/i18n/ka"
+import { MY_SIZE } from "@/lib/catalog-my-size"
 
 type FilterKey = keyof CatalogFilterValues
 
 function buildCatalogHref(values: CatalogFilterValues) {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(values)) {
-    if (value && !(key === "sort" && value === "latest")) params.set(key, value)
+    if (value && !(key === "sort" && value === "latest" && !values.q)) params.set(key, value)
   }
   return buildCatalogUrl(params)
 }
@@ -27,8 +28,11 @@ export default function CatalogLandingFilters({
   cities,
   brands,
   values,
-}: CatalogFilterOptions & { values: CatalogFilterValues }) {
+  mySizes = [],
+}: CatalogFilterOptions & { values: CatalogFilterValues; mySizes?: string[] }) {
   const options = { categories, sizes, colors, cities, brands }
+  const active = values.size === MY_SIZE
+  const mySizeLabel = ["ჩემი ზომა", mySizes.join(", ")].filter(Boolean).join(" · ")
   const chips: Array<{ key: FilterKey | "price"; label: string }> = []
   if (values.q) chips.push({ key: "q", label: `ძებნა: ${values.q}` })
   // On a topic page the removable chip is the way back to the whole section.
@@ -36,7 +40,7 @@ export default function CatalogLandingFilters({
   if (topicPage) chips.push({ key: "topic", label: topicPage.label })
   if (values.item_type) chips.push({ key: "item_type", label: getCatalogItemLabel(values.item_type) })
   if (values.brand) chips.push({ key: "brand", label: values.brand })
-  if (values.size) chips.push({ key: "size", label: `${values.category === "perfume" ? "მოცულობა" : "ზომა"} ${values.size}` })
+  if (values.size && !active) chips.push({ key: "size", label: `${values.category === "perfume" ? "მოცულობა" : "ზომა"} ${values.size}` })
   if (values.condition) {
     const perfumeLabels: Record<string, string> = { new: "ახალი / გაუხსნელი", like_new: "გახსნილი, თითქმის სავსე", good: "გამოყენებული", fair: "ნაწილობრივ დარჩენილი" }
     chips.push({ key: "condition", label: values.category === "perfume" ? perfumeLabels[values.condition] || conditionLabel(values.condition) : conditionLabel(values.condition) })
@@ -57,7 +61,7 @@ export default function CatalogLandingFilters({
   if (values.recent === "7") chips.push({ key: "recent", label: "ბოლო 7 დღე" })
   if (values.sale_type === "gift") chips.push({ key: "sale_type", label: "🎁 ჩუქება" })
   if (values.min_price || values.max_price) chips.push({ key: "price", label: `${values.min_price || "0"}–${values.max_price || "∞"} ₾` })
-  const activeCount = chips.filter((chip) => chip.key !== "q").length
+  const activeCount = chips.filter((chip) => chip.key !== "q").length + Number(active)
   const collapsed = values.category === "perfume"
   const renderForm = (className: string) => (
     <form action="/catalog" className={className}>
@@ -84,6 +88,21 @@ export default function CatalogLandingFilters({
 
   return (
     <section aria-label="კატალოგის ფილტრები" className="mt-6">
+      {mySizes.length || active ? (
+        <Link
+          href={buildCatalogHref({ ...values, size: active ? "" : MY_SIZE })}
+          prefetch={false}
+          aria-current={active ? "true" : undefined}
+          aria-label={active ? `${mySizeLabel} ფილტრის მოხსნა` : mySizeLabel}
+          className={`mb-3 inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${active ? "border-brand bg-brand text-white" : "border-brand/30 bg-brand-soft/50 text-brand hover:bg-brand-soft"}`}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+            <path d="M4 17 17 4l3 3L7 20l-3-3Z M11 10l3 3m-6 0 2 2m4-8 2 2" />
+          </svg>
+          <span>{mySizeLabel}</span>
+          {active ? <span aria-hidden="true" className="text-lg">×</span> : null}
+        </Link>
+      ) : null}
       <MobileFiltersDrawer options={options} values={values} activeCount={activeCount} />
 
       {collapsed ? (

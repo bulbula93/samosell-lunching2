@@ -3,6 +3,7 @@
 import { useId, useMemo, useState, type ReactNode } from "react"
 import { COSMETICS_GROUP, COSMETICS_ITEM_OPTIONS, getCatalogItemOptionsForSection, isCosmeticsItemType } from "@/lib/catalog-taxonomy"
 import { getCatalogSizeLabels } from "@/lib/marketplace-options"
+import { MY_SIZE, catalogSizeGroup } from "@/lib/catalog-my-size"
 import { PERFUME_BRAND_NAMES } from "@/lib/perfume-brands"
 
 export type CatalogFilterValues = {
@@ -321,7 +322,7 @@ export default function CatalogFilterFields({
       options.sizes,
       selectedSizeCategory,
       selectedGender,
-      selectedCategory === values.category &&
+      values.size !== MY_SIZE && selectedCategory === values.category &&
         selectedItemType === values.item_type
         ? values.size
         : "",
@@ -352,6 +353,7 @@ export default function CatalogFilterFields({
 
     setSelectedItemType(nextItemType)
 
+    if (selectedSize === MY_SIZE && catalogSizeGroup(values) === catalogSizeGroup({ ...values, item_type: nextItemType })) return
     if (selectedSize && !nextSizes.includes(selectedSize)) {
       setSelectedSize("")
     }
@@ -360,7 +362,7 @@ export default function CatalogFilterFields({
   function handleGenderChange(nextGender: string) {
     setSelectedGenderFilter(nextGender)
 
-    if (selectedCategory !== "footwear") return
+    if (selectedCategory !== "footwear" || (selectedSize === MY_SIZE && (nextGender === "kids") === (selectedGenderFilter === "kids"))) return
 
     const nextSizes = getCatalogSizeLabels(
       options.sizes,
@@ -391,6 +393,7 @@ export default function CatalogFilterFields({
 
   const sizeOptions: PlayfulOption[] = [
     { value: "", label: selectedCategory === "footwear" ? "ყველა ზომა" : "ყველა" },
+    ...(selectedSize === MY_SIZE ? [{ value: MY_SIZE, label: "ჩემი ზომა" }] : []),
     ...availableSizes.map((item) => ({ value: item, label: item })),
   ]
 

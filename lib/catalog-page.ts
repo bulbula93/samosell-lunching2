@@ -9,6 +9,7 @@ import {
   TOP_LEVEL_CATEGORY_SLUGS,
 } from "@/lib/catalog-taxonomy"
 import { normalizeListingPublicId } from "@/lib/listings"
+import { MY_SIZE, catalogSizeGroup } from "@/lib/catalog-my-size"
 
 export type CatalogSearchParams = {
   q?: string | string[]
@@ -148,6 +149,7 @@ export function getCatalogDatabaseFilters(
 
 /** Every stored spelling of a merged facet value (e.g. "Navy Blue" and "navy blue"). */
 export type CatalogFacetVariants = {
+  mySizes?: readonly string[]
   color?: readonly string[]
   city?: readonly string[]
 }
@@ -177,6 +179,8 @@ export function catalogSectionClause(section: Exclude<CatalogDatabaseFilters["se
   const excluded = [section === "women" ? "men" : "women", "kids"].join(",")
   return `${base},and(gender.eq.unisex,or(category_slug.is.null,category_slug.not.in.(${excluded})))`
 }
+
+const ADULT_CLAUSE = "and(gender.neq.kids,or(category_slug.is.null,category_slug.neq.kids))"
 
 // These audiences cover multiple stored values and cannot be passed as one gender to the ranked RPC.
 export function usesSizeAudience(filters: Pick<CatalogDatabaseFilters, "gender">, size: string) {
@@ -238,7 +242,13 @@ export function applyCatalogFilters<T>(
   } else if (MATERIAL_TYPED_CATEGORIES.has(filters.category) && filters.item_type) {
     next = next.eq("material", filters.item_type) as T & CatalogFilterable
   }
-  if (filters.size) next = next.eq("size_label", filters.size) as T & CatalogFilterable
+  if (filters.size === MY_SIZE && variants.mySizes?.length && next.in) {
+    next = next.in("size_label", [...variants.mySizes]) as T & CatalogFilterable
+    // The same shoe number can belong to a child or an adult.
+    if (catalogSizeGroup(filters) === "shoes" && databaseFilters.gender !== "adult") {
+      next = next.or(ADULT_CLAUSE) as T & CatalogFilterable
+    }
+  } else if (filters.size) next = next.eq("size_label", filters.size) as T & CatalogFilterable
   if (filters.color) next = matchAttribute(next, "color", filters.color, variants.color)
   if (filters.city) next = matchAttribute(next, "city", filters.city, variants.city)
   if (filters.condition) next = next.eq("condition", filters.condition) as T & CatalogFilterable
@@ -249,7 +259,7 @@ export function applyCatalogFilters<T>(
     if (databaseFilters.gender === "kids") {
       next = next.or(catalogSectionClause("kids")) as T & CatalogFilterable
     } else {
-      next = next.or("and(gender.neq.kids,or(category_slug.is.null,category_slug.neq.kids))") as T & CatalogFilterable
+      next = next.or(ADULT_CLAUSE) as T & CatalogFilterable
     }
   } else if (databaseFilters.gender) {
     next = next.eq("gender", databaseFilters.gender) as T & CatalogFilterable
@@ -288,7 +298,8 @@ export function summarizeFilters(filters: Record<string, string>) {
   if (filters.category) active.push(`კატეგორია: ${getCatalogSectionLabel(filters.category)}`)
   if (filters.item_type) active.push(`ნივთის ტიპი: ${getCatalogItemLabel(filters.item_type)}`)
   if (filters.brand) active.push(`ბრენდი: ${filters.brand}`)
-  if (filters.size) active.push(`${filters.category === "perfume" ? "მოცულობა" : "ზომა"}: ${filters.size}`)
+  if (filters.size === MY_SIZE) active.push("ჩემი ზომა")
+  else if (filters.size) active.push(`${filters.category === "perfume" ? "მოცულობა" : "ზომა"}: ${filters.size}`)
   if (filters.color) active.push(`ფერი: ${filters.color}`)
   if (filters.city) active.push(`ქალაქი: ${filters.city}`)
   if (filters.condition) active.push(`მდგომარეობა: ${conditionLabels[filters.condition] ?? filters.condition}`)
