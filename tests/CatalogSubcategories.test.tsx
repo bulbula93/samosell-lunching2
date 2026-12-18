@@ -3,10 +3,11 @@ import { join } from "node:path"
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import CatalogSubcategoryNav from "@/components/listings/CatalogSubcategoryNav"
+import CatalogLandingFilters from "@/components/listings/CatalogLandingFilters"
 import CatalogPageHeader from "@/components/listings/CatalogPageHeader"
 import CatalogResultsGrid from "@/components/listings/CatalogResultsGrid"
 import { buildCatalogMetadata, LANDING_PARAM } from "@/lib/catalog-seo"
-import { applyCatalogFilters } from "@/lib/catalog-page"
+import { applyCatalogFilters, resolveCatalogState } from "@/lib/catalog-page"
 import {
   INDEXABLE_CATALOG_CATEGORIES,
   NEW_CATALOG_LANDINGS,
@@ -209,11 +210,16 @@ describe("visual pieces", () => {
 })
 
 describe("collapsed desktop filters", () => {
-  it("hides perfumery filters behind one button, keeps clothing as is", () => {
-    const source = read("components", "listings", "CatalogLandingFilters.tsx")
-    expect(source).toContain('const collapsed = values.category === "perfume"')
-    expect(source).toContain("<details")
-    expect(source).toContain('renderForm("ui-card hidden p-3 lg:block")')
+  it.each(["perfume", "women"])("keeps My Size inside the same card and outside the collapsible %s fields", category => {
+    const { filters, sort } = resolveCatalogState({ category })
+    const { container } = render(
+      <CatalogLandingFilters categories={[]} sizes={[]} colors={[]} cities={[]} values={{ ...filters, sort }} />
+    )
+    const link = screen.getByRole("link", { name: /ჩემი ზომა/ })
+    const form = container.querySelector("form")!
+    expect(link.closest(".ui-card")).toContainElement(form)
+    expect(link.closest("details")).toBeNull()
+    expect(Boolean(form.closest("details"))).toBe(category === "perfume")
   })
 })
 
