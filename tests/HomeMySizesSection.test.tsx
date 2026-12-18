@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { makeListing } from "@/tests/fixtures"
 
@@ -30,4 +30,17 @@ it("shows items and links to the saved size", async () => {
   render(<HomeMySizesSection />)
   await waitFor(() => expect(screen.getByRole("link", { name: "M" })).toHaveAttribute("href", "/catalog?size=M"))
   expect(screen.getAllByText(makeListing().title).length).toBeGreaterThan(0)
+})
+
+it("orders and deduplicates shortcuts without merging adult and children's shoes", async () => {
+  const mySizes = ["kids_shoes:35", "clothing:L", "shoes:35", "clothing:S", "shoes:35"]
+  state.value = { mySizes }
+  state.personalization = true
+  fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ items: [makeListing()], mySizes }) })
+  render(<HomeMySizesSection />)
+  const nav = await screen.findByRole("navigation", { name: "ნივთები ჩემს ზომაში" })
+  const links = within(nav).getAllByRole("link")
+  expect(links.map((link) => link.textContent)).toEqual(["S", "L", "35 (ზრდასრული)", "35 (ბავშვი)", "შეცვლა"])
+  expect(links[2]).toHaveAttribute("href", "/catalog?size=35&gender=adult")
+  expect(links[3]).toHaveAttribute("href", "/catalog?size=35&gender=kids")
 })

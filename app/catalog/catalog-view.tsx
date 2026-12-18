@@ -22,6 +22,7 @@ import {
   getCatalogDatabaseFilters,
   getCatalogPath,
   resolveCatalogState,
+  usesSizeAudience,
 } from "@/lib/catalog-page"
 import { CATALOG_SECTION_OPTIONS } from "@/lib/catalog-taxonomy"
 import { GEORGIA_CITIES, LISTING_COLORS, findFacetGroup, groupFacetValues } from "@/lib/marketplace-options"
@@ -77,7 +78,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
   const { q, category, item_type, topic, brand, size, color, city, condition, gender, vip, sale_type, min_price, max_price, recent } = filters
   const filterValuesFromUrl = { q, category, item_type, topic, brand, size, color, city, condition, gender, vip, sale_type, sort, min_price, max_price, recent }
   const databaseFilters = getCatalogDatabaseFilters(filters)
-  const useRankedSearch = Boolean(databaseFilters.query && sort === "relevance" && !sale_type && !topic)
+  const useRankedSearch = Boolean(databaseFilters.query && sort === "relevance" && !sale_type && !topic && !usesSizeAudience(databaseFilters, size))
   const analyticsAllowed = await serverAllowsAnalytics()
   const searchId = q && analyticsAllowed && !isReadOnlyPreview() ? randomUUID() : null
 

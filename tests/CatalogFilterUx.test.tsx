@@ -11,6 +11,33 @@ const values: CatalogFilterValues = {
 }
 
 describe("catalog filter UX", () => {
+  it.each([
+    ["adult", "ზრდასრულებისთვის", "36", "33"],
+    ["kids", "ბავშვებისთვის", "33", "36"],
+  ])("keeps the %s shoe filter on desktop and mobile", async (gender, audience, included, excluded) => {
+    const user = userEvent.setup()
+    const sizes = [
+      { label: "35", group_name: "shoes" }, { label: "36", group_name: "shoes" },
+      { label: "35", group_name: "kids_shoes" }, { label: "33", group_name: "kids_shoes" },
+    ]
+    const filters = { ...values, q: "", category: "", item_type: "", size: "35", gender }
+    // The two shortcuts can share the same size and differ only in the URL's audience.
+    const previous = { ...filters, gender: gender === "adult" ? "kids" : "adult" }
+    const { container, rerender } = render(<CatalogLandingFilters {...options} sizes={sizes} values={previous} />)
+    await user.click(screen.getByRole("button", { name: /ფილტრები/ }))
+    rerender(<CatalogLandingFilters {...options} sizes={sizes} values={filters} />)
+    expect(screen.getByRole("link", { name: audience + " ფილტრის მოხსნა" })).toBeInTheDocument()
+    const desktop = container.querySelector("form")!
+    expect(new FormData(desktop).getAll("gender")).toEqual([gender])
+    const mobile = screen.getByRole("dialog").querySelector("form")!
+    expect(new FormData(mobile).getAll("gender")).toEqual([gender])
+    for (const form of [desktop, mobile]) {
+      expect(new FormData(form).get("size")).toBe("35")
+      expect(within(form).getByText(included)).toBeInTheDocument()
+      expect(within(form).queryByText(excluded)).not.toBeInTheDocument()
+    }
+  })
+
   it("uses readable condition chips and the same contextual reset on mobile and desktop", async () => {
     const user = userEvent.setup()
     render(<CatalogLandingFilters {...options} values={values} />)

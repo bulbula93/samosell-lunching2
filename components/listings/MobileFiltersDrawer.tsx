@@ -218,7 +218,7 @@ export default function MobileFiltersDrawer({
 
                 <div className="pb-6 pt-2">
                   <CatalogFilterFields
-                    key={`${values.category}:${values.item_type}:${values.size}`}
+                    key={`${values.category}:${values.item_type}:${values.size}:${values.gender}`}
                     options={options}
                     values={values}
                     mobile

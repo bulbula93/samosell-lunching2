@@ -178,6 +178,11 @@ export function catalogSectionClause(section: Exclude<CatalogDatabaseFilters["se
   return `${base},and(gender.eq.unisex,or(category_slug.is.null,category_slug.not.in.(${excluded})))`
 }
 
+// These audiences cover multiple stored values and cannot be passed as one gender to the ranked RPC.
+export function usesSizeAudience(filters: Pick<CatalogDatabaseFilters, "gender">, size: string) {
+  return filters.gender === "adult" || (filters.gender === "kids" && Boolean(size))
+}
+
 export function applyCatalogFilters<T>(
   query: T,
   filters: Record<string, string>,
@@ -239,6 +244,13 @@ export function applyCatalogFilters<T>(
   if (filters.condition) next = next.eq("condition", filters.condition) as T & CatalogFilterable
   if (databaseFilters.section) {
     next = next.or(catalogSectionClause(databaseFilters.section)) as T & CatalogFilterable
+  } else if (usesSizeAudience(databaseFilters, filters.size)) {
+    // A unisex item in the kids section is still a children's item.
+    if (databaseFilters.gender === "kids") {
+      next = next.or(catalogSectionClause("kids")) as T & CatalogFilterable
+    } else {
+      next = next.or("and(gender.neq.kids,or(category_slug.is.null,category_slug.neq.kids))") as T & CatalogFilterable
+    }
   } else if (databaseFilters.gender) {
     next = next.eq("gender", databaseFilters.gender) as T & CatalogFilterable
   }
@@ -271,7 +283,7 @@ export function getCatalogPath(params: URLSearchParams, page: number) {
 export function summarizeFilters(filters: Record<string, string>) {
   const active = [] as string[]
   const conditionLabels: Record<string, string> = { new: "ახალი", like_new: "თითქმის ახალი", good: "კარგი", fair: "საშუალო" }
-  const genderLabels: Record<string, string> = { women: "ქალები", men: "კაცები", unisex: "უნისექსი", kids: "ბავშვები" }
+  const genderLabels: Record<string, string> = { women: "ქალები", men: "კაცები", unisex: "უნისექსი", kids: "ბავშვები", adult: "ზრდასრულები" }
   if (filters.q) active.push(`ძებნა: ${filters.q}`)
   if (filters.category) active.push(`კატეგორია: ${getCatalogSectionLabel(filters.category)}`)
   if (filters.item_type) active.push(`ნივთის ტიპი: ${getCatalogItemLabel(filters.item_type)}`)

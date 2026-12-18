@@ -1,4 +1,4 @@
-import { sizeGroupMatchesType, type ListingSizeType } from "@/lib/marketplace-options"
+import { CLOTHING_SIZE_ORDER, compareSizeLabels, sizeGroupMatchesType, type ListingSizeType, type SizeLookupOption } from "@/lib/marketplace-options"
 
 export const MAX_SIZE_PREFERENCES = 20
 
@@ -27,13 +27,20 @@ export function normalizeSizePreferences(values: unknown): string[] {
     .slice(0, MAX_SIZE_PREFERENCES)
 }
 
-export function sizePreferenceOptions(sizes: Array<{ label?: string | null; group_name?: string | null }>) {
+export function sizePreferenceOptions(sizes: SizeLookupOption[], saved: string[] = []) {
+  // A previously saved size can be absent from the current list. Keep it visible and removable.
+  const options = [...sizes]
+  for (const value of saved) {
+    const item = split(value)
+    if (item) options.push({ group_name: item.type, label: item.label })
+  }
   return SIZE_PREFERENCE_GROUPS.map((group) => ({
     ...group,
-    options: Array.from(new Set(sizes
+    options: Array.from(new Set(options
       .filter((size) => sizeGroupMatchesType(size.group_name, group.type))
       .map((size) => String(size.label ?? "").trim())))
       .filter((label) => VALUE_PATTERN.test(`${group.type}:${label}`))
+      .sort(compareSizeLabels)
       .map((label) => ({ value: `${group.type}:${label}`, label })),
   })).filter((group) => group.options.length > 0)
 }
@@ -42,11 +49,23 @@ export function sizePreferenceLabels(preferences: string[]) {
   return Array.from(new Set(preferences.flatMap((value) => split(value)?.label ?? [])))
 }
 
+export function sizePreferenceShortcuts(preferences: string[]) {
+  return sizePreferenceOptions([], preferences).flatMap((group) =>
+    group.options.map(({ value, label }) => ({
+      value,
+      label: group.type === "shoes" ? `${label} (ზრდასრული)`
+        : group.type === "kids_shoes" || group.type === "kids" ? `${label} (ბავშვი)`
+        : label,
+      href: sizePreferenceHref(value),
+    })),
+  )
+}
+
 function listingSizeType(listing: ListingSizeFacts): PreferenceType | null {
   const label = String(listing.size_label ?? "").trim()
   const kids = listing.gender === "kids" || listing.category_slug === "kids"
   if (/^W\d{2}$/.test(label)) return "bottoms"
-  if (/^(XXS|XS|S|M|L|XL|XXL|3XL)$/.test(label)) return "clothing"
+  if (CLOTHING_SIZE_ORDER.includes(label)) return kids ? "kids" : "clothing"
   if (!/^\d{2,3}$/.test(label)) return null
   if (Number(label) >= 56) return "kids"
   return kids || Number(label) < 34 ? "kids_shoes" : "shoes"
@@ -68,6 +87,7 @@ export function sizePreferenceHref(value: string) {
   const item = split(value)
   if (!item) return "/catalog"
   const search = new URLSearchParams({ size: item.label })
+  if (item.type === "shoes") search.set("gender", "adult")
   if (item.type === "kids" || item.type === "kids_shoes") search.set("gender", "kids")
   return `/catalog?${search}`
 }

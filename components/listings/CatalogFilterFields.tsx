@@ -295,7 +295,12 @@ export default function CatalogFilterFields({
   )
 
   const selectedGender = categoryGender(selectedCategory) || selectedGenderFilter
-  const selectedSizeCategory = sizeCategory(selectedCategory, selectedItemType)
+  // A saved shoe shortcut has a size and audience but no category or item-type filter.
+  const shoeShortcut = !selectedCategory && !selectedItemType &&
+    (selectedGender === "adult" || selectedGender === "kids") &&
+    options.sizes.some((item) => item.group_name === (selectedGender === "kids" ? "kids_shoes" : "shoes") &&
+      item.label?.trim() === values.size)
+  const selectedSizeCategory = shoeShortcut ? "footwear" : sizeCategory(selectedCategory, selectedItemType)
   const availableSortOptions = values.q
     ? [relevanceSortOption, ...sortOptions]
     : sortOptions
@@ -567,6 +572,10 @@ export default function CatalogFilterFields({
   return (
     <div className="space-y-4 lg:space-y-3">
       <input type="hidden" name="category" value={selectedCategory} />
+
+      {!selectedCategory && values.gender ? (
+        <input type="hidden" name="gender" value={values.gender} />
+      ) : null}
 
       {selectedCategory === "footwear" ? (
         <div className="rounded-[22px] border border-[#e3ece8] bg-[#fbfdfc] p-4 lg:p-3">
