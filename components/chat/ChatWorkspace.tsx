@@ -259,13 +259,14 @@ export default function ChatWorkspace({
         }
       : undefined
 
+  // The white spread shadow hides the page footer, which iOS shows through its translucent keyboard.
   return (
     <main
       style={mobileStyle}
       className={[
         "flex w-full min-h-0 flex-col",
         threadOpen
-          ? "fixed inset-x-0 z-[60] h-[100dvh] overflow-hidden bg-white md:static md:z-auto md:mx-auto md:h-auto md:max-w-[1600px] md:bg-transparent md:px-5 md:py-5"
+          ? "fixed inset-x-0 z-[60] h-[100dvh] overflow-hidden bg-white shadow-[0_0_0_100vmax_#fff] md:static md:shadow-none md:z-auto md:mx-auto md:h-auto md:max-w-[1600px] md:bg-transparent md:px-5 md:py-5"
           : "mx-auto max-w-[1600px] overflow-hidden px-0 py-0 md:px-5 md:py-5",
       ].join(" ")}
     >

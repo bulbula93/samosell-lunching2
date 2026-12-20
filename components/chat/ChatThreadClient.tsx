@@ -111,8 +111,11 @@ export default function ChatThreadClient({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
   const formRef = useRef<HTMLFormElement | null>(null)
   const requestIdRef = useRef("")
+  /** Whether the newest message was in view before the last size change. */
+  const stickToBottomRef = useRef(true)
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "auto") => {
+    stickToBottomRef.current = true
     requestAnimationFrame(() => {
       const viewport = viewportRef.current
       if (viewport) {
@@ -208,6 +211,17 @@ export default function ChatThreadClient({
     }
   }, [applyChatRow, chatId, currentUserId, markReadWhenVisible, scrollToBottom, supabase])
 
+  // The phone keyboard shrinks the list without a scroll event: keep the newest message in view.
+  useEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(() => {
+      if (stickToBottomRef.current) viewport.scrollTop = viewport.scrollHeight
+    })
+    observer.observe(viewport)
+    return () => observer.disconnect()
+  }, [])
+
   async function handleLoadOlder() {
     const earliest = messages[0]
     if (!earliest || loadingOlder || !hasMore) return
@@ -243,7 +257,8 @@ export default function ChatThreadClient({
     const viewport = viewportRef.current
     if (!viewport) return
 
-    if (nearBottom(viewport, 72)) {
+    stickToBottomRef.current = nearBottom(viewport, 72)
+    if (stickToBottomRef.current) {
       setNewMessageCount(0)
     }
 
@@ -604,7 +619,7 @@ export default function ChatThreadClient({
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
                 onKeyDown={handleComposerKeyDown}
-                onFocus={() => scrollToBottom("smooth")}
+                onFocus={() => scrollToBottom()}
                 maxLength={CHAT_MESSAGE_MAX_LENGTH}
                 rows={1}
                 enterKeyHint="send"
