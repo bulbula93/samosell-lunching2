@@ -10,7 +10,7 @@ import { buildWeeklyPlan, mondayOf, SLOT_DAY_OFFSETS, weekSlotTimes } from "./ag
 import { MediaPrepareError, type MediaPreparer, type StoryPreparer } from "./media"
 import { evaluateSocialAction, type PolicyResult, type SocialAction, type SocialAgent } from "./policy-gateway"
 import { effectiveExecutionMode, type SocialRuntime } from "./runtime"
-import { SocialStoreError, type SocialStore } from "./store"
+import { EDITABLE_STATUSES, SocialStoreError, type ContentPatch, type SocialStore } from "./store"
 import type { CandidateListing, SocialPlatform, SocialPost } from "./types"
 
 /** Registration with the Main Orchestrator (lib/ai-ops/policy.ts role catalog). */
@@ -204,6 +204,102 @@ export async function addStoryForPost(ctx: Ctx, postId: string, adminUserId: str
   const story = await tryCreateStory(ctx, feed, listing, adminUserId)
   if (!story) throw new PolicyDeniedError("no_enabled_platform")
   return story
+}
+
+/** Feed posts an admin can still change: shown in the calendar, not sent to Meta yet. */
+export function isEditablePost(post: Pick<SocialPost, "status" | "contentType">) {
+  return post.contentType !== "story" && EDITABLE_STATUSES.includes(post.status)
+}
+export const MAX_POST_LISTINGS = 4
+
+async function editableFeedPost(ctx: Ctx, postId: string, version: number) {
+  const post = await ctx.store.getPost(postId)
+  if (!post) throw new SocialStoreError("post_not_found")
+  if (post.version !== version) throw new SocialStoreError("stale_version")
+  const g = await gate(ctx, "human_admin", "edit_draft", {}, { type: "social_post", id: postId })
+  if (g.decision === "deny") throw new PolicyDeniedError(g.reason)
+  if (!isEditablePost(post)) throw new SocialStoreError(["publishing", "published", "partially_published", "failed"].includes(post.status) ? "post_already_publishing" : "post_not_editable")
+  return post
+}
+/** Approved and queued posts are locked; take them out of the queue before changing content. */
+async function unlock(ctx: Ctx, post: SocialPost) {
+  return post.status === "approved" || post.status === "scheduled" ? ctx.store.unschedulePost(post.id, post.version) : post
+}
+
+/**
+ * Admin swaps what a planned post is about. One listing → product post (with its Story), 2–4 → "picks of the week".
+ * Works on general posts too. The time stays the same; the new version always needs a fresh approval.
+ */
+export async function replacePostListings(ctx: Ctx, postId: string, version: number, listingIds: string[], adminUserId: string) {
+  const ids = [...new Set(listingIds)]
+  if (ids.length < 1 || ids.length > MAX_POST_LISTINGS) throw new SocialStoreError("invalid_listing_count")
+  const post = await editableFeedPost(ctx, postId, version)
+  const found = await Promise.all(ids.map(id => ctx.store.getCandidateListing(id)))
+  const listings = found.filter((l): l is CandidateListing => Boolean(l?.imageUrl))
+  if (listings.length !== ids.length) throw new SocialStoreError("listing_unavailable")
+
+  const control = await ctx.store.getControl()
+  const platforms: SocialPlatform[] = []
+  if (control?.instagramEnabled) platforms.push("instagram")
+  if (control?.facebookEnabled) platforms.push("facebook")
+  if (platforms.length === 0) throw new PolicyDeniedError("no_enabled_platform")
+  const single = listings.length === 1 ? listings[0] : null
+  const draft = createDraft({
+    slotKey: post.idempotencyKey, scheduledFor: post.scheduledFor, platforms,
+    pillar: single ? (single.isGift ? "giveaway" : "featured_listing") : "category_roundup",
+    listing: single, listings: single ? [] : listings,
+  })
+
+  // Everything that can fail outside the database happens first, so an image error leaves the planned post untouched.
+  const prepared = platforms.includes("instagram") && ctx.prepareMedia ? await ctx.prepareMedia(draft.mediaUrls) : null
+  const story = await ctx.store.getPostByKey(storyKey(post.idempotencyKey))
+  if (story && ["publishing", "published", "partially_published", "failed"].includes(story.status)) throw new SocialStoreError("post_already_publishing")
+  const storyUrl = single && control?.storiesEnabled && ctx.prepareStory
+    ? await ctx.prepareStory({ id: single.id, imageUrl: single.imageUrl as string, title: single.title, priceLabel: storyPriceLabel(single), city: single.city })
+    : null
+
+  // Both posts leave the queue before either is changed: the old Story can never go out next to the new post.
+  const open = await unlock(ctx, post)
+  if (story && EDITABLE_STATUSES.includes(story.status)) await ctx.store.unschedulePost(story.id, story.version, !storyUrl)
+  const patch: ContentPatch = {
+    pillar: draft.pillar, contentType: draft.contentType, caption: draft.caption, hashtags: draft.hashtags, linkUrl: draft.linkUrl, listingId: draft.listingId,
+    mediaUrls: prepared ?? draft.mediaUrls, platforms: prepared ? platforms : draft.platforms,
+  }
+  const updated = await ctx.store.updatePostContent(open.id, patch)
+  await ctx.store.appendAudit({ actorType: "human", actor: adminUserId, action: "edit_draft", decision: "success", reason: "listings_replaced", resourceType: "social_post", resourceId: postId, details: { version: updated.version, listings: ids.join(","), was: post.status } })
+  const feed = await qaAndRequestApproval(ctx, updated, "human_admin")
+
+  let newStory: SocialPost | null = null
+  if (single && storyUrl) {
+    const s = createStoryDraft({ ...feed, platforms }, single, storyUrl)
+    const saved = story
+      ? await ctx.store.updatePostContent(story.id, { pillar: s.pillar, caption: s.caption, mediaUrls: s.mediaUrls, linkUrl: s.linkUrl, listingId: s.listingId, platforms: s.platforms })
+      : (await ctx.store.insertDraft(s, { type: "human", id: adminUserId })).post
+    // Choosing the same listing again leaves an earlier rejected Story rejected.
+    if (EDITABLE_STATUSES.includes(saved.status)) newStory = await qaAndRequestApproval(ctx, saved, "human_admin")
+  }
+  await ctx.store.markPicksUsed(ids)
+  return { feed, story: newStory }
+}
+
+/** Admin edits the text of a planned post, including one that is already approved. */
+export async function editPostCaption(ctx: Ctx, postId: string, version: number, caption: string, adminUserId: string) {
+  const post = await editableFeedPost(ctx, postId, version)
+  if (post.caption === caption) return post
+  const open = await unlock(ctx, post)
+  const updated = await ctx.store.updatePostContent(open.id, { caption })
+  await ctx.store.appendAudit({ actorType: "human", actor: adminUserId, action: "edit_draft", decision: "success", reason: "caption_edited", resourceType: "social_post", resourceId: postId, details: { version: updated.version, was: post.status } })
+  return qaAndRequestApproval(ctx, updated, "human_admin")
+}
+
+/** Admin removes a planned post (and its Story) from the calendar before it is published. */
+export async function cancelPlannedPost(ctx: Ctx, postId: string, version: number, adminUserId: string) {
+  const post = await editableFeedPost(ctx, postId, version)
+  const cancelled = await ctx.store.unschedulePost(post.id, post.version, true)
+  const story = await ctx.store.getPostByKey(storyKey(post.idempotencyKey))
+  if (story && EDITABLE_STATUSES.includes(story.status)) await ctx.store.unschedulePost(story.id, story.version, true)
+  await ctx.store.appendAudit({ actorType: "human", actor: adminUserId, action: "reject_post", decision: "success", reason: "planned_post_cancelled", resourceType: "social_post", resourceId: postId, details: { was: post.status } })
+  return cancelled
 }
 
 /** One click approves the feed post and, if it is waiting too, its Story companion. */

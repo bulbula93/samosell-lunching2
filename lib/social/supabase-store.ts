@@ -21,7 +21,7 @@ const num = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0))
 
 /** Map Postgres RAISE codes to stable errors; never leak driver text. */
 function fail(error: { message?: string } | null, fallback = "storage_unavailable"): never {
-  const known = /^(kill_switch_active|live_mode_disabled|post_not_found|post_not_approved|quality_not_passed|approval_missing|no_enabled_platform|social_post_locked|stale_version|post_not_reviewable|approval_not_pending|decider_required|invalid_mode|invalid_resolution|job_not_found|job_not_in_review|external_post_id_required|container_missing)$/
+  const known = /^(kill_switch_active|live_mode_disabled|post_not_found|post_not_approved|quality_not_passed|approval_missing|no_enabled_platform|social_post_locked|stale_version|post_not_reviewable|approval_not_pending|decider_required|invalid_mode|invalid_resolution|job_not_found|job_not_in_review|external_post_id_required|container_missing|post_not_editable|post_already_publishing)$/
   const msg = error?.message?.trim() ?? ""
   throw new SocialStoreError(known.test(msg) ? msg : fallback)
 }
@@ -131,9 +131,19 @@ export class SupabaseSocialStore implements SocialStore {
     if (patch.linkUrl !== undefined) row.link_url = patch.linkUrl
     if (patch.platforms !== undefined) row.platforms = patch.platforms
     if (patch.scheduledFor !== undefined) row.scheduled_for = patch.scheduledFor
+    if (patch.contentType !== undefined) row.content_type = patch.contentType
+    if (patch.pillar !== undefined) row.pillar = patch.pillar
+    if (patch.listingId !== undefined) row.listing_id = patch.listingId
     const { data, error } = await this.db.from("social_posts").update(row).eq("id", id).select(POST_COLS).single()
     if (error || !data) fail(error, "post_not_found")
     return toPost(data)
+  }
+  async unschedulePost(id: string, version: number, cancel = false) {
+    const { error } = await this.db.rpc("social_unschedule_post", { p_post_id: id, p_version: version, p_cancel: cancel })
+    if (error) fail(error)
+    const post = await this.getPost(id)
+    if (!post) throw new SocialStoreError("post_not_found")
+    return post
   }
   async setQuality(id: string, version: number, report: QualityReport) {
     const { data, error } = await this.db.from("social_posts")
