@@ -5,7 +5,7 @@ import type { ChatMessage } from "@/types/chat"
 
 const mocks=vi.hoisted(()=>({ hydrate:vi.fn(),receive:null as null | ((payload:{new:ChatMessage})=>void) }))
 vi.mock("@/app/dashboard/chats/actions",()=>({loadRealtimeMessageAction:mocks.hydrate,markChatReadAction:vi.fn(),sendChatMessageAction:vi.fn(),loadOlderMessagesAction:vi.fn()}))
-vi.mock("@/lib/supabase/client",()=>({createClient:()=>({channel:()=>({on(_event:string,_filter:unknown,callback:typeof mocks.receive){mocks.receive=callback;return this},subscribe(){return this}}),removeChannel:vi.fn()})}))
+vi.mock("@/lib/supabase/client",()=>({createClient:()=>({channel:()=>({on(_event:string,filter:{table:string},callback:typeof mocks.receive){if(filter.table==="messages")mocks.receive=callback;return this},subscribe(){return this}}),removeChannel:vi.fn()})}))
 
 it("hydrates a received Story reply without a page reload, preserving its body",async()=>{
   const message:ChatMessage={id:"message",chat_id:"chat",sender_id:"other",body:"realtime body",created_at:new Date().toISOString(),story_id:"story",message_type:"story_reply"}
