@@ -369,7 +369,7 @@ export default async function SocialControlCenter({ searchParams }: { searchPara
                       ) : null}
                       {writable ? (
                         <div className="mt-3 flex flex-wrap gap-2">
-                          {isEditablePost(post) ? <Link href={`/admin/social/edit/${post.id}`} className="rounded-full border border-emerald-700 px-4 py-2 text-sm font-bold text-emerald-800">✏️ ჩასწორება / ნივთის შეცვლა</Link> : null}
+                          {isEditablePost(post) ? <Link href={`/admin/social/edit/${post.id}`} prefetch={false} className="rounded-full border border-emerald-700 px-4 py-2 text-sm font-bold text-emerald-800">✏️ ჩასწორება / ნივთის შეცვლა</Link> : null}
                           {post.status === "ready_for_review" ? (
                             <form action={approvePostAction}><input type="hidden" name="postId" value={post.id} /><input type="hidden" name="version" value={post.version} />
                               <button className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-bold text-white">✅ დამტკიცება და რიგში ჩაყენება ({mode}){storyByKey.get(`${post.idempotencyKey}:story`)?.status === "ready_for_review" ? " + Story" : ""}</button></form>

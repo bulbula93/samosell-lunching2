@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { parsePickCommand, pickResultText, picksPath } from "@/lib/admin-picks"
 import { buildWeeklyPlan } from "@/lib/social/agents/strategy"
@@ -103,5 +104,12 @@ describe("planning cycle with admin picks", () => {
     const result = await runPlanningCycle(ctx, { target: "next" })
     expect(result.created).toBeGreaterThan(0)
     expect(usedIds(store)).toEqual([])
+  })
+})
+
+describe("admin lists stay cheap", () => {
+  it("does not prefetch dozens of listing or edit pages", () => {
+    expect(readFileSync("app/admin/picks/page.tsx", "utf8")).toContain("href={`/listing/${item.slug}`} prefetch={false}")
+    expect(readFileSync("app/admin/social/page.tsx", "utf8")).toContain("href={`/admin/social/edit/${post.id}`} prefetch={false}")
   })
 })

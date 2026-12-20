@@ -153,7 +153,7 @@ export default async function AdminPicksPage({ searchParams }: {
                     <input type="checkbox" name="listingId" value={item.id} disabled={!item.cover_image_url} aria-label={`მონიშვნა: ${item.title}`} className="absolute left-2 top-2 h-7 w-7 accent-brand" />
                   </label>
                   <div className="flex flex-1 flex-col gap-2 p-3 text-sm">
-                    <Link href={`/listing/${item.slug}`} target="_blank" className="line-clamp-2 font-bold text-text hover:underline">{item.title}</Link>
+                    <Link href={`/listing/${item.slug}`} prefetch={false} target="_blank" className="line-clamp-2 font-bold text-text hover:underline">{item.title}</Link>
                     <div className="text-text-soft">{item.price} {item.currency === "GEL" ? "₾" : item.currency} · {item.city || "—"}</div>
                     <div className="text-xs text-text-soft">ნახვა {item.views_count ?? 0} · რჩეულში {item.favorites_count ?? 0}</div>
 
