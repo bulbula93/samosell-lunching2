@@ -8,7 +8,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
@@ -22,11 +21,8 @@ import {
   sendChatImageMessageAction,
   sendChatMessageAction,
 } from "@/app/dashboard/chats/actions"
-import {
-  CHAT_IMAGE_BUCKET,
-  CHAT_IMAGE_MAX_BYTES,
-  isChatImageMimeType,
-} from "@/lib/chat-images"
+import { useChatImagePicker } from "@/lib/chat-image-client"
+import { CHAT_IMAGE_BUCKET } from "@/lib/chat-images"
 import {
   CHAT_MESSAGE_MAX_LENGTH,
   formatBubbleTimestamp,
@@ -91,20 +87,24 @@ export default function ChatThreadClient({
   const supabase = useMemo(() => createClient(), [])
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
   const [body, setBody] = useState("")
-  const [selectedImage, setSelectedImage] = useState<File | null>(null)
-  const [imagePreviewUrl, setImagePreviewUrl] = useState("")
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState("")
+  const {
+    image: selectedImage,
+    previewUrl: imagePreviewUrl,
+    preparing: preparingImage,
+    inputRef: fileInputRef,
+    clear: clearSelectedImage,
+    handleChange: handleImageChange,
+  } = useChatImagePicker(setSendError)
   const [hasMore, setHasMore] = useState(initialHasMore)
   const [loadingOlder, setLoadingOlder] = useState(false)
   const [olderError, setOlderError] = useState("")
   const [newMessageCount, setNewMessageCount] = useState(0)
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const formRef = useRef<HTMLFormElement | null>(null)
   const requestIdRef = useRef("")
-  const previewUrlRef = useRef("")
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "auto") => {
     requestAnimationFrame(() => {
@@ -140,12 +140,6 @@ export default function ChatThreadClient({
     textarea.style.height = `${nextHeight}px`
     textarea.style.overflowY = textarea.scrollHeight > 144 ? "auto" : "hidden"
   }, [body])
-
-  useEffect(() => {
-    return () => {
-      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
-    }
-  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -243,48 +237,10 @@ export default function ChatThreadClient({
     }
   }
 
-  function replacePreviewUrl(file: File) {
-    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
-    const nextUrl = URL.createObjectURL(file)
-    previewUrlRef.current = nextUrl
-    setImagePreviewUrl(nextUrl)
-  }
-
-  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null
-    if (!file) return
-
-    if (!isChatImageMimeType(file.type)) {
-      setSendError("დაშვებულია JPG, PNG ან WEBP ფოტო.")
-      event.target.value = ""
-      return
-    }
-
-    if (file.size < 1 || file.size > CHAT_IMAGE_MAX_BYTES) {
-      setSendError("ფოტო მაქსიმუმ 8 MB უნდა იყოს.")
-      event.target.value = ""
-      return
-    }
-
-    setSendError("")
-    setSelectedImage(file)
-    replacePreviewUrl(file)
-  }
-
-  function clearSelectedImage() {
-    if (previewUrlRef.current) {
-      URL.revokeObjectURL(previewUrlRef.current)
-      previewUrlRef.current = ""
-    }
-    setImagePreviewUrl("")
-    setSelectedImage(null)
-    if (fileInputRef.current) fileInputRef.current.value = ""
-  }
-
   async function handleSend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const trimmed = body.trim()
-    if ((!trimmed && !selectedImage) || sending || !canSend) return
+    if ((!trimmed && !selectedImage) || sending || preparingImage || !canSend) return
 
     const clientRequestId = requestIdRef.current || crypto.randomUUID()
     requestIdRef.current = clientRequestId
@@ -361,7 +317,7 @@ export default function ChatThreadClient({
     }
 
     event.preventDefault()
-    if (!sending && canSend && (body.trim() || selectedImage)) {
+    if (!sending && !preparingImage && canSend && (body.trim() || selectedImage)) {
       formRef.current?.requestSubmit()
     }
   }
@@ -596,6 +552,8 @@ export default function ChatThreadClient({
               </div>
             ) : null}
 
+            {preparingImage ? <p aria-hidden="true" className="mb-2 text-xs font-bold text-text-soft">ფოტო მზადდება…</p> : null}
+
             <div className="flex items-end gap-2">
               <input
                 ref={fileInputRef}
@@ -640,7 +598,7 @@ export default function ChatThreadClient({
               />
               <button
                 type="submit"
-                disabled={sending || (!body.trim() && !selectedImage)}
+                disabled={sending || preparingImage || (!body.trim() && !selectedImage)}
                 aria-label={selectedImage ? "ფოტოს გაგზავნა" : "გაგზავნა"}
                 className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -676,7 +634,7 @@ export default function ChatThreadClient({
               : "sr-only"
           }
         >
-          {sendError || (sending ? "შეტყობინება იგზავნება." : "")}
+          {sendError || (sending ? "შეტყობინება იგზავნება." : preparingImage ? "ფოტო მზადდება." : "")}
         </div>
       </form>
     </section>

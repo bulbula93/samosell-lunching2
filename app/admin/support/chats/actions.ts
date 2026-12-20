@@ -3,6 +3,15 @@
 import { revalidatePath } from "next/cache"
 import { requireAdminUser } from "@/lib/auth"
 import { isChatUuid, validateChatMessageBody, CHAT_MESSAGE_PAGE_SIZE } from "@/lib/chats"
+import {
+  CHAT_IMAGE_BUCKET,
+  CHAT_IMAGE_MAX_BYTES,
+  chatImageErrorMessage,
+  chatImageExtensionForMime,
+  isChatImageMimeType,
+  ownedChatImagePath,
+  validateChatImageBlob,
+} from "@/lib/chat-images"
 import { createAdminClient } from "@/lib/supabase/admin"
 import type { ChatMessage, ChatMessageCursor } from "@/types/chat"
 
@@ -76,17 +85,27 @@ export async function sendAdminSupportMessageAction(input: {
     return { ok: false, message: supportErrorMessage(error?.message) }
   }
 
-  const admin = createAdminClient()
-  const { error: notificationError } = await admin
+  return finishSupportReply(supabase, user.id, input.chatId, row, "text")
+}
+
+/** Notification, read state and page refresh shared by text and photo replies. */
+async function finishSupportReply(
+  supabase: Awaited<ReturnType<typeof requireAdminUser>>["supabase"],
+  adminId: string,
+  chatId: string,
+  row: AdminSupportMessageRpcRow,
+  messageType: "text" | "image",
+): Promise<AdminSupportSendResult> {
+  const { error: notificationError } = await createAdminClient()
     .from("notifications")
     .insert({
       user_id: row.recipient_id,
       type: "chat_message",
       title: "ახალი შეტყობინება",
       body: `SamoSell Help: ${compactText(row.message_body)}`,
-      href: `/dashboard/chats/${input.chatId}`,
-      actor_id: user.id,
-      chat_id: input.chatId,
+      href: `/dashboard/chats/${chatId}`,
+      actor_id: adminId,
+      chat_id: chatId,
       event_key: `support_admin_message:${row.message_id}`,
       metadata: {
         message_id: row.message_id,
@@ -100,25 +119,136 @@ export async function sendAdminSupportMessageAction(input: {
   }
 
   // Replying means the admin has seen the thread.
-  await clearOwnSupportChatNotifications(supabase, input.chatId)
+  await clearOwnSupportChatNotifications(supabase, chatId)
 
   revalidatePath("/admin")
   revalidatePath("/admin/support/chats")
-  revalidatePath(`/admin/support/chats/${input.chatId}`)
+  revalidatePath(`/admin/support/chats/${chatId}`)
   revalidatePath("/dashboard/notifications")
-  revalidatePath(`/dashboard/chats/${input.chatId}`)
+  revalidatePath(`/dashboard/chats/${chatId}`)
 
   return {
     ok: true,
     message: {
       id: row.message_id,
-      chat_id: input.chatId,
-      sender_id: user.id,
+      chat_id: chatId,
+      sender_id: adminId,
       body: row.message_body,
       created_at: row.message_created_at,
-      message_type: "text",
+      message_type: messageType,
     },
   }
+}
+
+/** RLS lets an admin read support chats only, so this also rejects ordinary user-to-user chats. */
+async function isSupportChat(
+  supabase: Awaited<ReturnType<typeof requireAdminUser>>["supabase"],
+  chatId: string,
+) {
+  const { data, error } = await supabase.from("chats").select("id").eq("id", chatId).eq("chat_type", "support").maybeSingle()
+  return !error && Boolean(data)
+}
+
+async function removeSupportImage(path: string) {
+  try {
+    const { error } = await createAdminClient().storage.from(CHAT_IMAGE_BUCKET).remove([path])
+    if (error) console.error("[admin-support] image cleanup failed", error.message)
+  } catch {
+    console.error("[admin-support] image cleanup failed")
+  }
+}
+
+export async function prepareAdminSupportImageAction(input: {
+  chatId: string
+  mimeType: string
+  size: number
+}): Promise<{ ok: true; path: string; token: string } | { ok: false; message: string }> {
+  const { supabase, user } = await requireAdminUser("/admin/support/chats")
+  const mimeType = String(input?.mimeType ?? "")
+  const size = Number(input?.size ?? 0)
+  if (!isChatUuid(input?.chatId) || !isChatImageMimeType(mimeType)) {
+    return { ok: false, message: chatImageErrorMessage("chat_image_invalid_type") }
+  }
+  if (!Number.isSafeInteger(size) || size < 1 || size > CHAT_IMAGE_MAX_BYTES) {
+    return { ok: false, message: chatImageErrorMessage("chat_image_invalid_size") }
+  }
+  if (!(await isSupportChat(supabase, input.chatId))) {
+    return { ok: false, message: chatImageErrorMessage("conversation_not_found") }
+  }
+  const path = `${user.id}/${input.chatId}/${crypto.randomUUID()}.${chatImageExtensionForMime(mimeType)}`
+  const { data, error } = await createAdminClient().storage.from(CHAT_IMAGE_BUCKET).createSignedUploadUrl(path, { upsert: false })
+  if (error || !data?.token) return { ok: false, message: chatImageErrorMessage() }
+  return { ok: true, path, token: data.token }
+}
+
+export async function abortAdminSupportImageAction(input: { chatId: string; path: string }) {
+  const { user } = await requireAdminUser("/admin/support/chats")
+  const path = String(input?.path ?? "")
+  if (!isChatUuid(input?.chatId) || !ownedChatImagePath(path, user.id, input.chatId)) return { ok: false as const }
+  // A photo that already belongs to a sent message must stay.
+  const { data, error } = await createAdminClient().from("messages").select("id").eq("media_path", path).limit(1)
+  if (error || data.length > 0) return { ok: false as const }
+  await removeSupportImage(path)
+  return { ok: true as const }
+}
+
+export async function sendAdminSupportImageAction(input: {
+  chatId: string
+  body?: string
+  path: string
+  mimeType: string
+  size: number
+  clientRequestId: string
+}): Promise<AdminSupportSendResult> {
+  const { supabase, user } = await requireAdminUser("/admin/support/chats")
+  const path = String(input?.path ?? "")
+  const mimeType = String(input?.mimeType ?? "")
+  const size = Number(input?.size ?? 0)
+  if (
+    !isChatUuid(input?.chatId) ||
+    !isChatUuid(input?.clientRequestId) ||
+    !isChatImageMimeType(mimeType) ||
+    !ownedChatImagePath(path, user.id, input.chatId)
+  ) {
+    return { ok: false, message: "ფოტოს მონაცემები არასწორია." }
+  }
+
+  const body = String(input?.body ?? "").trim()
+  if (body) {
+    const validation = validateChatMessageBody(body)
+    if (!validation.ok) {
+      await removeSupportImage(path)
+      return { ok: false, message: validation.message }
+    }
+  }
+
+  // The browser's type and size are claims: check the stored file itself before anyone can see it.
+  try {
+    const { data: blob, error } = await createAdminClient().storage.from(CHAT_IMAGE_BUCKET).download(path)
+    if (error || !blob) throw new Error("chat_image_missing")
+    await validateChatImageBlob(blob, mimeType, size)
+  } catch (error) {
+    await removeSupportImage(path)
+    return { ok: false, message: chatImageErrorMessage(error instanceof Error ? error.message : "") }
+  }
+
+  const { data, error } = await supabase
+    .rpc("admin_send_support_image", {
+      p_chat_id: input.chatId,
+      p_body: body,
+      p_media_path: path,
+      p_mime_type: mimeType,
+      p_media_size: size,
+      p_client_request_id: input.clientRequestId,
+    })
+    .single()
+  const row = data as AdminSupportMessageRpcRow | null
+  if (error || !row?.message_id || !row.recipient_id) {
+    // Deletes the file only if no message uses it, in case the save succeeded but its answer was lost.
+    await abortAdminSupportImageAction({ chatId: input.chatId, path })
+    return { ok: false, message: error?.message ? chatImageErrorMessage(error.message) : supportErrorMessage() }
+  }
+  return finishSupportReply(supabase, user.id, input.chatId, row, "image")
 }
 
 export async function markAdminSupportChatReadAction(chatId: string) {
