@@ -17,6 +17,8 @@ import {
   sendAdminSupportImageAction,
   sendAdminSupportMessageAction,
 } from "@/app/admin/support/chats/actions"
+import MessageStatus from "@/components/chat/MessageStatus"
+import { lastMessageStatus, useChatReadState } from "@/lib/chat-read-state"
 import { useChatImagePicker } from "@/lib/chat-image-client"
 import { CHAT_IMAGE_BUCKET } from "@/lib/chat-images"
 import { CHAT_MESSAGE_MAX_LENGTH, formatBubbleTimestamp } from "@/lib/chats"
@@ -51,11 +53,13 @@ function isChatMessage(value: unknown): value is ChatMessage {
 export default function AdminSupportChatClient({
   chatId,
   buyerId,
+  buyerLastReadAt,
   initialMessages,
   initialHasMore,
 }: {
   chatId: string
   buyerId: string
+  buyerLastReadAt: string | null
   initialMessages: ChatMessage[]
   initialHasMore: boolean
 }) {
@@ -87,6 +91,11 @@ export default function AdminSupportChatClient({
   const markRead = useCallback(async () => {
     await markAdminSupportChatReadAction(chatId)
   }, [chatId])
+  const { otherReadAt, applyChatRow, markReadWhenVisible } = useChatReadState({
+    supabase, chatId, otherSide: "buyer", initialOtherReadAt: buyerLastReadAt, markRead,
+  })
+  // Any admin's reply counts as ours: the inbox is shared.
+  const messageStatus = lastMessageStatus(messages, (message) => message.sender_id !== buyerId, otherReadAt)
 
   useEffect(() => {
     scrollToBottom()
@@ -99,8 +108,8 @@ export default function AdminSupportChatClient({
   useEffect(() => {
     if (markedOnOpenRef.current === chatId) return
     markedOnOpenRef.current = chatId
-    void markRead()
-  }, [chatId, markRead])
+    markReadWhenVisible()
+  }, [chatId, markReadWhenVisible])
 
   useEffect(() => {
     const channel = supabase
@@ -117,16 +126,21 @@ export default function AdminSupportChatClient({
           if (!isChatMessage(payload.new)) return
           const incoming = payload.new
           setMessages((current) => mergeMessages(current, [incoming]))
-          if (incoming.sender_id === buyerId) void markRead()
+          if (incoming.sender_id === buyerId) markReadWhenVisible()
           scrollToBottom("smooth")
         },
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "chats", filter: `id=eq.${chatId}` },
+        (payload) => applyChatRow(payload.new),
       )
       .subscribe()
 
     return () => {
       void supabase.removeChannel(channel)
     }
-  }, [buyerId, chatId, markRead, scrollToBottom, supabase])
+  }, [applyChatRow, buyerId, chatId, markReadWhenVisible, scrollToBottom, supabase])
 
   async function loadOlder() {
     const earliest = messages[0]
@@ -283,6 +297,7 @@ export default function AdminSupportChatClient({
               </article>
             )
           })}
+          <MessageStatus status={messageStatus} />
         </div>
       </div>
 

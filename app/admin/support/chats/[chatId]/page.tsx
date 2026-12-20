@@ -8,6 +8,7 @@ import type { ChatMessage } from "@/types/chat"
 type SupportThread = {
   id: string
   buyer_id: string
+  buyer_last_read_at: string | null
   counterparty_username: string | null
   counterparty_full_name: string | null
   counterparty_city: string | null
@@ -27,7 +28,7 @@ export default async function AdminSupportChatPage({
   const { data: thread, error: threadError } = await supabase
     .from("chat_threads")
     .select(
-      "id, buyer_id, counterparty_username, counterparty_full_name, counterparty_city, counterparty_avatar_url",
+      "id, buyer_id, buyer_last_read_at, counterparty_username, counterparty_full_name, counterparty_city, counterparty_avatar_url",
     )
     .eq("id", chatId)
     .eq("chat_type", "support")
@@ -110,6 +111,7 @@ export default async function AdminSupportChatPage({
         <AdminSupportChatClient
           chatId={typedThread.id}
           buyerId={typedThread.buyer_id}
+          buyerLastReadAt={typedThread.buyer_last_read_at}
           initialMessages={initialMessages}
           initialHasMore={hasMore}
         />

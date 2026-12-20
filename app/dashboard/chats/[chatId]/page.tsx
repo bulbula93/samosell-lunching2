@@ -342,6 +342,8 @@ export default async function ChatThreadPage({
           canSend={canSend && !isBlocked}
           initialHasMore={hasOlderMessages}
           isOfficialSupport={isOfficialSupport}
+          otherSide={role === "buyer" ? "seller" : "buyer"}
+          otherLastReadAt={(role === "buyer" ? typedThread.seller_last_read_at : typedThread.buyer_last_read_at) ?? null}
           reviewPrompt={mayReview && typedThread.listing_id && typedThread.listing_slug ? (
             <ChatReviewCard
               chatId={typedThread.id}

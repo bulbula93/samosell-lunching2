@@ -240,7 +240,7 @@ describe("chat components", () => {
   it("renders HTML-like message input as text and identifies the sender without color alone", () => {
     const xss = "<script>alert('x')</script>\nhttps://example.com/" + "a".repeat(180)
     render(
-      <ChatThreadClient
+      <ChatThreadClient otherSide="seller" otherLastReadAt={null}
         chatId={chatId}
         currentUserId={currentUserId}
         initialMessages={[message({ body: xss })]}
@@ -259,7 +259,7 @@ describe("chat components", () => {
 
   it("keeps the mobile composer keyboard-aware and safe-area padded", () => {
     render(
-      <ChatThreadClient
+      <ChatThreadClient otherSide="seller" otherLastReadAt={null}
         chatId={chatId}
         currentUserId={currentUserId}
         initialMessages={[message()]}
@@ -284,7 +284,7 @@ describe("chat components", () => {
       message: "შეტყობინება ვერ გაიგზავნა.",
     })
     render(
-      <ChatThreadClient
+      <ChatThreadClient otherSide="seller" otherLastReadAt={null}
         chatId={chatId}
         currentUserId={currentUserId}
         initialMessages={[]}
@@ -314,7 +314,7 @@ describe("chat components", () => {
       }),
     })
     render(
-      <ChatThreadClient
+      <ChatThreadClient otherSide="seller" otherLastReadAt={null}
         chatId={chatId}
         currentUserId={currentUserId}
         initialMessages={[]}
@@ -353,7 +353,7 @@ describe("chat components", () => {
       hasMore: false,
     })
     render(
-      <ChatThreadClient
+      <ChatThreadClient otherSide="seller" otherLastReadAt={null}
         chatId={chatId}
         currentUserId={currentUserId}
         initialMessages={[message()]}
@@ -378,7 +378,7 @@ describe("chat components", () => {
 
   it("keeps history visible but removes the composer for a read-only listing status", () => {
     render(
-      <ChatThreadClient
+      <ChatThreadClient otherSide="seller" otherLastReadAt={null}
         chatId={chatId}
         currentUserId={currentUserId}
         initialMessages={[message()]}

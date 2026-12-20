@@ -25,7 +25,7 @@ beforeEach(() => {
   mocks.send.mockResolvedValue({ ok: true, message: { id: "m", chat_id: "c", sender_id: "a", body: "📷 ფოტო", created_at: "2026-12-20T16:00:00Z", message_type: "image" } })
 })
 const setup = () => {
-  const { container } = render(<AdminSupportChatClient chatId="c" buyerId="b" initialMessages={[]} initialHasMore={false} />)
+  const { container } = render(<AdminSupportChatClient chatId="c" buyerId="b" buyerLastReadAt={null} initialMessages={[]} initialHasMore={false} />)
   return container.querySelector("input[type=file]") as HTMLInputElement
 }
 
