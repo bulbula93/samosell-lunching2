@@ -17,6 +17,7 @@ import {
   sendAdminSupportImageAction,
   sendAdminSupportMessageAction,
 } from "@/app/admin/support/chats/actions"
+import ChatPhoto from "@/components/chat/ChatPhoto"
 import MessageStatus from "@/components/chat/MessageStatus"
 import { lastMessageStatus, useChatReadState } from "@/lib/chat-read-state"
 import { useChatImagePicker } from "@/lib/chat-image-client"
@@ -263,21 +264,7 @@ export default function AdminSupportChatClient({
                   </div>
 
                   {message.message_type === "image" ? (
-                    <a
-                      href={imageUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block overflow-hidden rounded-xl bg-black/5"
-                    >
-                      <Image
-                        src={imageUrl}
-                        alt="Support ჩათში გაგზავნილი ფოტო"
-                        width={720}
-                        height={720}
-                        unoptimized
-                        className="max-h-[420px] w-auto max-w-full object-contain"
-                      />
-                    </a>
+                    <ChatPhoto src={imageUrl} alt="Support ჩათში გაგზავნილი ფოტო" />
                   ) : null}
 
                   {message.message_type !== "image" || showImageCaption ? (
