@@ -23,7 +23,7 @@ describe("chat unread badge is cleared when a thread is seen", () => {
       adminActions.indexOf("export async function sendAdminSupportMessageAction"),
       adminActions.indexOf("export async function markAdminSupportChatReadAction"),
     )
-    expect(sendAction).toContain("clearOwnSupportChatNotifications(supabase, input.chatId)")
+    expect(sendAction).toContain("clearOwnSupportChatNotifications(supabase, chatId)")
   })
 
   it("does not skip mark-read when the last support message is the admin's own reply", () => {
