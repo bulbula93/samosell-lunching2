@@ -9,6 +9,8 @@ export const PICK_PRODUCTS = [
 ] as const
 export const PICK_WEEKS = [1, 2, 3, 4] as const
 export const PICK_FILTERS = ["all", "promoted", "queued", "blocked"] as const
+export const PICK_SORTS = ["new", "views"] as const
+export type PickSort = (typeof PICK_SORTS)[number]
 export type PickFilter = (typeof PICK_FILTERS)[number]
 /** Same limit as the database functions. */
 export const MAX_BULK = 50
@@ -44,15 +46,21 @@ export function parsePickCommand(formData: FormData): PickCommand {
 }
 
 /** Only these local paths are ever used as a redirect target. */
-export function picksPath(params: { q?: string; filter?: string; page?: number; ok?: string; error?: string }) {
+export function picksPath(params: { q?: string; filter?: string; sort?: string; page?: number; ok?: string; error?: string }) {
   const search = new URLSearchParams()
   if (params.q) search.set("q", params.q)
   if (params.filter && params.filter !== "all" && (PICK_FILTERS as readonly string[]).includes(params.filter)) search.set("filter", params.filter)
+  if (params.sort === "views") search.set("sort", "views")
   if (params.page && Number.isInteger(params.page) && params.page > 1) search.set("page", String(params.page))
   if (params.ok) search.set("ok", params.ok)
   if (params.error) search.set("error", params.error)
   const query = search.toString()
   return query ? `/admin/picks?${query}` : "/admin/picks"
+}
+
+/** Ids of one page, most viewed first; equal counts keep the incoming (newest first) order. */
+export function pageByViews(ids: string[], views: Map<string, number>, page: number, pageSize: number) {
+  return [...ids].sort((a, b) => (views.get(b) ?? 0) - (views.get(a) ?? 0)).slice((page - 1) * pageSize, page * pageSize)
 }
 
 export function pickResultText(code: string) {
