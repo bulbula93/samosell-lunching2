@@ -21,6 +21,8 @@ import {
   sendChatImageMessageAction,
   sendChatMessageAction,
 } from "@/app/dashboard/chats/actions"
+import MessageStatus from "@/components/chat/MessageStatus"
+import { lastMessageStatus, useChatReadState, type ChatSide } from "@/lib/chat-read-state"
 import { useChatImagePicker } from "@/lib/chat-image-client"
 import { CHAT_IMAGE_BUCKET } from "@/lib/chat-images"
 import {
@@ -74,6 +76,8 @@ export default function ChatThreadClient({
   initialHasMore,
   isOfficialSupport = false,
   reviewPrompt,
+  otherSide,
+  otherLastReadAt,
 }: {
   chatId: string
   currentUserId: string
@@ -83,6 +87,8 @@ export default function ChatThreadClient({
   initialHasMore: boolean
   isOfficialSupport?: boolean
   reviewPrompt?: ReactNode
+  otherSide: ChatSide
+  otherLastReadAt: string | null
 }) {
   const supabase = useMemo(() => createClient(), [])
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
@@ -122,14 +128,18 @@ export default function ChatThreadClient({
   const markRead = useCallback(async () => {
     await markChatReadAction(chatId)
   }, [chatId])
+  const { otherReadAt, applyChatRow, markReadWhenVisible } = useChatReadState({
+    supabase, chatId, otherSide, initialOtherReadAt: otherLastReadAt, markRead,
+  })
+  const messageStatus = lastMessageStatus(messages, (message) => message.sender_id === currentUserId, otherReadAt)
 
   useEffect(() => {
     scrollToBottom()
     const lastMessage = initialMessages.at(-1)
     if (lastMessage && lastMessage.sender_id !== currentUserId) {
-      void markRead()
+      markReadWhenVisible()
     }
-  }, [currentUserId, initialMessages, markRead, scrollToBottom])
+  }, [currentUserId, initialMessages, markReadWhenVisible, scrollToBottom])
 
   useEffect(() => {
     const textarea = textareaRef.current
@@ -181,9 +191,14 @@ export default function ChatThreadClient({
           }
 
           if (incoming.sender_id !== currentUserId) {
-            void markRead()
+            markReadWhenVisible()
           }
         },
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "chats", filter: `id=eq.${chatId}` },
+        (payload) => applyChatRow(payload.new),
       )
       .subscribe()
 
@@ -191,7 +206,7 @@ export default function ChatThreadClient({
       cancelled = true
       void supabase.removeChannel(channel)
     }
-  }, [chatId, currentUserId, markRead, scrollToBottom, supabase])
+  }, [applyChatRow, chatId, currentUserId, markReadWhenVisible, scrollToBottom, supabase])
 
   async function handleLoadOlder() {
     const earliest = messages[0]
@@ -493,6 +508,7 @@ export default function ChatThreadClient({
                 შეტყობინებები ჯერ არ არის.
               </div>
             )}
+            <MessageStatus status={messageStatus} />
           </div>
         </div>
 

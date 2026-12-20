@@ -37,8 +37,11 @@ it("removes the inbox channel on recipient change and the thread channel on unmo
   expect(mocks.removeChannel).toHaveBeenCalledOnce()
   view.unmount()
   expect(mocks.removeChannel).toHaveBeenCalledTimes(2)
-  const detail = render(<ChatThreadClient chatId="chat-1" currentUserId="u" initialMessages={[]} otherPartyLabel="Seller" canSend initialHasMore={false} />)
-  expect(mocks.on.mock.calls.at(-1)![1]).toMatchObject({ filter: "chat_id=eq.chat-1" })
+  const detail = render(<ChatThreadClient otherSide="seller" otherLastReadAt={null} chatId="chat-1" currentUserId="u" initialMessages={[]} otherPartyLabel="Seller" canSend initialHasMore={false} />)
+  expect(mocks.on.mock.calls.slice(-2).map((call) => call[1])).toMatchObject([
+    { event: "INSERT", table: "messages", filter: "chat_id=eq.chat-1" },
+    { event: "UPDATE", table: "chats", filter: "id=eq.chat-1" },
+  ])
   detail.unmount()
   expect(mocks.removeChannel).toHaveBeenCalledTimes(3)
 })

@@ -33,7 +33,7 @@ describe("Stories and Following UI", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "გამოწერილი ✓" })).toHaveAttribute("aria-pressed", "true"))
   })
   it("renders a safe unavailable context while preserving a Story reply body", () => {
-    render(<ChatThreadClient chatId="277f3329-6c04-4c40-8f33-873ab3ee4f76" currentUserId={owner.id} otherPartyLabel="გიორგი" canSend={false} initialHasMore={false} initialMessages={[{ id: "377f3329-6c04-4c40-8f33-873ab3ee4f76", chat_id: "277f3329-6c04-4c40-8f33-873ab3ee4f76", sender_id: owner.id, body: "🔥", created_at: "2026-09-08T08:00:00Z", message_type: "story_reply", story_id: "477f3329-6c04-4c40-8f33-873ab3ee4f76", story_context: { available: false, caption: null, linkedListingSlug: null } }]} />)
+    render(<ChatThreadClient otherSide="seller" otherLastReadAt={null} chatId="277f3329-6c04-4c40-8f33-873ab3ee4f76" currentUserId={owner.id} otherPartyLabel="გიორგი" canSend={false} initialHasMore={false} initialMessages={[{ id: "377f3329-6c04-4c40-8f33-873ab3ee4f76", chat_id: "277f3329-6c04-4c40-8f33-873ab3ee4f76", sender_id: owner.id, body: "🔥", created_at: "2026-09-08T08:00:00Z", message_type: "story_reply", story_id: "477f3329-6c04-4c40-8f33-873ab3ee4f76", story_context: { available: false, caption: null, linkedListingSlug: null } }]} />)
     expect(screen.getByText("Story აღარ არის ხელმისაწვდომი")).toBeInTheDocument()
     expect(screen.getByText("🔥")).toBeInTheDocument()
   })

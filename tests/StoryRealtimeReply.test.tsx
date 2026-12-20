@@ -10,7 +10,7 @@ vi.mock("@/lib/supabase/client",()=>({createClient:()=>({channel:()=>({on(_event
 it("hydrates a received Story reply without a page reload, preserving its body",async()=>{
   const message:ChatMessage={id:"message",chat_id:"chat",sender_id:"other",body:"realtime body",created_at:new Date().toISOString(),story_id:"story",message_type:"story_reply"}
   mocks.hydrate.mockResolvedValue({...message,story_context:{available:true,caption:"realtime Story caption",linkedListingSlug:"linked-item"}})
-  render(<ChatThreadClient chatId="chat" currentUserId="me" initialMessages={[]} otherPartyLabel="Other" canSend={true} initialHasMore={false}/> )
+  render(<ChatThreadClient otherSide="seller" otherLastReadAt={null} chatId="chat" currentUserId="me" initialMessages={[]} otherPartyLabel="Other" canSend={true} initialHasMore={false}/> )
   await act(async()=>{mocks.receive?.({new:message})})
   expect(await screen.findByText("realtime Story caption")).toBeInTheDocument()
   expect(screen.getByText("realtime body")).toBeInTheDocument()
