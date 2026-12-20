@@ -14,6 +14,7 @@ function back(formData: FormData, result: { ok?: string; error?: string }): neve
   redirect(picksPath({
     q: String(formData.get("q") ?? "").slice(0, 80),
     filter: String(formData.get("filter") ?? ""),
+    sort: String(formData.get("sort") ?? ""),
     page: Number(formData.get("page")),
     ...result,
   }))

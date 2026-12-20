@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { parsePickCommand, pickResultText, picksPath } from "@/lib/admin-picks"
+import { pageByViews, parsePickCommand, pickResultText, picksPath } from "@/lib/admin-picks"
 import { buildWeeklyPlan } from "@/lib/social/agents/strategy"
 import { runPlanningCycle } from "@/lib/social/orchestrator"
 import { resolveSocialRuntime } from "@/lib/social/runtime"
@@ -31,6 +31,16 @@ describe("admin picks form", () => {
   it("keeps the filter in the return link and never leaves the page", () => {
     expect(picksPath({ q: "კაბა", filter: "queued", page: 2, ok: "removed" })).toBe(`/admin/picks?q=${encodeURIComponent("კაბა")}&filter=queued&page=2&ok=removed`)
     expect(picksPath({ filter: "//evil", page: Number.NaN })).toBe("/admin/picks")
+  })
+  it("sorts by real views, newest first on ties, and pages correctly", () => {
+    const views = new Map([["b", 3], ["d", 9]])
+    expect(pageByViews(["a", "b", "c", "d"], views, 1, 3)).toEqual(["d", "b", "a"])
+    expect(pageByViews(["a", "b", "c", "d"], views, 2, 3)).toEqual(["c"])
+    expect(picksPath({ filter: "promoted", sort: "views", page: 2 })).toBe("/admin/picks?filter=promoted&sort=views&page=2")
+    expect(picksPath({ sort: "drop" })).toBe("/admin/picks")
+    const page = readFileSync("app/admin/picks/page.tsx", "utf8")
+    expect(page).toContain("listing_view_totals")
+    expect(page.indexOf("await requireAdminUser")).toBeLessThan(page.indexOf("    loadViews(),"))
   })
   it("explains results, including skipped listings", () => {
     expect(pickResultText("gift_3_0")).toBe("უფასო პაკეტი მიეცა 3 განცხადებას.")
