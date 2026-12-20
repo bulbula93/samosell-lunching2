@@ -67,6 +67,7 @@ export type HomePageData = PublicHomePageData & {
 
 const HOME_QUERY_BUDGET_MS = PUBLIC_QUERY_TIMEOUT_MS
 const HOME_POOL_LIMIT = 500
+const VIEW_TOTALS_BUDGET_MS = 1500
 
 async function settleHomeQuery<T>(
   query: PromiseLike<T>,
@@ -146,8 +147,8 @@ const getCachedPublicHomePageData = unstable_cache(
     const deadline = Date.now() + HOME_QUERY_BUDGET_MS
     const supabase = createPublicServerClient()
 
-    // Started now and awaited only for ranking, so it adds no waiting time to the main query.
-    const viewTotals = loadListingViewTotals()
+    // Runs beside the main query. Ranking is optional, so a slow answer is dropped after a short budget.
+    const viewTotals = loadListingViewTotals(VIEW_TOTALS_BUDGET_MS)
     const response = await settleHomeQuery(
       withQueryTimeout(supabase
         .from("listings_catalog")

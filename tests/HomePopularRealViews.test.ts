@@ -34,4 +34,14 @@ describe("homepage popular block", () => {
     mocks.totals.mockResolvedValue({ data: null, error: { message: "denied" } })
     expect(await popular()).toHaveLength(4)
   })
+  it("drops slow totals after 1.5 seconds instead of holding up the homepage", async () => {
+    vi.useFakeTimers()
+    try {
+      mocks.totals.mockImplementation(() => new Promise(() => {}))
+      const page = popular()
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(await page).toHaveLength(4)
+      expect(mocks.totals.mock.calls[0][0].aborted).toBe(true)
+    } finally { vi.useRealTimers() }
+  })
 })
