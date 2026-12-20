@@ -4,7 +4,7 @@ import SmartImage from "@/components/shared/SmartImage"
 import { pageByViews, PICK_FILTERS, PICK_PRODUCTS, PICK_WEEKS, pickResultText, picksPath, type PickFilter } from "@/lib/admin-picks"
 import { requireAdminUser } from "@/lib/auth"
 import { formatDateOnly, promotionStateFromListing } from "@/lib/boosts"
-import { createAdminClient } from "@/lib/supabase/admin"
+import { loadListingViewTotals } from "@/lib/listing-view-totals"
 import { pickListingsAction, setPicksOnlyAction } from "./actions"
 
 export const dynamic = "force-dynamic"
@@ -14,17 +14,6 @@ const PAGE_SIZE = 48
 const FILTER_LABEL: Record<PickFilter, string> = { all: "ყველა აქტიური", promoted: "ახლა VIP / TOP", queued: "პოსტების რიგში", blocked: "პოსტებში აკრძალული" }
 /** The homepage shows at most this many VIP cards (lib/home-page.ts). */
 const HOME_VIP_LIMIT = 12
-
-/**
- * Real views: distinct visitors per day, kept in listing_view_totals (listings.views_count is a legacy column).
- * The table is server-only, so call this after the admin check. null = unavailable, e.g. on a Preview.
- */
-async function loadViews(): Promise<Map<string, number> | null> {
-  try {
-    const { data, error } = await createAdminClient().from("listing_view_totals").select("listing_id, measured_views").order("measured_views", { ascending: false }).limit(1000)
-    return error ? null : new Map((data ?? []).map((row) => [String(row.listing_id), Number(row.measured_views)]))
-  } catch { return null }
-}
 
 type Pick = { listing_id: string; mode: "queued" | "blocked"; picked_at: string; used_at: string | null }
 type Order = { listing_id: string; product_id: string; payment_method: string; amount: number; ends_at: string }
@@ -51,7 +40,7 @@ export default async function AdminPicksPage({ searchParams }: {
     supabase.from("social_listing_picks").select("listing_id, mode, picked_at, used_at").order("picked_at").limit(1000),
     supabase.from("social_control").select("picks_only").eq("singleton", true).maybeSingle(),
     supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "active").eq("is_vip", true).gt("vip_until", now),
-    loadViews(),
+    loadListingViewTotals(),
   ])
   const picks = new Map(((picksResponse.data ?? []) as Pick[]).map((pick) => [pick.listing_id, pick]))
   const waiting = [...picks.values()].filter((pick) => pick.mode === "queued" && !pick.used_at)

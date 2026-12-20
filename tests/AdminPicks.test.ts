@@ -39,8 +39,7 @@ describe("admin picks form", () => {
     expect(picksPath({ filter: "promoted", sort: "views", page: 2 })).toBe("/admin/picks?filter=promoted&sort=views&page=2")
     expect(picksPath({ sort: "drop" })).toBe("/admin/picks")
     const page = readFileSync("app/admin/picks/page.tsx", "utf8")
-    expect(page).toContain("listing_view_totals")
-    expect(page.indexOf("await requireAdminUser")).toBeLessThan(page.indexOf("    loadViews(),"))
+    expect(page.indexOf("await requireAdminUser")).toBeLessThan(page.indexOf("    loadListingViewTotals(),"))
   })
   it("explains results, including skipped listings", () => {
     expect(pickResultText("gift_3_0")).toBe("უფასო პაკეტი მიეცა 3 განცხადებას.")

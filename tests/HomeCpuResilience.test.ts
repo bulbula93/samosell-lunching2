@@ -9,6 +9,8 @@ vi.mock("@/lib/supabase/public-server", () => ({
     return query
   } }),
 }))
+// Optional ranking data has its own tests; keep this file about the main query and off the network.
+vi.mock("@/lib/listing-view-totals", () => ({ loadListingViewTotals: async () => null }))
 vi.mock("next/cache", () => ({ unstable_cache: (load: () => Promise<unknown>) => {
   let hasValue = false
   let value: unknown
