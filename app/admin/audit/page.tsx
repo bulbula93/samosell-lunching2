@@ -19,6 +19,12 @@ function adminActionLabel(value: string) {
       return "განცხადების დამალვა"
     case "listing.restore":
       return "განცხადების აღდგენა"
+    case "listing.boost_gift":
+      return "უფასო პაკეტის მიცემა"
+    case "listing.boost_gift_remove":
+      return "უფასო პაკეტის მოხსნა"
+    case "listing.social_pick":
+      return "არჩევანი სოციალური პოსტებისთვის"
     case "user.suspend":
       return "მომხმარებლის შეზღუდვა"
     case "user.restore":

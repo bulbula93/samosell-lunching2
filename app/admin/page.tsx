@@ -151,6 +151,9 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
           </div>
 
           <div className="flex flex-wrap gap-3">
+            <Link href="/admin/picks" className="ui-btn-primary">
+              VIP და პოსტების არჩევა
+            </Link>
             <Link href="/admin/listings" className="ui-btn-primary">
               განცხადებები
             </Link>

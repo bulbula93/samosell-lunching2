@@ -15,7 +15,7 @@ export class SocialStoreError extends Error {
   constructor(public readonly code: string) { super(code) }
 }
 
-export type ControlPatch = Partial<Pick<SocialControl, "killSwitch" | "executionMode" | "instagramEnabled" | "facebookEnabled" | "organicAutoPublish" | "storiesEnabled">>
+export type ControlPatch = Partial<Pick<SocialControl, "killSwitch" | "executionMode" | "instagramEnabled" | "facebookEnabled" | "organicAutoPublish" | "storiesEnabled" | "picksOnly">>
 export type ContentPatch = Partial<Pick<SocialPost, "caption" | "hashtags" | "mediaUrls" | "linkUrl" | "platforms" | "scheduledFor">>
 export type ClaimedJob = { jobId: string; leaseToken: string }
 /** Ways out of needs_review (see social_resolve_review_job). */
@@ -58,12 +58,17 @@ export interface SocialStore {
   listAdDrafts(limit: number): Promise<AdDraft[]>
   listCandidateListings(limit: number): Promise<CandidateListing[]>
   getCandidateListing(id: string): Promise<CandidateListing | null>
+  /** Admin choices: waiting picks (oldest first, active items only) and listings the planner must never use. */
+  listListingPicks(): Promise<ListingPicks>
+  markPicksUsed(listingIds: string[]): Promise<void>
 }
+
+export type ListingPicks = { queued: CandidateListing[]; blockedIds: string[] }
 
 export function defaultControl(nowIso: string): SocialControl {
   return {
     killSwitch: true, executionMode: "dry_run", instagramEnabled: true, facebookEnabled: true, tiktokEnabled: false,
-    organicAutoPublish: false, storiesEnabled: false, approvalMode: "paid", dailyAdsBudgetUsd: 0,
+    organicAutoPublish: false, storiesEnabled: false, picksOnly: false, approvalMode: "paid", dailyAdsBudgetUsd: 0,
     paidAdsCreateAllowed: false, paidAdsActivateAllowed: false, paidAdsSpendModifyAllowed: false, updatedAt: nowIso,
   }
 }
@@ -81,6 +86,7 @@ export class MemorySocialStore implements SocialStore {
   metrics: MetricRow[] = []
   adDrafts: AdDraft[] = []
   listings: CandidateListing[] = []
+  picks: Array<{ listingId: string; mode: "queued" | "blocked"; usedAt: string | null }> = []
   private seq = 0
 
   constructor(private readonly clock: () => Date = () => new Date(), control?: Partial<SocialControl>) {
@@ -304,6 +310,16 @@ export class MemorySocialStore implements SocialStore {
   async listAdDrafts(limit: number) { return this.adDrafts.slice(-limit).reverse() }
   async listCandidateListings(limit: number) { return this.listings.slice(0, limit) }
   async getCandidateListing(id: string) { return this.listings.find(l => l.id === id) ?? null }
+  async listListingPicks(): Promise<ListingPicks> {
+    const waiting = this.picks.filter(p => p.mode === "queued" && !p.usedAt)
+    return {
+      queued: waiting.map(p => this.listings.find(l => l.id === p.listingId)).filter((l): l is CandidateListing => Boolean(l)),
+      blockedIds: this.picks.filter(p => p.mode === "blocked").map(p => p.listingId),
+    }
+  }
+  async markPicksUsed(listingIds: string[]) {
+    for (const p of this.picks) if (p.mode === "queued" && listingIds.includes(p.listingId)) p.usedAt = this.now()
+  }
 }
 
 /** Ids Meta can answer for: numeric media ids or page_post ids (not dry-run, container or manual markers). */

@@ -328,6 +328,7 @@ export default async function SocialControlCenter({ searchParams }: { searchPara
           <p className="mt-1 text-sm text-text-soft">
             აგენტი აქტიური ნივთებიდან ადგენს 5 პოსტს: ორშ, ხუთ, კვი — 21:00; პარ, შაბ — 15:00 (საიტზე ყველაზე აქტიური საათები). შემდეგი კვირის გეგმა ავტომატურად იქმნება <b>ყოველ ხუთშაბათს 12:20-ზე</b> — შენ მხოლოდ ამტკიცებ.
           </p>
+          <p className="mt-2 text-sm"><Link href="/admin/picks" className="font-bold underline">აირჩიე, რომელი განცხადებები მოხვდეს პოსტებში →</Link></p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {weeks.map(w => <WeekCard key={w.target} week={w} writable={writable} />)}
           </div>

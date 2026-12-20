@@ -6,7 +6,7 @@ import "server-only"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { createAdminClient } from "@/lib/supabase/admin"
 import type { SocialRuntime } from "./runtime"
-import { isMetaId, SocialStoreError, type ClaimedJob, type ContentPatch, type ControlPatch, type ReviewResolution, type SocialStore } from "./store"
+import { isMetaId, SocialStoreError, type ClaimedJob, type ContentPatch, type ControlPatch, type ListingPicks, type ReviewResolution, type SocialStore } from "./store"
 import type { CreativeDraft } from "./agents/creative"
 import { aggregateSlotVisits } from "./insights"
 import type {
@@ -30,7 +30,7 @@ function toControl(r: Row): SocialControl {
   return {
     killSwitch: r.kill_switch !== false, executionMode: r.execution_mode === "live" ? "live" : "dry_run",
     instagramEnabled: r.instagram_enabled === true, facebookEnabled: r.facebook_enabled === true, tiktokEnabled: false,
-    organicAutoPublish: r.organic_auto_publish === true, storiesEnabled: r.stories_enabled === true, approvalMode: "paid", dailyAdsBudgetUsd: num(r.daily_ads_budget_usd),
+    organicAutoPublish: r.organic_auto_publish === true, storiesEnabled: r.stories_enabled === true, picksOnly: r.picks_only === true, approvalMode: "paid", dailyAdsBudgetUsd: num(r.daily_ads_budget_usd),
     paidAdsCreateAllowed: false, paidAdsActivateAllowed: false, paidAdsSpendModifyAllowed: false, updatedAt: String(r.updated_at),
     // Raw DB values are re-checked by the Policy Gateway; any non-false paid flag fails closed there.
     ...(r.paid_ads_create_allowed || r.paid_ads_activate_allowed || r.paid_ads_spend_modify_allowed || r.tiktok_enabled ? { dailyAdsBudgetUsd: -1 } : {}),
@@ -79,6 +79,7 @@ export class SupabaseSocialStore implements SocialStore {
     if (patch.facebookEnabled !== undefined) row.facebook_enabled = patch.facebookEnabled
     if (patch.organicAutoPublish !== undefined) row.organic_auto_publish = patch.organicAutoPublish
     if (patch.storiesEnabled !== undefined) row.stories_enabled = patch.storiesEnabled
+    if (patch.picksOnly !== undefined) row.picks_only = patch.picksOnly
     const { data, error } = await this.db.from("social_control").update(row).eq("singleton", true).select("*").single()
     if (error || !data) fail(error)
     return toControl(data)
@@ -283,6 +284,26 @@ export class SupabaseSocialStore implements SocialStore {
     const { data, error } = await this.db.from("listings").select(LISTING_COLS).eq("id", id).eq("status", "active").maybeSingle()
     if (error) fail(error)
     return data ? this.mapListing(data as Row) : null
+  }
+  async listListingPicks(): Promise<ListingPicks> {
+    // Errors are thrown, not ignored: planning without the block list could post a listing the admin excluded.
+    const [queued, blocked] = await Promise.all([
+      this.db.from("social_listing_picks").select(`picked_at,listings!inner(${LISTING_COLS},status)`)
+        .eq("mode", "queued").is("used_at", null).eq("listings.status", "active").not("listings.cover_image_url", "is", null)
+        .order("picked_at").limit(60),
+      this.db.from("social_listing_picks").select("listing_id").eq("mode", "blocked").limit(1000),
+    ])
+    if (queued.error) fail(queued.error)
+    if (blocked.error) fail(blocked.error)
+    return {
+      queued: (queued.data ?? []).map((r: Row) => this.mapListing((Array.isArray(r.listings) ? r.listings[0] : r.listings) as Row)),
+      blockedIds: (blocked.data ?? []).map((r: Row) => String(r.listing_id)),
+    }
+  }
+  async markPicksUsed(listingIds: string[]) {
+    if (listingIds.length === 0) return
+    const { error } = await this.db.from("social_listing_picks").update({ used_at: new Date().toISOString() }).in("listing_id", listingIds).eq("mode", "queued")
+    if (error) fail(error)
   }
 
 }
