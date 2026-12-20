@@ -6,6 +6,7 @@ import { unstable_cache } from "next/cache"
 import type { User } from "@supabase/supabase-js"
 import { createPublicServerClient } from "@/lib/supabase/public-server"
 import { PUBLIC_QUERY_TIMEOUT_MS, withQueryTimeout } from "@/lib/supabase/query-timeout"
+import { loadListingViewTotals } from "@/lib/listing-view-totals"
 import { guardPublicLoad } from "@/lib/public-load-guard"
 import type { CatalogListing } from "@/types/marketplace"
 import { diverseCards, latestCandidates, latestWithoutVisibleVip } from "@/lib/home-sections"
@@ -145,6 +146,8 @@ const getCachedPublicHomePageData = unstable_cache(
     const deadline = Date.now() + HOME_QUERY_BUDGET_MS
     const supabase = createPublicServerClient()
 
+    // Started now and awaited only for ranking, so it adds no waiting time to the main query.
+    const viewTotals = loadListingViewTotals()
     const response = await settleHomeQuery(
       withQueryTimeout(supabase
         .from("listings_catalog")
@@ -237,11 +240,13 @@ const getCachedPublicHomePageData = unstable_cache(
       )
       .slice(0, 4)
 
+    const views = await viewTotals
+    const viewsOf = (row: HomeListingRow) => views ? views.get(row.id) ?? 0 : numberValue(row.views_count)
     const popularItems = diverseCards([...rows]
       .sort(
         (a, b) =>
           numberValue(b.favorites_count) - numberValue(a.favorites_count) ||
-          numberValue(b.views_count) - numberValue(a.views_count) ||
+          viewsOf(b) - viewsOf(a) ||
           dateValue(b.published_at) - dateValue(a.published_at),
       ))
 
@@ -268,7 +273,7 @@ const getCachedPublicHomePageData = unstable_cache(
       activeCount: usable.count ?? rows.length,
     }
   }),
-  ["home-public-data-v9"],
+  ["home-public-data-v10"],
   {
     // Must not be shorter than app/page.tsx revalidate: Next regenerates a page at the
     // SHORTEST data-cache window it reads. Freshness comes from tag invalidation.
