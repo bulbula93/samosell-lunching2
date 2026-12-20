@@ -113,7 +113,7 @@ export default async function AdminPicksPage({ searchParams }: {
         </fieldset>
         <button className="ui-btn-secondary mt-4">შენახვა</button>
         <p className="mt-3 text-xs leading-5 text-text-soft">
-          შემდეგი კვირის გეგმა ყოველ ხუთშაბათს 12:20-ზე დგება და მაშინ იღებს შენს არჩეულს. უკვე დაგეგმილ პოსტებს არჩევანი არ ცვლის.
+          შემდეგი კვირის გეგმა ყოველ ხუთშაბათს 12:20-ზე დგება და მაშინ იღებს შენს არჩეულს. უკვე დაგეგმილ პოსტს შეცვლი <Link href="/admin/social#content" className="underline">AI მარკეტინგის კალენდარში</Link>, ღილაკით „ჩასწორება“.
         </p>
       </form>
 

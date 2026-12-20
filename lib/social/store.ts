@@ -16,7 +16,7 @@ export class SocialStoreError extends Error {
 }
 
 export type ControlPatch = Partial<Pick<SocialControl, "killSwitch" | "executionMode" | "instagramEnabled" | "facebookEnabled" | "organicAutoPublish" | "storiesEnabled" | "picksOnly">>
-export type ContentPatch = Partial<Pick<SocialPost, "caption" | "hashtags" | "mediaUrls" | "linkUrl" | "platforms" | "scheduledFor">>
+export type ContentPatch = Partial<Pick<SocialPost, "caption" | "hashtags" | "mediaUrls" | "linkUrl" | "platforms" | "scheduledFor" | "contentType" | "pillar" | "listingId">>
 export type ClaimedJob = { jobId: string; leaseToken: string }
 /** Ways out of needs_review (see social_resolve_review_job). */
 export type ReviewResolution = "published" | "requeue_resume" | "requeue_fresh" | "cancel" | "dead_letter"
@@ -33,6 +33,8 @@ export interface SocialStore {
   getPostByKey(idempotencyKey: string): Promise<SocialPost | null>
   listPosts(fromIso: string, toIso: string, limit: number): Promise<SocialPost[]>
   updatePostContent(id: string, patch: ContentPatch): Promise<SocialPost>
+  /** Take a post out of the publishing queue for editing (new version, approval needed again) or cancel it. */
+  unschedulePost(id: string, version: number, cancel?: boolean): Promise<SocialPost>
   setQuality(id: string, version: number, report: QualityReport): Promise<SocialPost>
   requestApproval(postId: string, version: number): Promise<SocialApproval>
   listApprovals(postId: string): Promise<SocialApproval[]>
@@ -73,7 +75,9 @@ export function defaultControl(nowIso: string): SocialControl {
   }
 }
 
-const CONTENT_KEYS = ["caption", "hashtags", "mediaUrls", "linkUrl", "platforms"] as const
+const CONTENT_KEYS = ["caption", "hashtags", "mediaUrls", "linkUrl", "platforms", "contentType"] as const
+/** Posts an admin may still change or cancel (nothing has been sent to Meta yet). */
+export const EDITABLE_STATUSES: readonly SocialPost["status"][] = ["draft", "qa_failed", "ready_for_review", "approved", "scheduled"]
 const LOCKED: SocialPost["status"][] = ["scheduled", "publishing", "published", "partially_published"]
 
 export class MemorySocialStore implements SocialStore {
@@ -132,6 +136,19 @@ export class MemorySocialStore implements SocialStore {
       next.version = p.version + 1; next.qualityPassed = false; next.qualityReport = null; next.status = "draft"
       for (const a of this.approvals) if (a.postId === id && a.postVersion === p.version && (a.status === "pending" || a.status === "approved")) a.status = "expired"
     }
+    this.posts.set(id, next)
+    return { ...next }
+  }
+  async unschedulePost(id: string, version: number, cancel = false) {
+    const p = this.posts.get(id)
+    if (!p) throw new SocialStoreError("post_not_found")
+    if (p.version !== version) throw new SocialStoreError("stale_version")
+    const jobs = [...this.jobs.values()].filter(j => j.postId === id)
+    if (["publishing", "published", "partially_published", "failed"].includes(p.status) || jobs.some(j => j.status !== "queued" || j.attempt > 0 || j.externalContainerId || j.externalPostId)) throw new SocialStoreError("post_already_publishing")
+    if (!EDITABLE_STATUSES.includes(p.status)) throw new SocialStoreError("post_not_editable")
+    for (const j of jobs) this.jobs.delete(j.id)
+    for (const a of this.approvals) if (a.postId === id && a.postVersion === p.version && (a.status === "pending" || a.status === "approved")) a.status = "expired"
+    const next: SocialPost = { ...p, version: p.version + 1, qualityPassed: false, qualityReport: null, status: cancel ? "cancelled" : "draft", updatedAt: this.now() }
     this.posts.set(id, next)
     return { ...next }
   }

@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { requireAdminUser } from "@/lib/auth"
 import { effectiveExecutionMode, currentSocialRuntime, SOCIAL_POLICY, type SocialRuntime } from "@/lib/social/runtime"
-import { summarizeWeeks, type WeekStatus } from "@/lib/social/orchestrator"
+import { isEditablePost, summarizeWeeks, type WeekStatus } from "@/lib/social/orchestrator"
 import { runSimulation } from "@/lib/social/simulation"
 import { PLATFORM_LABEL } from "@/lib/social/store"
 import { createSocialStore } from "@/lib/social/supabase-store"
@@ -40,6 +40,7 @@ const FLASH: Record<string, string> = {
   story_needs_listing_post: "Story მხოლოდ ნივთის პოსტს შეიძლება დაემატოს.", listing_unavailable: "ნივთი აღარ არის აქტიური.",
   story_render_failed: "Story-ს სურათის შექმნა ვერ მოხერხდა.", story_assets_missing: "Story-ს შრიფტი/ლოგო ვერ მოიძებნა სერვერზე.",
   kill_switch_engaged: "Kill switch ჩაირთო.", kill_switch_released: "Kill switch გამოირთო (dry-run რჩება).", settings_saved: "პარამეტრები შენახულია.",
+  planned_post_cancelled: "პოსტი გეგმიდან ამოღებულია და არ გამოქვეყნდება.",
   rejected: "პოსტი უარყოფილია.", caption_saved_qa_rerun: "ტექსტი შეინახა, QA ხელახლა შესრულდა.", qa_rerun: "QA ხელახლა შესრულდა.",
   ad_draft_created_zero_budget: "სარეკლამო იდეა შეიქმნა ($0, მხოლოდ დრაფტი).", invalid_input: "არასწორი მონაცემები.",
 }
@@ -368,6 +369,7 @@ export default async function SocialControlCenter({ searchParams }: { searchPara
                       ) : null}
                       {writable ? (
                         <div className="mt-3 flex flex-wrap gap-2">
+                          {isEditablePost(post) ? <Link href={`/admin/social/edit/${post.id}`} className="rounded-full border border-emerald-700 px-4 py-2 text-sm font-bold text-emerald-800">✏️ ჩასწორება / ნივთის შეცვლა</Link> : null}
                           {post.status === "ready_for_review" ? (
                             <form action={approvePostAction}><input type="hidden" name="postId" value={post.id} /><input type="hidden" name="version" value={post.version} />
                               <button className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-bold text-white">✅ დამტკიცება და რიგში ჩაყენება ({mode}){storyByKey.get(`${post.idempotencyKey}:story`)?.status === "ready_for_review" ? " + Story" : ""}</button></form>
