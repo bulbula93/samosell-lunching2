@@ -101,13 +101,20 @@ export async function runPlanningCycle(ctx: Ctx, input: { weekStart?: string; ta
   const platforms: SocialPlatform[] = []
   if (control?.instagramEnabled) platforms.push("instagram")
   if (control?.facebookEnabled) platforms.push("facebook")
-  const listings = input.listings ?? await ctx.store.listCandidateListings(40)
+  const { queued, blockedIds } = await ctx.store.listListingPicks()
+  const blocked = new Set(blockedIds)
+  const listings = (input.listings ?? await ctx.store.listCandidateListings(40)).filter(l => !blocked.has(l.id))
   // Avoid featuring the same item again within ~3 weeks (published, upcoming or pending review).
   const start = new Date(`${weekStart}T00:00:00Z`).getTime()
   const nearby = await ctx.store.listPosts(new Date(start - 21 * DAY_MS).toISOString(), new Date(start + 14 * DAY_MS).toISOString(), 200)
   const excludeListingIds = nearby.filter(p => ACTIVE(p) && p.listingId && !p.idempotencyKey.startsWith(`plan:${weekStart}:`)).map(p => p.listingId as string)
-  const slots = buildWeeklyPlan({ weekStart, listings, platforms, notBefore, excludeListingIds })
-  await ctx.store.appendAudit({ actorType: "agent", actor: "strategy", action: "plan_content", decision: "success", reason: "weekly_plan_built", resourceType: "plan", resourceId: weekStart, details: { slots: slots.length, candidates: listings.length, target: input.target ?? "next", excluded: excludeListingIds.length } })
+  const thisWeek = nearby.filter(p => p.idempotencyKey.startsWith(`plan:${weekStart}:`))
+  // A pick that already has a post this week waits for the next plan instead of appearing twice.
+  const postedThisWeek = new Set(thisWeek.filter(ACTIVE).map(p => p.listingId))
+  const picks = queued.filter(l => !postedThisWeek.has(l.id))
+  const pickIds = new Set(picks.map(l => l.id))
+  const slots = buildWeeklyPlan({ weekStart, listings, platforms, notBefore, excludeListingIds, picks, picksOnly: control?.picksOnly === true, takenSlotKeys: thisWeek.map(p => p.idempotencyKey) })
+  await ctx.store.appendAudit({ actorType: "agent", actor: "strategy", action: "plan_content", decision: "success", reason: "weekly_plan_built", resourceType: "plan", resourceId: weekStart, details: { slots: slots.length, candidates: listings.length, target: input.target ?? "next", excluded: excludeListingIds.length, picks: picks.length, blocked: blocked.size, picks_only: control?.picksOnly === true } })
 
   const result: PlanningResult = { weekStart, created: 0, existing: 0, passedQa: 0, failedQa: 0, approvalsRequested: 0, storiesCreated: 0, posts: [] }
   for (const slot of slots) {
@@ -116,6 +123,8 @@ export async function runPlanningCycle(ctx: Ctx, input: { weekStart?: string; ta
     const inserted = await ctx.store.insertDraft(createDraft(slot), { type: "agent", id: "creative" })
     if (!inserted.created) { result.existing++; result.posts.push(inserted.post); continue }
     result.created++
+    const usedPicks = [slot.listing, ...slot.listings].filter((l): l is CandidateListing => l !== null && pickIds.has(l.id)).map(l => l.id)
+    if (usedPicks.length) await ctx.store.markPicksUsed(usedPicks)
     await ctx.store.appendAudit({ actorType: "agent", actor: "creative", action: "create_draft", decision: "success", reason: "draft_created", resourceType: "social_post", resourceId: inserted.post.id, details: { pillar: inserted.post.pillar } })
     // Instagram needs 4:5–1.91:1 JPEGs; convert listing photos once instead of dropping Instagram.
     const post = slot.platforms.includes("instagram")

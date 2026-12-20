@@ -27,6 +27,8 @@ export type SocialControl = {
   organicAutoPublish: boolean
   /** Product posts also get a 9:16 Story companion (same approval flow). */
   storiesEnabled: boolean
+  /** The planner uses only listings picked by the admin. */
+  picksOnly: boolean
   approvalMode: "paid"
   dailyAdsBudgetUsd: number
   paidAdsCreateAllowed: false

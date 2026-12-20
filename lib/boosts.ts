@@ -136,6 +136,8 @@ export function paymentMethodLabel(value?: string | null) {
       return "Flitt / ბარათით გადახდა"
     case "promo_first_vip":
       return "უფასო პირველი VIP"
+    case "admin_gift":
+      return "საჩუქარი SamoSell-ისგან"
     default:
       return value || "—"
   }
