@@ -3,19 +3,21 @@ import CreateListingWizard from "@/components/dashboard/CreateListingWizard"
 import ProfilePhoneRequiredCard from "@/components/dashboard/ProfilePhoneRequiredCard"
 import { requireAuthenticatedUser } from "@/lib/auth"
 import { isFirstFreeVipAvailableFor } from "@/lib/free-vip-eligibility"
+import { readOwnStorePhone } from "@/lib/store-phone-server"
 import { getProfileCompletion } from "@/lib/profile-completion"
 
 export default async function DashboardNewListingPage() {
   const { supabase, user } = await requireAuthenticatedUser("/dashboard/listings/new")
-  const [categoriesResult, brandsResult, sizesResult, profileResult] = await Promise.all([
+  const [categoriesResult, brandsResult, sizesResult, profileResult, storePhone] = await Promise.all([
     supabase.from("categories").select("id, name, slug, sort_order").eq("is_active", true).order("sort_order", { ascending: true }).order("id", { ascending: true }),
     supabase.from("brands").select("id, name").eq("is_active", true).order("name", { ascending: true }),
     supabase.from("sizes").select("id, label, group_name, sort_order").order("group_name", { ascending: true }).order("sort_order", { ascending: true }),
     supabase
       .from("profiles")
-      .select("full_name, city, avatar_url, seller_type, store_logo_url, store_phone")
+      .select("full_name, city, avatar_url, seller_type, store_logo_url")
       .eq("id", user.id)
       .maybeSingle(),
+    readOwnStorePhone(user.id),
   ])
 
   if (categoriesResult.error || brandsResult.error || sizesResult.error || profileResult.error) {
@@ -29,9 +31,9 @@ export default async function DashboardNewListingPage() {
     avatar_url: profile?.avatar_url,
     seller_type: profile?.seller_type,
     store_logo_url: profile?.store_logo_url,
-    store_phone: profile?.store_phone,
+    store_phone: storePhone,
   })
-  const sellerPhone = profile?.store_phone ?? ""
+  const sellerPhone = storePhone ?? ""
   const freeVipEligible = completion.canPublishListing && await isFirstFreeVipAvailableFor(supabase, user.id)
 
   return (

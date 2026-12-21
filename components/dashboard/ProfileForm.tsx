@@ -361,8 +361,9 @@ export default function ProfileForm({ userId, initialProfile, modeSnapshots = {}
         nextStoreBannerUrl = uploaded.publicUrl
       }
 
-      const { error: saveError } = await supabase.from("profiles").upsert({
-        id: userId,
+      // Plain update, not upsert: signup always creates the row, and an upsert
+      // would need permission to read store_phone, which users do not have.
+      const { error: saveError } = await supabase.from("profiles").update({
         username: username.trim(),
         full_name: fullName.trim(),
         bio,
@@ -383,7 +384,7 @@ export default function ProfileForm({ userId, initialProfile, modeSnapshots = {}
         store_map_url: sellerType === "store" && hasPhysicalStore ? storeMapUrl.trim() || null : null,
         tiktok_username: normalizedTikTokUsername || null,
         tiktok_live_until: normalizedTikTokUsername ? tiktokLiveUntil || null : null,
-      }).select("id").single()
+      }).eq("id", userId).select("id").single()
       if (saveError) throw saveError
       profileSaved = true
       let publicProfileRefreshed = false

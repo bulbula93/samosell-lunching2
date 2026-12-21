@@ -90,7 +90,9 @@ export async function POST(request: Request) {
     sellerId = listing.seller_id
   }
 
-  let profileQuery = supabase
+  // The number itself is readable only with the service role; everything above
+  // still goes through the visitor's own permissions.
+  let profileQuery = createAdminClient()
     .from("profiles")
     .select("id, store_phone, is_suspended")
 

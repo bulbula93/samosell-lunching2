@@ -447,7 +447,7 @@ export default function ListingOverviewCard({
           </p>
         ) : null}
 
-        {sellerProfile?.store_phone ? (
+        {sellerProfile?.has_store_phone ? (
           <SellerPhoneReveal
             listingId={listing.id}
             sellerLabel={sellerLabel}

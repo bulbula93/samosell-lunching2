@@ -149,7 +149,7 @@ export default async function SellerPage({ params }: { params: Promise<{ usernam
   const sellerAvatarSrc = profile.seller_type === "store" ? getSellerVisualAvatar(profile) : getUserAvatar(profile)
   const storyOwner = { id: profile.id, username: profile.username, fullName: profile.full_name, avatarUrl: sellerAvatarSrc, storyCount: 1, unseenCount: 1, latestStoryAt: new Date().toISOString() }
   const hasStoreDetails = profile.seller_type === "store" && Boolean(
-    profile.store_phone ||
+    profile.has_store_phone ||
     profile.store_whatsapp ||
     profile.store_telegram ||
     profile.store_instagram ||
@@ -159,7 +159,7 @@ export default async function SellerPage({ params }: { params: Promise<{ usernam
     profile.store_address ||
     profile.store_map_url
   )
-  const hasSellerPhone = Boolean(profile.store_phone?.trim())
+  const hasSellerPhone = profile.has_store_phone
   const hasSellerContacts = Boolean(
     hasSellerPhone ||
     profile.store_whatsapp ||
@@ -627,7 +627,7 @@ export default async function SellerPage({ params }: { params: Promise<{ usernam
                 variant="sidebar"
                 sellerName={sellerName}
                 primaryListingHref={featuredListingHref}
-                phoneAvailable={Boolean(profile.store_phone)}
+                phoneAvailable={profile.has_store_phone}
                 sellerUsername={profile.username}
                 whatsapp={profile.store_whatsapp}
                 telegram={profile.store_telegram}

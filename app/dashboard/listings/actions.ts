@@ -14,6 +14,7 @@ import {
   type ListingStatus,
 } from "@/lib/my-listings"
 import { enforceRateLimit } from "@/lib/rate-limit"
+import { readOwnStorePhone } from "@/lib/store-phone-server"
 import { isValidSellerPhone } from "@/lib/phone"
 import { notifyAdminNewListing } from "@/lib/admin-activity-email"
 
@@ -333,17 +334,14 @@ export async function updateListingStatusAction(
   }
 
   if (nextStatus === "active") {
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("store_phone")
-      .eq("id", user.id)
-      .maybeSingle()
-
-    if (profileError) {
-      console.error("listing_status_phone_lookup_failed", profileError.message)
+    let storePhone: string | null
+    try {
+      storePhone = await readOwnStorePhone(user.id)
+    } catch (error) {
+      console.error("listing_status_phone_lookup_failed", error instanceof Error ? error.message : "unknown")
       return { ok: false, code: "server_error", message: "ტელეფონის შემოწმება ვერ მოხერხდა. სცადე ხელახლა." }
     }
-    if (!isValidSellerPhone(profile?.store_phone)) {
+    if (!isValidSellerPhone(storePhone)) {
       return {
         ok: false,
         code: "invalid",
