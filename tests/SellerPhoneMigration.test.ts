@@ -36,7 +36,7 @@ describe("seller phone migrations", () => {
     expect(requiredPhoneMigration).toContain("before insert or update of seller_id, status")
   })
 
-  it("allows clearing the profile phone even when active listings already exist", () => {
+  it("drops the first, stricter version of the phone removal rule", () => {
     expect(optionalProfilePhoneMigration).toContain(
       "drop trigger if exists protect_active_listing_seller_phone on public.profiles",
     )
