@@ -4,18 +4,11 @@ import Script from "next/script"
 import { usePathname } from "next/navigation"
 import { useEffect } from "react"
 import { useBrowserConsent } from "@/components/privacy/useBrowserConsent"
+import { reportClientError } from "@/lib/report-client-error"
 import { allowsAnalytics } from "@/lib/browser-preferences"
 
 const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
 const plausibleDomain = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN
-
-function postClientError(payload: Record<string, unknown>) {
-  try {
-    navigator.sendBeacon?.("/api/monitoring/client-error", JSON.stringify(payload))
-  } catch {
-    // ignore
-  }
-}
 
 export default function ClientInstrumentation() {
   const pathname = usePathname()
@@ -41,22 +34,11 @@ export default function ClientInstrumentation() {
 
   useEffect(() => {
     function onError(event: ErrorEvent) {
-      postClientError({
-        type: "error",
-        message: event.message,
-        source: event.filename,
-        line: event.lineno,
-        column: event.colno,
-        path: window.location.pathname,
-      })
+      reportClientError("error", event.message, { source: event.filename, line: event.lineno, column: event.colno })
     }
 
     function onUnhandledRejection(event: PromiseRejectionEvent) {
-      postClientError({
-        type: "unhandledrejection",
-        message: event.reason instanceof Error ? event.reason.message : String(event.reason || "promise_rejection"),
-        path: window.location.pathname,
-      })
+      reportClientError("unhandledrejection", event.reason)
     }
 
     window.addEventListener("error", onError)
