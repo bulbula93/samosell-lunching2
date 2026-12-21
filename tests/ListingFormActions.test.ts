@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   createAdminClient: vi.fn(),
   rateLimit: vi.fn(),
+  createLimit: vi.fn(),
   slug: vi.fn(),
   revalidatePath: vi.fn(),
 }))
@@ -22,6 +23,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 vi.mock("@/lib/rate-limit", () => ({
   enforceRateLimit: mocks.rateLimit,
+  enforceListingCreateLimit: mocks.createLimit,
 }))
 
 vi.mock("next/cache", () => ({
@@ -208,7 +210,7 @@ describe("listing form server actions", () => {
     expect(insertedPayload).not.toHaveProperty("views_count")
     expect(insertedPayload).not.toHaveProperty("is_vip")
     expect(profileQuery.update).toHaveBeenCalledWith({ store_phone: "+995 555 12 34 56" })
-    expect(mocks.rateLimit).toHaveBeenCalledWith(expect.anything(), "listing_create")
+    expect(mocks.createLimit).toHaveBeenCalledWith(expect.anything(), expect.any(String))
     expect(mocks.slug).toHaveBeenCalledWith(expect.anything(), validForm.title, listingId)
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/catalog")
   })

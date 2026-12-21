@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache"
 import { invalidatePublicMarketplace } from "@/lib/public-marketplace-invalidation"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { enforceRateLimit } from "@/lib/rate-limit"
+import { enforceListingCreateLimit, enforceRateLimit } from "@/lib/rate-limit"
 import { NON_STANDARD_BRAND_MESSAGE, looksLikeNonBrandText, standardBrandName } from "@/lib/popular-brands"
 import { sizeGroupAllowedForListing } from "@/lib/marketplace-options"
 import { notifyAdminNewListing } from "@/lib/admin-activity-email"
@@ -692,7 +692,7 @@ export async function saveListingAction(input: SaveListingInput): Promise<SaveLi
     } else {
       const recovered = await recoverCreatedListing(supabase, user.id, input.listingId, uploadedPaths)
       if (recovered) return recovered
-      await enforceRateLimit(supabase, "listing_create")
+      await enforceListingCreateLimit(supabase, user.id)
     }
 
     let resolvedBrandId: string | null

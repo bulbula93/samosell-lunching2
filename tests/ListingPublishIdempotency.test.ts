@@ -6,7 +6,7 @@ import { isUuid } from "@/lib/listing-form"
 
 const mocks = vi.hoisted(() => ({ client: vi.fn(), rateLimit: vi.fn(), notify: vi.fn(), outcome: vi.fn(), revalidate: vi.fn() }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.client }))
-vi.mock("@/lib/rate-limit", () => ({ enforceRateLimit: mocks.rateLimit }))
+vi.mock("@/lib/rate-limit", () => ({ enforceRateLimit: mocks.rateLimit, enforceListingCreateLimit: mocks.rateLimit }))
 vi.mock("@/lib/admin-activity-email", () => ({ notifyAdminNewListing: mocks.notify }))
 vi.mock("@/lib/growth/server", () => ({ recordListingOutcome: mocks.outcome }))
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }))
