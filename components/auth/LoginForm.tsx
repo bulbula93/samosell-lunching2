@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 import { createClient } from "@/lib/supabase/client"
+import ResendConfirmation from "@/components/auth/ResendConfirmation"
 import SocialAuthButtons from "@/components/auth/SocialAuthButtons"
 import { getSafeAuthRedirectPath } from "@/lib/auth-redirect"
 
@@ -29,6 +30,10 @@ function FieldIcon({ kind }: { kind: "email" | "password" }) {
   )
 }
 
+function isEmailNotConfirmed(authError: { code?: string; message?: string }) {
+  return authError.code?.toLowerCase() === "email_not_confirmed" || Boolean(authError.message?.toLowerCase().includes("email not confirmed"))
+}
+
 function getLoginErrorMessage(authError: { code?: string; message?: string; status?: number }) {
   const code = authError.code?.toLowerCase() ?? ""
   const message = authError.message?.toLowerCase() ?? ""
@@ -37,8 +42,8 @@ function getLoginErrorMessage(authError: { code?: string; message?: string; stat
     return "ელფოსტა ან პაროლი არასწორია. ცადე თავიდან."
   }
 
-  if (code === "email_not_confirmed" || message.includes("email not confirmed")) {
-    return "ელფოსტა ჯერ არ არის დადასტურებული. გადაამოწმე ელფოსტა და ცადე თავიდან."
+  if (isEmailNotConfirmed(authError)) {
+    return "ელფოსტა ჯერ არ არის დადასტურებული. გახსენი წერილში გამოგზავნილი ბმული და მერე შედი."
   }
 
   if (authError.status === 429 || code.includes("rate_limit") || message.includes("rate limit")) {
@@ -65,11 +70,13 @@ export default function LoginForm({
   const [error, setError] = useState(initialError || "")
   const [success] = useState(initialSuccess || "")
   const [loading, setLoading] = useState(false)
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState("")
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setLoading(true)
     setError("")
+    setUnconfirmedEmail("")
 
     const { error: authError } = await supabase.auth.signInWithPassword({
       email: email.trim(),
@@ -78,6 +85,7 @@ export default function LoginForm({
 
     if (authError) {
       setError(getLoginErrorMessage(authError))
+      if (isEmailNotConfirmed(authError)) setUnconfirmedEmail(email.trim())
       setLoading(false)
       return
     }
@@ -161,6 +169,11 @@ export default function LoginForm({
         {error ? (
           <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
             {error}
+          </div>
+        ) : null}
+        {unconfirmedEmail ? (
+          <div className="rounded-2xl border border-line bg-white p-4 text-text">
+            <ResendConfirmation key={unconfirmedEmail} email={unconfirmedEmail} nextPath={getSafeAuthRedirectPath(nextPath)} />
           </div>
         ) : null}
 

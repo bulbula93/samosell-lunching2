@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { useState } from "react"
 import { createClient } from "@/lib/supabase/client"
+import ResendConfirmation from "@/components/auth/ResendConfirmation"
 import SocialAuthButtons from "@/components/auth/SocialAuthButtons"
 import { wantsListingChat } from "@/lib/resume-chat"
 import { getRegistrationContinuePath, isStoreSetupPath } from "@/lib/store-onboarding"
 import { isReadOnlyPreview } from "@/lib/preview-read-only"
 
-const USERNAME_TAKEN = "ეს მომხმარებლის სახელი დაკავებულია. აირჩიე სხვა, ან ველი ცარიელი დატოვე."
+const USERNAME_TAKEN = "ეს მომხმარებლის სახელი დაკავებულია. აირჩიე სხვა, ან ველი ცარიელი დატოვე. თუ უკვე დარეგისტრირდი, შედი ანგარიშში."
 
 export default function RegisterForm({ nextPath }: { nextPath?: string }) {
   const supabase = createClient()
@@ -24,6 +25,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
   const [sellerType, setSellerType] = useState<"individual" | "store">(() => isStoreSetupPath(nextPath) ? "store" : "individual")
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
+  const [sentTo, setSentTo] = useState("")
   const [loading, setLoading] = useState(false)
   const wantsToMessage = wantsListingChat(nextPath)
   const continuePath = getRegistrationContinuePath(sellerType, nextPath)
@@ -98,6 +100,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
         setError("ეს ელფოსტა უკვე დარეგისტრირებულია. შედი ანგარიშში ან, თუ პაროლი დაგავიწყდა, აღადგინე.")
         return
       }
+      setSentTo(email.trim())
       setSuccess(
         sellerType === "store"
           ? "დაადასტურე ანგარიში ელფოსტაზე გამოგზავნილი ბმულით — შემდეგ მაღაზიის შექმნას კონსტრუქტორში გააგრძელებ"
@@ -108,6 +111,27 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
     } finally {
       setLoading(false)
     }
+  }
+
+  // The account exists now. Showing the form again would invite a second
+  // signup, which reports the visitor's own username as taken.
+  if (success && sentTo) {
+    return (
+      <div className="space-y-4">
+        <div className="space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
+          <p role="status" className="font-bold">{success}</p>
+          <p>წერილი გაიგზავნა აქ: <strong className="break-all">{sentTo}</strong></p>
+          <ResendConfirmation email={sentTo} nextPath={continuePath} justSent />
+          <button type="button" onClick={() => { setSuccess(""); setSentTo(""); setUsername("") }}
+            className="min-h-11 font-bold underline underline-offset-4">
+            მისამართი შეცდომითაა? შეცვალე
+          </button>
+        </div>
+        <p className="text-center text-sm text-text-soft">უკვე დაადასტურე?{" "}
+          <Link href={`/login?next=${encodeURIComponent(continuePath)}`} className="font-black text-[#f06f16] underline underline-offset-4">შესვლა →</Link>
+        </p>
+      </div>
+    )
   }
 
   return (
@@ -223,12 +247,6 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
       {error ? (
         <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
-        </div>
-      ) : null}
-
-      {success ? (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-          {success}
         </div>
       ) : null}
 
