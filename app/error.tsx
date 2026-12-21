@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useEffect } from "react"
+import { reportClientError } from "@/lib/report-client-error"
 import UiEmptyState from "@/components/shared/UiEmptyState"
 import { ka } from "@/lib/i18n/ka"
 
@@ -14,6 +15,7 @@ export default function AppError({
 }) {
   useEffect(() => {
     console.error(error)
+    reportClientError("error_page", error)
   }, [error])
 
   return (

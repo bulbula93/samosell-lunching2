@@ -1,5 +1,8 @@
 "use client"
 
+import { useEffect } from "react"
+import { reportClientError } from "@/lib/report-client-error"
+
 export default function GlobalError({
   error,
   reset,
@@ -7,6 +10,10 @@ export default function GlobalError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  useEffect(() => {
+    reportClientError("error_page", error)
+  }, [error])
+
   return (
     <html lang="ka">
       <body className="bg-neutral-50 text-neutral-900">
