@@ -9,6 +9,8 @@ import { wantsListingChat } from "@/lib/resume-chat"
 import { getRegistrationContinuePath, isStoreSetupPath } from "@/lib/store-onboarding"
 import { isReadOnlyPreview } from "@/lib/preview-read-only"
 
+const USERNAME_TAKEN = "ეს მომხმარებლის სახელი დაკავებულია. აირჩიე სხვა, ან ველი ცარიელი დატოვე."
+
 export default function RegisterForm({ nextPath }: { nextPath?: string }) {
   const supabase = createClient()
   const router = useRouter()
@@ -26,6 +28,17 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
   const wantsToMessage = wantsListingChat(nextPath)
   const continuePath = getRegistrationContinuePath(sellerType, nextPath)
 
+  // Only a hint for the visitor: the database constraint stays the authority, so
+  // a failed lookup must never block registration.
+  async function isUsernameTaken(value: string) {
+    try {
+      const { data } = await supabase.from("profiles").select("id").eq("username", value).limit(1)
+      return Array.isArray(data) && data.length > 0
+    } catch {
+      return false
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (loading) return
@@ -42,13 +55,18 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
     setSuccess("")
 
     try {
+      const requestedUsername = username.trim()
+      if (requestedUsername && await isUsernameTaken(requestedUsername)) {
+        setError(USERNAME_TAKEN)
+        return
+      }
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(continuePath)}&flow=email_signup`,
           data: {
-            username: username.trim() || undefined,
+            username: requestedUsername || undefined,
             full_name: fullName.trim(),
             seller_type: sellerType,
           },
@@ -61,6 +79,10 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
           setError("დადასტურების წერილების ლიმიტი დროებით ამოიწურა. სცადე Google-ით რეგისტრაცია ან რამდენიმე წუთში თავიდან.")
         } else if (message.includes("already registered")) {
           setError("ეს ელფოსტა უკვე დარეგისტრირებულია. შედი ანგარიშში ან აღადგინე პაროლი.")
+        } else if (message.includes("database error")) {
+          // The profile could not be created. With a chosen username the usual
+          // cause is that someone took it between the check and the signup.
+          setError(requestedUsername ? USERNAME_TAKEN : "რეგისტრაცია ვერ დასრულდა — სცადე ხელახლა")
         } else {
           setError(error.message)
         }
