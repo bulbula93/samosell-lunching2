@@ -135,6 +135,8 @@ function AssetCard({
   )
 }
 
+const PHONE_IN_USE = "ნომერს ვერ წაშლი, სანამ აქტიური განცხადება გაქვს. ჯერ განცხადება დაარქივე ან გაყიდულად მონიშნე. ნომრის შეცვლა ნებისმიერ დროს შეგიძლია."
+
 export default function ProfileForm({ userId, initialProfile, modeSnapshots = {}, startStoreSetup = false, previewOnly = false, continuePath }: ProfileFormProps) {
   const router = useRouter()
   // The account type saved in the database right now.
@@ -328,6 +330,14 @@ export default function ProfileForm({ userId, initialProfile, modeSnapshots = {}
     let profileSaved = false
 
     try {
+      // Buyers need a way to reach the seller. The database enforces the same
+      // rule; this check explains it before any file is uploaded.
+      if (!normalizedPhone && initialProfile.store_phone.trim()) {
+        const { count, error: activeListingsError } = await supabase.from("listings")
+          .select("id", { count: "exact", head: true }).eq("seller_id", userId).eq("status", "active")
+        if (activeListingsError) throw new Error("აქტიური განცხადებების შემოწმება ვერ მოხერხდა — სცადე ხელახლა")
+        if (count) throw new Error(PHONE_IN_USE)
+      }
       // Confirm the store fields are readable before uploading any assets.
       if (sellerType === "store") {
         const { error: heroSchemaError } = await supabase.from("profiles").select("store_hero").eq("id", userId).maybeSingle()
@@ -436,7 +446,7 @@ export default function ProfileForm({ userId, initialProfile, modeSnapshots = {}
       }
       const fallbackMessage = submitError && typeof submitError === "object" && "message" in submitError
         ? String(submitError.message) : "პროფილის შენახვა ვერ მოხერხდა — სცადე ხელახლა"
-      setError(humanizeSupabaseError(fallbackMessage))
+      setError(fallbackMessage.includes("seller_phone_required_for_active_listings") ? PHONE_IN_USE : humanizeSupabaseError(fallbackMessage))
       setLoading(false)
       return
     }
