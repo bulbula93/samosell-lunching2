@@ -18,7 +18,7 @@ const baseProps = {
     city: "თბილისი",
     created_at: "2025-02-01T00:00:00.000Z",
     avatar_url: null,
-    store_phone: "+995 555 000 000",
+    has_store_phone: true,
     store_address: "პირადი მისამართი",
   },
   sellerLabel: "ნინო",

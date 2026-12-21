@@ -6,6 +6,8 @@ import { loadEditableProfile } from "@/lib/profile-editor-server"
 import { STORE_SETUP_PATH } from "@/lib/store-onboarding"
 
 const db = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn(), redirect: vi.fn() }))
+const phone = vi.hoisted(() => ({ read: vi.fn() }))
+vi.mock("@/lib/store-phone-server", () => ({ readOwnStorePhone: phone.read }))
 vi.mock("next/navigation", () => ({ redirect: db.redirect }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: db.getUser }, from: db.from }) }))
 vi.mock("@/components/dashboard/ProfileForm", () => ({
@@ -15,6 +17,7 @@ vi.mock("@/components/dashboard/ProfileForm", () => ({
 
 beforeEach(() => {
   vi.resetAllMocks()
+  phone.read.mockResolvedValue("+995 555 12 34 56")
   db.redirect.mockImplementation(path => { throw new Error(`redirect:${path}`) })
   db.getUser.mockResolvedValue({ data: { user: { id: "current-owner" } } })
   const query = { select: db.select, eq: db.eq, maybeSingle: db.maybeSingle }
@@ -48,6 +51,11 @@ describe("Authenticated store creation page", () => {
     await expect(StoreSetupPage({})).rejects.toThrow("პროფილის ჩატვირთვა ვერ მოხერხდა")
   })
 
+  it("does not render an empty phone field when only the phone fails to load", async () => {
+    phone.read.mockRejectedValue(new Error("offline"))
+    await expect(StoreSetupPage({})).rejects.toThrow("პროფილის ჩატვირთვა ვერ მოხერხდა")
+  })
+
   it("loads saved store text and branding rather than replacing them with demo content", async () => {
     db.maybeSingle.mockResolvedValueOnce({ data: { full_name: "არსებული მაღაზია", bio: "მაღაზიის აღწერა", city: "თბილისი", seller_type: "store", store_logo_url: "https://example.test/logo.png", store_banner_url: "https://example.test/saved.png" }, error: null })
       .mockResolvedValueOnce({ data: { store_hero: { headline: "არსებული სათაური" } }, error: null })
@@ -59,5 +67,7 @@ describe("Authenticated store creation page", () => {
     expect(profile.city).toBe("თბილისი")
     expect(profile.store_hero.headline).toBe("არსებული სათაური")
     expect(profile.username).toBe("")
+    expect(profile.store_phone).toBe("+995 555 12 34 56")
+    expect(phone.read).toHaveBeenCalledWith("current-owner")
   })
 })

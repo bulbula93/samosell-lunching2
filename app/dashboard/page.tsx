@@ -4,6 +4,7 @@ import StatCard from "@/components/shared/StatCard"
 import UiPageHeader from "@/components/shared/UiPageHeader"
 import { getSellerVisualAvatar, sellerTypeLabel } from "@/lib/profiles"
 import { createClient } from "@/lib/supabase/server"
+import { readOwnStorePhone } from "@/lib/store-phone-server"
 import { reconcileExpiredBoostOrders } from "@/lib/boost-reconciliation"
 
 const dashboardStats = [
@@ -46,10 +47,12 @@ export default async function DashboardPage() {
     supabase.from("chat_threads").select("id", { count: "exact", head: true }).or(chatFilter),
     supabase.from("listing_boost_orders").select("id", { count: "exact", head: true }).eq("seller_id", userId),
     supabase.from("listing_boost_orders").select("id", { count: "exact", head: true }).eq("seller_id", userId).eq("status", "active").gt("ends_at", nowIso),
-    supabase.from("profiles").select("username, full_name, city, bio, is_admin, avatar_url, seller_type, store_logo_url, store_phone, store_instagram, store_hours, store_address").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("username, full_name, city, bio, is_admin, avatar_url, seller_type, store_logo_url, store_instagram, store_hours, store_address").eq("id", userId).maybeSingle(),
     supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).is("read_at", null).in("type", ["chat_started", "chat_message"]),
     supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).is("read_at", null).not("type", "in", "(chat_started,chat_message)"),
   ])
+
+  const storePhone = profile?.seller_type === "store" ? await readOwnStorePhone(userId) : null
 
   // Work that waits for the user comes first; the totals below are reference only.
   const attention = [
@@ -127,7 +130,7 @@ export default async function DashboardPage() {
             <div><span className="font-semibold">მომხმარებლის სახელი:</span> {profile?.username || "ჯერ არ არის შევსებული"}</div>
             <div><span className="font-semibold">ქალაქი:</span> {profile?.city || "—"}</div>
             <div><span className="font-semibold">შესახებ:</span> {profile?.bio || "—"}</div>
-            {profile?.seller_type === "store" ? <div><span className="font-semibold">ტელეფონი:</span> {profile?.store_phone || "—"}</div> : null}
+            {profile?.seller_type === "store" ? <div><span className="font-semibold">ტელეფონი:</span> {storePhone || "—"}</div> : null}
             {profile?.seller_type === "store" ? <div><span className="font-semibold">Instagram:</span> {profile?.store_instagram || "—"}</div> : null}
             {profile?.seller_type === "store" ? <div><span className="font-semibold">სამუშაო საათები:</span> {profile?.store_hours || "—"}</div> : null}
             {profile?.seller_type === "store" ? <div><span className="font-semibold">მისამართი:</span> {profile?.store_address || "—"}</div> : null}

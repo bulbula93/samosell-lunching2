@@ -1,6 +1,7 @@
 import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { readStorePhonesForAdmin } from "@/lib/store-phone-server"
 import { getFlittReadiness } from "@/lib/flitt"
 
 const MODERATION_OVERDUE_HOURS = 24
@@ -265,7 +266,7 @@ export async function collectAdminAgentSnapshot(
     supabase.from("story_reports").select("id", { count: "exact", head: true }).in("status", ["open", "reviewing"]).lte("created_at", moderationCutoff),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("is_suspended", true),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("seller_type", "store"),
-    supabase.from("profiles").select("id, username, full_name, store_logo_url, store_phone, store_address, store_hours").eq("seller_type", "store").limit(500),
+    supabase.from("profiles").select("id, username, full_name, store_logo_url, store_address, store_hours").eq("seller_type", "store").limit(500),
     supabase.from("listing_boost_orders").select("id", { count: "exact", head: true }).or("payment_provider.neq.tbc_checkout,payment_provider.is.null").in("status", ["pending_payment", "under_review", "approved"]),
     supabase.from("listing_boost_orders").select("id", { count: "exact", head: true }).eq("status", "active").gt("ends_at", nowIso),
     supabase.from("flitt_payment_attempts").select("id", { count: "exact", head: true }).eq("mode", "live").neq("purpose", "sandbox_test"),
@@ -311,12 +312,12 @@ export async function collectAdminAgentSnapshot(
     username: string | null
     full_name: string | null
     store_logo_url: string | null
-    store_phone: string | null
     store_address: string | null
     store_hours: string | null
   }>).data ?? [])
+  const storePhones = await readStorePhonesForAdmin()
   const incompleteStores = storeRows.filter((profile) =>
-    [profile.username, profile.full_name, profile.store_logo_url, profile.store_phone, profile.store_address, profile.store_hours]
+    [profile.username, profile.full_name, profile.store_logo_url, storePhones.get(profile.id), profile.store_address, profile.store_hours]
       .some((value) => !hasValue(value)),
   ).length
 

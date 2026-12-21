@@ -1,6 +1,7 @@
 import { requireAdminUser } from "@/lib/auth"
 import Link from "next/link"
 import AiOperationsQaLink from "@/components/dashboard/AiOperationsQaLink"
+import { readStorePhonesForAdmin } from "@/lib/store-phone-server"
 import StatCard from "@/components/shared/StatCard"
 import { reconcileExpiredBoostOrders } from "@/lib/boost-reconciliation"
 
@@ -67,7 +68,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
     supabase.from("support_tickets").select("id", { count: "exact", head: true }).eq("status", "reviewing"),
     supabase
       .from("profiles")
-      .select("id, username, full_name, store_logo_url, store_phone, store_address, store_hours")
+      .select("id, username, full_name, store_logo_url, store_address, store_hours")
       .eq("seller_type", "store")
       .limit(500),
   ])
@@ -77,12 +78,13 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
     (overdueUserReports ?? 0) +
     (overdueStoryReports ?? 0)
 
+  const storePhones = await readStorePhonesForAdmin()
   const incompleteStores = (storeProfiles ?? []).filter((profile) =>
     [
       profile.username,
       profile.full_name,
       profile.store_logo_url,
-      profile.store_phone,
+      storePhones.get(profile.id),
       profile.store_address,
       profile.store_hours,
     ].some((value) => !String(value ?? "").trim()),

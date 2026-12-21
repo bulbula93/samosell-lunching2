@@ -13,6 +13,7 @@ import { fetchSellerReviewData } from "@/lib/reviews"
 import { absoluteUrl, truncateDescription } from "@/lib/seo"
 import { buildListingCardDescription } from "@/lib/share-post"
 import { SITE_DESCRIPTION_KA, SITE_NAME } from "@/lib/site"
+import { hasStorePhone } from "@/lib/store-phone-server"
 import { createClient } from "@/lib/supabase/server"
 import type { CatalogListing, ListingImage } from "@/types/marketplace"
 import type { SellerReviewData } from "@/types/review"
@@ -27,7 +28,7 @@ const relatedListingSelect =
   "id, public_id, seller_id, slug, title, price, currency, condition, sale_type, city, material, color, gender, is_vip, is_promoted, is_featured, vip_until, promoted_until, featured_until, promotion_tier, brand_name, size_label, category_name, category_slug, seller_username, seller_full_name, seller_is_verified, seller_type, seller_avatar_url, seller_store_logo_url, cover_image_url, published_at, favorites_count, views_count, status"
 
 export const publicSellerSelect =
-  "id, username, full_name, bio, city, created_at, is_seller_verified, is_suspended, avatar_url, seller_type, store_logo_url, store_phone, tiktok_username, tiktok_live_until"
+  "id, username, full_name, bio, city, created_at, is_seller_verified, is_suspended, avatar_url, seller_type, store_logo_url, tiktok_username, tiktok_live_until"
 
 export type ListingPageQueryParams = {
   chatError?: string | string[]
@@ -50,7 +51,7 @@ export type ListingSellerProfile = {
   seller_type?: string | null
   store_logo_url?: string | null
   store_banner_url?: string | null
-  store_phone?: string | null
+  has_store_phone?: boolean
   store_whatsapp?: string | null
   store_telegram?: string | null
   store_instagram?: string | null
@@ -366,6 +367,7 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
   const [
     imagesResponse,
     sellerProfileResponse,
+    sellerPhoneAvailable,
     sellerActiveCountResponse,
     similarCategoryResponse,
     similarGenderResponse,
@@ -384,6 +386,7 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
       : supabase.from("listing_images").select("id, image_url, sort_order")
           .eq("listing_id", listing.id).order("sort_order", { ascending: true }),
     sellerProfileQuery,
+    listing.seller_id ? hasStorePhone(listing.seller_id) : Promise.resolve(false),
     sellerActiveCountQuery,
     similarCategoryQuery,
     similarGenderQuery,
@@ -453,7 +456,9 @@ export async function fetchListingPageData(slug: string): Promise<ListingPageDat
     throw new Error("LISTING_RELATED_QUERY_FAILED", { cause: criticalError })
   }
 
-  const sellerProfile = (sellerProfileResponse.data ?? null) as ListingSellerProfile | null
+  const sellerProfile = (sellerProfileResponse.data
+    ? { ...sellerProfileResponse.data, has_store_phone: sellerPhoneAvailable }
+    : null) as ListingSellerProfile | null
   const isBlocked = Boolean(myBlockResponse.data)
   const isBlockedBySeller = Boolean(theirBlockResponse.data)
   const canChat =

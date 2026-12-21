@@ -7,6 +7,8 @@ export type ProfileCompletionInput = {
   seller_type?: string | null
   store_logo_url?: string | null
   store_phone?: string | null
+  /** Public pages know only that a number exists. */
+  has_store_phone?: boolean
 }
 
 export type ProfileCompletionKey = "name" | "photo" | "city" | "phone"
@@ -37,7 +39,7 @@ export function getProfileCompletion(profile: ProfileCompletionInput): ProfileCo
   const hasCity = hasText(profile.city)
   const hasPhoto = hasText(profile.avatar_url)
     || (profile.seller_type === "store" && hasText(profile.store_logo_url))
-  const hasPhone = isValidSellerPhone(normalizeSellerPhone(profile.store_phone ?? ""))
+  const hasPhone = profile.has_store_phone ?? isValidSellerPhone(normalizeSellerPhone(profile.store_phone ?? ""))
 
   const items: ProfileCompletionItem[] = [
     { key: "name", label: "სახელი", complete: hasName, requiredForListing: false },

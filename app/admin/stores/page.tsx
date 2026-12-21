@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { adminUserAction } from "@/app/admin/actions"
 import { requireAdminUser } from "@/lib/auth"
+import { readStorePhonesForAdmin } from "@/lib/store-phone-server"
 import StatCard from "@/components/shared/StatCard"
 
 const PAGE_SIZE = 250
@@ -61,11 +62,11 @@ export default async function AdminStoresPage({
 
   const { supabase, user } = await requireAdminUser("/dashboard")
 
-  const [profilesResponse, listingsResponse] = await Promise.all([
+  const [profilesResponse, listingsResponse, storePhones] = await Promise.all([
     supabase
       .from("profiles")
       .select(
-        "id, username, full_name, city, is_seller_verified, is_suspended, is_admin, created_at, updated_at, store_logo_url, store_banner_url, store_phone, store_whatsapp, store_telegram, store_instagram, store_facebook, store_website, store_hours, store_address, store_map_url",
+        "id, username, full_name, city, is_seller_verified, is_suspended, is_admin, created_at, updated_at, store_logo_url, store_banner_url, store_whatsapp, store_telegram, store_instagram, store_facebook, store_website, store_hours, store_address, store_map_url",
       )
       .eq("seller_type", "store")
       .order("created_at", { ascending: false })
@@ -74,9 +75,10 @@ export default async function AdminStoresPage({
       .from("listings")
       .select("seller_id, status, views_count, favorites_count")
       .limit(10000),
+    readStorePhonesForAdmin(),
   ])
 
-  const storesRaw = profilesResponse.data ?? []
+  const storesRaw = (profilesResponse.data ?? []).map((profile) => ({ ...profile, store_phone: storePhones.get(profile.id) ?? null }))
   const listingStats = new Map<
     string,
     { all: number; active: number; views: number; favorites: number }

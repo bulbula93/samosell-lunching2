@@ -8,7 +8,7 @@ import { getRegistrationContinuePath, getStoreSetupContinuePath, getStoreSetupPa
 
 const db = vi.hoisted(() => ({
   signUp: vi.fn(), oauth: vi.fn(), push: vi.fn(), refresh: vi.fn(),
-  from: vi.fn(), select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn(), upsert: vi.fn(), single: vi.fn(),
+  from: vi.fn(), select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn(), upsert: vi.fn(), update: vi.fn(), single: vi.fn(),
   storageFrom: vi.fn(), upload: vi.fn(), getPublicUrl: vi.fn(), remove: vi.fn(),
 }))
 vi.mock("@/app/dashboard/profile/actions", () => ({ refreshPublicProfileAction: vi.fn(async () => ({ ok: true })) }))
@@ -24,8 +24,8 @@ beforeEach(() => {
   vi.resetAllMocks()
   db.signUp.mockResolvedValue({ data: { session: null }, error: null })
   db.oauth.mockResolvedValue({ error: null })
-  const query = { select: db.select, eq: db.eq, maybeSingle: db.maybeSingle, upsert: db.upsert, single: db.single }
-  db.from.mockReturnValue(query); db.select.mockReturnValue(query); db.eq.mockReturnValue(query); db.upsert.mockReturnValue(query)
+  const query = { select: db.select, eq: db.eq, maybeSingle: db.maybeSingle, upsert: db.upsert, update: db.update, single: db.single }
+  db.from.mockReturnValue(query); db.select.mockReturnValue(query); db.eq.mockReturnValue(query); db.upsert.mockReturnValue(query); db.update.mockReturnValue(query)
   db.maybeSingle.mockResolvedValue({ data: { store_hero: {} }, error: null })
   db.single.mockResolvedValue({ data: { id: "owner-id" }, error: null })
   db.storageFrom.mockReturnValue({ upload: db.upload, getPublicUrl: db.getPublicUrl, remove: db.remove })
@@ -59,6 +59,7 @@ describe("Store registration continuation", () => {
     await userEvent.click(screen.getByRole("button", { name: /^მაღაზია ბრენდის/ }))
     expect(db.push).toHaveBeenCalledWith(STORE_SETUP_PATH)
     expect(db.upsert).not.toHaveBeenCalled()
+    expect(db.update).not.toHaveBeenCalled()
     expect(db.upload).not.toHaveBeenCalled()
     expect(db.from).not.toHaveBeenCalled()
   })
@@ -134,18 +135,19 @@ describe("Real store setup persistence", () => {
     await user.type(screen.getByLabelText("ფიზიკური მაღაზიის მისამართი"), "თბილისი, აბაშიძის 10")
     await user.click(screen.getByRole("button", { name: "შეინახე მაღაზია და გააგრძელე" }))
     await waitFor(() => expect(db.push).toHaveBeenCalledWith("/dashboard/listings/new"))
-    expect(db.upsert).toHaveBeenCalledWith(expect.objectContaining({
-      id: "owner-id", seller_type: "store", full_name: "ჩემი მაღაზია", username: "my_shop",
+    expect(db.update).toHaveBeenCalledWith(expect.objectContaining({
+      seller_type: "store", full_name: "ჩემი მაღაზია", username: "my_shop",
       store_hero: expect.objectContaining({ headline: "შერჩეული კოლექცია" }),
       store_instagram: "@my_shop", store_address: "თბილისი, აბაშიძის 10",
       store_banner_url: expect.stringMatching(/owner-id\/\d+-store-banner.png$/),
     }))
+    expect(db.eq).toHaveBeenLastCalledWith("id", "owner-id")
     expect(db.single).toHaveBeenCalledOnce()
     // The personal profile is kept (hidden) before the store replaces it.
     expect(db.from).toHaveBeenCalledWith("profile_mode_snapshots")
     expect(db.upsert).toHaveBeenCalledWith(expect.objectContaining({ user_id: "owner-id", mode: "individual" }))
     expect(db.upsert.mock.invocationCallOrder[0]).toBeLessThan(db.upload.mock.invocationCallOrder[0])
-    expect(db.upsert.mock.invocationCallOrder.at(-1)).toBeGreaterThan(db.upload.mock.invocationCallOrder[0])
+    expect(db.update.mock.invocationCallOrder[0]).toBeGreaterThan(db.upload.mock.invocationCallOrder[0])
     expect(db.push.mock.invocationCallOrder[0]).toBeGreaterThan(db.single.mock.invocationCallOrder[0])
     expect(db.refresh).toHaveBeenCalledOnce()
   })
@@ -155,7 +157,7 @@ describe("Real store setup persistence", () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole("checkbox", { name: "მაქვს ფიზიკური მაღაზია" }))
     await user.click(screen.getByRole("button", { name: "შეინახე მაღაზია და გააგრძელე" }))
-    await waitFor(() => expect(db.upsert).toHaveBeenCalledWith(expect.objectContaining({ store_address: null, store_map_url: null, store_hours: null })))
+    await waitFor(() => expect(db.update).toHaveBeenCalledWith(expect.objectContaining({ store_address: null, store_map_url: null, store_hours: null })))
     expect(db.push).toHaveBeenCalledWith("/dashboard")
   })
 
@@ -180,6 +182,7 @@ describe("Real store setup persistence", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("connection failed")
     expect(db.upload).not.toHaveBeenCalled()
     expect(db.upsert).not.toHaveBeenCalled()
+    expect(db.update).not.toHaveBeenCalled()
     expect(db.push).not.toHaveBeenCalled()
   })
 
@@ -211,8 +214,8 @@ describe("Switching account type hides instead of deleting", () => {
       user_id: "owner-id", mode: "store",
       data: expect.objectContaining({ full_name: "ჩემი მაღაზია", store_logo_url: logo, store_banner_url: banner, store_instagram: "my_shop" }),
     }))
-    expect(db.upsert).toHaveBeenLastCalledWith(expect.objectContaining({ seller_type: "individual", full_name: "გიორგი", store_logo_url: null }))
-    expect(db.upsert.mock.invocationCallOrder[0]).toBeLessThan(db.upsert.mock.invocationCallOrder.at(-1)!)
+    expect(db.update).toHaveBeenCalledWith(expect.objectContaining({ seller_type: "individual", full_name: "გიორგი", store_logo_url: null }))
+    expect(db.upsert.mock.invocationCallOrder[0]).toBeLessThan(db.update.mock.invocationCallOrder[0])
     expect(db.remove).not.toHaveBeenCalled()
     expect(db.refresh).toHaveBeenCalledOnce()
   })
@@ -225,6 +228,7 @@ describe("Switching account type hides instead of deleting", () => {
     await user.click(screen.getByRole("button", { name: "ცვლილებების შენახვა" }))
     await waitFor(() => expect(screen.getByText(/ტიპის შეცვლა ვერ მოხერხდა/)).toBeVisible())
     expect(db.upsert).toHaveBeenCalledOnce()
+    expect(db.update).not.toHaveBeenCalled()
     expect(db.single).not.toHaveBeenCalled()
   })
 

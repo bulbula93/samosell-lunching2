@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }))
 
+const phone = vi.hoisted(() => ({ read: vi.fn() }))
+vi.mock("@/lib/store-phone-server", () => ({ readOwnStorePhone: phone.read }))
 vi.mock("@/lib/supabase/server", () => ({
   createClient: mocks.createClient,
 }))
@@ -213,8 +215,8 @@ describe("my listings status action", () => {
       updated_at: updatedAt,
       published_at: null,
     })
-    const profile = lookupBuilder({ store_phone: null })
-    const from = vi.fn().mockReturnValueOnce(lookup).mockReturnValueOnce(profile)
+    phone.read.mockResolvedValue(null)
+    const from = vi.fn().mockReturnValueOnce(lookup)
     mocks.createClient.mockResolvedValue({ auth: auth({ id: ownerId }), from })
 
     const result = await updateListingStatusAction({
@@ -225,7 +227,8 @@ describe("my listings status action", () => {
 
     expect(result).toMatchObject({ ok: false, code: "invalid" })
     expect(result.message).toContain("ტელეფონი")
-    expect(from).toHaveBeenNthCalledWith(2, "profiles")
+    expect(phone.read).toHaveBeenCalledWith(ownerId)
+    expect(from).toHaveBeenCalledOnce()
     expect(mocks.revalidatePath).not.toHaveBeenCalled()
   })
 
@@ -275,9 +278,9 @@ describe("my listings status action", () => {
 
   it("clears both sale fields when reopening a sold listing", async () => {
     const lookup = lookupBuilder({ id: listingId, slug: "test-listing", status: "sold", updated_at: updatedAt, published_at: updatedAt })
-    const profile = lookupBuilder({ store_phone: "+995555000000" })
+    phone.read.mockResolvedValue("+995555000000")
     const update = updateBuilder({ status: "active", updated_at: updatedAt })
-    mocks.createClient.mockResolvedValue({ auth: auth({ id: ownerId }), from: vi.fn().mockReturnValueOnce(lookup).mockReturnValueOnce(profile).mockReturnValueOnce(update) })
+    mocks.createClient.mockResolvedValue({ auth: auth({ id: ownerId }), from: vi.fn().mockReturnValueOnce(lookup).mockReturnValueOnce(update) })
     await expect(updateListingStatusAction({ listingId, nextStatus: "active", expectedUpdatedAt: updatedAt })).resolves.toMatchObject({ ok: true })
     expect(update.getPayload()).toMatchObject({ sold_source: null, sold_to_user_id: null })
   })

@@ -6,6 +6,7 @@ import { deleteListingAction } from "@/app/dashboard/listings/actions"
 import { requireAuthenticatedUser } from "@/lib/auth"
 import { measurementsToInput } from "@/lib/listing-measurements"
 import { isUuid } from "@/lib/listing-form"
+import { readOwnStorePhone } from "@/lib/store-phone-server"
 import { isValidSellerPhone } from "@/lib/phone"
 import type { ListingFormInitialData } from "@/types/marketplace"
 
@@ -24,7 +25,7 @@ export default async function DashboardEditListingPage({ params }: { params: Pro
   if (listingError) throw new Error("Owned listing could not be loaded.")
   if (!listing) notFound()
 
-  const [categoriesResult, brandsResult, sizesResult, imagesResult, currentBrandResult, profileResult] = await Promise.all([
+  const [categoriesResult, brandsResult, sizesResult, imagesResult, currentBrandResult, storePhone] = await Promise.all([
     supabase.from("categories").select("id, name, slug, is_active, sort_order").order("sort_order", { ascending: true }).order("id", { ascending: true }),
     supabase.from("brands").select("id, name").eq("is_active", true).order("name", { ascending: true }),
     supabase.from("sizes").select("id, label, group_name, sort_order").order("group_name", { ascending: true }).order("sort_order", { ascending: true }),
@@ -36,7 +37,7 @@ export default async function DashboardEditListingPage({ params }: { params: Pro
     listing.brand_id
       ? supabase.from("brands").select("id, name").eq("id", listing.brand_id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
-    supabase.from("profiles").select("store_phone").eq("id", user.id).maybeSingle(),
+    readOwnStorePhone(user.id),
   ])
 
   if (
@@ -44,8 +45,7 @@ export default async function DashboardEditListingPage({ params }: { params: Pro
     brandsResult.error ||
     sizesResult.error ||
     imagesResult.error ||
-    currentBrandResult.error ||
-    profileResult.error
+    currentBrandResult.error
   ) {
     throw new Error("Listing editor data could not be loaded.")
   }
@@ -79,7 +79,7 @@ export default async function DashboardEditListingPage({ params }: { params: Pro
     published_at: listing.published_at,
     images: (imagesResult.data ?? []).map((image) => ({ id: image.id, image_url: image.image_url, sort_order: image.sort_order })),
   }
-  const sellerPhone = profileResult.data?.store_phone ?? ""
+  const sellerPhone = storePhone ?? ""
 
   return (
     <main className="min-h-screen bg-bg px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
