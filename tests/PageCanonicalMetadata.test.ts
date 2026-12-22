@@ -74,7 +74,7 @@ describe("page canonical and og:url", () => {
     const offenders = pageFiles(APP_DIR)
       .filter((file) => {
         const source = readFileSync(file, "utf8")
-        return /canonical:\s*(?!null)/.test(source) && !source.includes("openGraph")
+        return /canonical:(?!\s*null)/.test(source) && !source.includes("openGraph")
       })
       .map((file) => relative(process.cwd(), file))
     expect(offenders).toEqual([])
