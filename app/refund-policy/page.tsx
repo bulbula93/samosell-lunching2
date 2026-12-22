@@ -1,12 +1,13 @@
 import type { Metadata } from "next"
 import SiteHeader from "@/components/layout/SiteHeader"
 import { LEGAL_OPERATOR_NAME, SITE_NAME, getSupportConfig } from "@/lib/site"
+import { buildPageMetadata } from "@/lib/page-metadata"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "თანხის დაბრუნების პოლიტიკა",
   description: `${SITE_NAME}-ის ციფრული სარეკლამო მომსახურებების თანხის დაბრუნების პოლიტიკა`,
-  alternates: { canonical: "/refund-policy" },
-}
+  path: "/refund-policy",
+})
 
 export default function RefundPolicyPage() {
   const support = getSupportConfig()

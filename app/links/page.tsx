@@ -2,17 +2,18 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { listingPriceLabel } from "@/lib/listings"
 import { getLinkInBioData, type BioListing } from "@/lib/social/link-in-bio"
+import { buildPageMetadata } from "@/lib/page-metadata"
 
 // Instagram "link in bio": static, regenerated at most every 10 minutes (CDN-served, no per-visit work).
 export const revalidate = 600
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "SamoSell — Instagram-ზე ნანახი ნივთები",
   description: "ნივთები, რომლებიც SamoSell-მა Instagram-სა და Facebook-ზე გამოაქვეყნა — თითოეულზე პირდაპირი ბმულით.",
-  alternates: { canonical: "https://samosell.ge/links" },
+  path: "/links",
   // Thin hub page for social traffic; listing pages themselves are the indexable content.
   robots: { index: false, follow: true },
-}
+})
 
 const UTM = "utm_source=instagram&utm_medium=bio&utm_campaign=agent_os"
 

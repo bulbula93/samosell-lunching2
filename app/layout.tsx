@@ -44,15 +44,14 @@ export const metadata: Metadata = {
     shortcut: ["/favicon.ico"],
     apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
-  alternates: {
-    canonical: "/",
-  },
+  // No site-wide canonical or og:url: Next.js copies these to every page that
+  // does not set its own, which pointed /sell and others at the homepage.
+  // Pages set them through buildPageMetadata (or their own builder).
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
     title: SITE_NAME,
     description: SITE_DESCRIPTION_KA,
-    url: getSiteUrl(),
     images: [DEFAULT_SHARE_IMAGE],
   },
   twitter: {

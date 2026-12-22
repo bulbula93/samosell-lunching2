@@ -4,15 +4,16 @@ import SiteHeader from "@/components/layout/SiteHeader"
 import SelfServiceAdForm from "@/components/ads/SelfServiceAdForm"
 import { requireAuthenticatedUser } from "@/lib/auth"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { buildPageMetadata } from "@/lib/page-metadata"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "რეკლამის განთავსება",
   description: "შექმენი ბრენდული რეკლამა SamoSell-ის მთავარ გვერდზე.",
-  alternates: { canonical: "/advertise" },
-}
+  path: "/advertise",
+})
 
 function flashMessage(code: string) {
   switch (code) {

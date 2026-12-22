@@ -3,12 +3,13 @@ import Link from "next/link"
 import SiteHeader from "@/components/layout/SiteHeader"
 import { isReadOnlyPreview } from "@/lib/preview-read-only"
 import { STORE_SETUP_PATH } from "@/lib/store-onboarding"
+import { buildPageMetadata } from "@/lib/page-metadata"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "გახსენი მაღაზია — SamoSell Shops",
   description: "შექმენი მაღაზიის ვიტრინა SamoSell-ზე და განათავსე განცხადებები საკომისიოს გარეშე.",
-  alternates: { canonical: "/for-stores" },
-}
+  path: "/for-stores",
+})
 
 const advantages = [
   { title: "საკუთარი ვიტრინა", description: "ლოგო, ბანერი და ყველა შენი ნივთი ერთ გვერდზე" },

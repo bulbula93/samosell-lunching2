@@ -1,14 +1,13 @@
 import type { Metadata } from "next"
 import SiteHeader from "@/components/layout/SiteHeader"
 import { LEGAL_OPERATOR_NAME, SITE_NAME } from "@/lib/site"
+import { buildPageMetadata } from "@/lib/page-metadata"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "წესები და პირობები",
   description: `${SITE_NAME}-ის გამოყენების წესები და პირობები.`,
-  alternates: {
-    canonical: "/terms",
-  },
-}
+  path: "/terms",
+})
 
 export default function TermsPage() {
   return (

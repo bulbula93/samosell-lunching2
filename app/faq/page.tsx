@@ -2,14 +2,13 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import SiteHeader from "@/components/layout/SiteHeader"
 import { SITE_NAME } from "@/lib/site"
+import { buildPageMetadata } from "@/lib/page-metadata"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "ხშირად დასმული კითხვები",
   description: `${SITE_NAME}-ის ხშირად დასმული კითხვები, გაყიდვისა და ყიდვის მოკლე გზამკვლევი.`,
-  alternates: {
-    canonical: "/faq",
-  },
-}
+  path: "/faq",
+})
 
 const faqs = [
   {

@@ -5,6 +5,7 @@ import SiteHeader from "@/components/layout/SiteHeader"
 import SmartImage from "@/components/shared/SmartImage"
 import StoreVipCard, { type StoreVipListing } from "@/components/stores/StoreVipCard"
 import { createPublicServerClient } from "@/lib/supabase/public-server"
+import { buildPageMetadata } from "@/lib/page-metadata"
 
 type StoreProfile = {
   id: string
@@ -58,12 +59,12 @@ function storeInitial(store: StoreProfile) {
 
 export async function generateMetadata({ searchParams }: { searchParams?: Promise<StoreParams> }): Promise<Metadata> {
   const { demo } = (await searchParams) ?? {}
-  return {
+  return buildPageMetadata({
     title: "მაღაზიები — აღმოაჩინე შერჩეული მაღაზიები",
     description: "აღმოაჩინე ქართული მაღაზიები და მათი განცხადებები SamoSell-ზე.",
-    alternates: { canonical: "/stores" },
+    path: "/stores",
     ...(demo === "1" ? { robots: { index: false, follow: false } } : {}),
-  }
+  })
 }
 
 export default async function StoresPage({ searchParams }: { searchParams?: Promise<StoreParams> }) {
