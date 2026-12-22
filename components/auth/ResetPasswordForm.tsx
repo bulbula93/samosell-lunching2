@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { createClient } from "@/lib/supabase/client"
+import { isWeakPasswordError, WEAK_PASSWORD_MESSAGE } from "@/lib/auth-errors"
 
 export default function ResetPasswordForm() {
   const supabase = createClient()
@@ -31,7 +32,9 @@ export default function ResetPasswordForm() {
 
     if (updateError) {
       const message = updateError.message.toLowerCase()
-      if (message.includes("same password") || message.includes("different")) {
+      if (isWeakPasswordError(updateError)) {
+        setError(WEAK_PASSWORD_MESSAGE)
+      } else if (message.includes("same password") || message.includes("different")) {
         setError("აირჩიე წინა პაროლისგან განსხვავებული ახალი პაროლი.")
       } else {
         setError("პაროლის შეცვლა ვერ მოხერხდა. აღდგენის ბმული შესაძლოა ვადაგასული იყოს. ცადე თავიდან.")

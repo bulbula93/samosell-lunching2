@@ -9,6 +9,7 @@ import SocialAuthButtons from "@/components/auth/SocialAuthButtons"
 import { wantsListingChat } from "@/lib/resume-chat"
 import { getRegistrationContinuePath, isStoreSetupPath } from "@/lib/store-onboarding"
 import { isReadOnlyPreview } from "@/lib/preview-read-only"
+import { isWeakPasswordError, WEAK_PASSWORD_MESSAGE } from "@/lib/auth-errors"
 
 const USERNAME_TAKEN = "ეს მომხმარებლის სახელი დაკავებულია. აირჩიე სხვა, ან ველი ცარიელი დატოვე. თუ უკვე დარეგისტრირდი, შედი ანგარიშში."
 
@@ -79,6 +80,8 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
         const message = error.message.toLowerCase()
         if (error.status === 429 || message.includes("rate limit") || message.includes("security purposes")) {
           setError("დადასტურების წერილების ლიმიტი დროებით ამოიწურა. სცადე Google-ით რეგისტრაცია ან რამდენიმე წუთში თავიდან.")
+        } else if (isWeakPasswordError(error)) {
+          setError(WEAK_PASSWORD_MESSAGE)
         } else if (message.includes("already registered")) {
           setError("ეს ელფოსტა უკვე დარეგისტრირებულია. შედი ანგარიშში ან აღადგინე პაროლი.")
         } else if (message.includes("database error")) {
