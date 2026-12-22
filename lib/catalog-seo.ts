@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { resolveCatalogState, summarizeFilters, type CatalogSearchParams } from "@/lib/catalog-page"
 import { absoluteUrl, buildCatalogCanonicalPath, buildCatalogDescription, buildCatalogTitle, getCategorySeo, getLandingSeo } from "@/lib/seo"
+import { DEFAULT_SHARE_IMAGE } from "@/lib/share-image"
 import { getCatalogLanding, getCatalogSubcategory, type CatalogLanding } from "@/lib/catalog-urls"
 
 export type CatalogPageParams = CatalogSearchParams & {
@@ -88,7 +89,7 @@ export function buildCatalogMetadata(params: CatalogPageParams = {}, landingCont
     description: seo.description,
     alternates: { canonical: url },
     robots: { index: seo.indexable, follow: true },
-    openGraph: { title: seo.title, description: seo.description, url, type: "website", images: [{ url: absoluteUrl("/opengraph-image") }] },
-    twitter: { card: "summary_large_image", title: seo.title, description: seo.description, images: [absoluteUrl("/opengraph-image")] },
+    openGraph: { title: seo.title, description: seo.description, url, type: "website", images: [DEFAULT_SHARE_IMAGE] },
+    twitter: { card: "summary_large_image", title: seo.title, description: seo.description, images: [DEFAULT_SHARE_IMAGE] },
   }
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { absoluteUrl } from "@/lib/seo"
+import { DEFAULT_SHARE_IMAGE } from "@/lib/share-image"
 
 export type SeoGuideSection = {
   title: string
@@ -381,13 +382,13 @@ export function buildSeoGuideMetadata(guide: SeoGuideDefinition): Metadata {
       title: guide.title,
       description: guide.description,
       url,
-      images: [{ url: absoluteUrl("/og-cover.png") }],
+      images: [DEFAULT_SHARE_IMAGE],
     },
     twitter: {
       card: "summary_large_image",
       title: guide.title,
       description: guide.description,
-      images: [absoluteUrl("/og-cover.png")],
+      images: [DEFAULT_SHARE_IMAGE],
     },
   }
 }

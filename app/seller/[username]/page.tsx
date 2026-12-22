@@ -27,6 +27,7 @@ import TikTokLiveBadge from "@/components/shared/TikTokLiveBadge"
 import { getSellerVisualAvatar, getUserAvatar, sellerTypeLabel } from "@/lib/profiles"
 import { normalizeSellerUsernameParam } from "@/lib/seller-username"
 import { absoluteUrl, serializeJsonLd, truncateDescription } from "@/lib/seo"
+import { DEFAULT_SHARE_IMAGE } from "@/lib/share-image"
 import { formatSellerTenure } from "@/lib/seller-trust"
 import { SITE_NAME } from "@/lib/site"
 import { normalizeStoreHero } from "@/lib/store-hero"
@@ -76,8 +77,8 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { title, description, url: absoluteUrl(path), type: "profile", images: [{ url: absoluteUrl("/opengraph-image") }] },
-    twitter: { card: "summary_large_image", title, description, images: [absoluteUrl("/opengraph-image")] },
+    openGraph: { title, description, url: absoluteUrl(path), type: "profile", images: [DEFAULT_SHARE_IMAGE] },
+    twitter: { card: "summary_large_image", title, description, images: [DEFAULT_SHARE_IMAGE] },
   }
 }
 
