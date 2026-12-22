@@ -9,7 +9,8 @@ import ClientInstrumentation from "@/components/shared/ClientInstrumentation"
 import GlobalNavigationProgress from "@/components/shared/GlobalNavigationProgress"
 import BrowserConsentPanel from "@/components/privacy/BrowserConsentPanel"
 import OptionalAnalytics from "@/components/privacy/OptionalAnalytics"
-import { absoluteUrl, getSiteUrl, GOOGLE_SITE_VERIFICATION } from "@/lib/seo"
+import { getSiteUrl, GOOGLE_SITE_VERIFICATION } from "@/lib/seo"
+import { DEFAULT_SHARE_IMAGE } from "@/lib/share-image"
 import { SITE_DESCRIPTION_KA, SITE_NAME } from "@/lib/site"
 import "./globals.css"
 
@@ -52,13 +53,13 @@ export const metadata: Metadata = {
     title: SITE_NAME,
     description: SITE_DESCRIPTION_KA,
     url: getSiteUrl(),
-    images: [{ url: absoluteUrl("/og-cover.png") }],
+    images: [DEFAULT_SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE_NAME,
     description: SITE_DESCRIPTION_KA,
-    images: [absoluteUrl("/og-cover.png")],
+    images: [DEFAULT_SHARE_IMAGE],
   },
 }
 

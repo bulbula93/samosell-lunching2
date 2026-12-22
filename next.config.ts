@@ -38,6 +38,18 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Baseline hardening. Deliberately no CSP yet: the app inlines styles and
   // hydration data, so a policy needs its own audited rollout.
+  // The generated /opengraph-image card was retired (its Georgian text showed as
+  // empty boxes). Link previews cached by Facebook, Messenger or X may still point
+  // here, so send them to the current static share image instead of a 404.
+  async redirects() {
+    return [
+      {
+        source: "/opengraph-image",
+        destination: "/brand/og-samosell-v2.png",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {
