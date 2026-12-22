@@ -20,7 +20,7 @@ export const revalidate = 600
 const HOME_TITLE = "ახალი და მეორადი ტანსაცმელი ონლაინ — იყიდე და გაყიდე საქართველოში"
 const HOME_DESCRIPTION = "იყიდე და გაყიდე ახალი და მეორადი ტანსაცმელი, ფეხსაცმელი, ჩანთები და სუნამოები მთელ საქართველოში. განცხადება უფასოა, საკომისიო — 0%."
 
-const HOME_SHARE_TITLE = `${SITE_NAME} — ტანსაცმლის ონლაინ ბაზარი`
+const HOME_SHARE_TITLE = `${SITE_NAME} — ახალი და მეორადი ტანსაცმლის ონლაინ პლატფორმა`
 
 export const metadata: Metadata = {
   title: HOME_TITLE,
