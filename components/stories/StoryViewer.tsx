@@ -182,7 +182,7 @@ export default function StoryViewer({ owners, initialOwnerIndex, currentUserId, 
         </div>
         {story && currentUserId && currentUserId !== owner.id ? (
           <div className="mt-3 flex items-center gap-2">
-            <form className="flex min-w-0 flex-1" onSubmit={(event) => { event.preventDefault(); sendReply(reply) }}><input value={reply} onChange={(event) => setReply(event.target.value)} maxLength={2000} placeholder="უპასუხე Story-ს" aria-label="Story პასუხი" className="min-h-11 min-w-0 flex-1 rounded-full border border-white/25 bg-white/10 px-4 text-sm outline-none placeholder:text-white/55" /></form>
+            <form className="flex min-w-0 flex-1" onSubmit={(event) => { event.preventDefault(); sendReply(reply) }}><input value={reply} onChange={(event) => setReply(event.target.value)} maxLength={2000} placeholder="უპასუხე Story-ს" aria-label="Story პასუხი" className="min-h-11 min-w-0 flex-1 rounded-full border border-white/25 bg-white/10 px-4 text-sm outline-none transition placeholder:text-white/55 focus:border-white/70 focus:ring-2 focus:ring-white/30" /></form>
             <button type="button" disabled={pending || likePending} onClick={toggleLike} aria-pressed={Boolean(story.liked)} aria-label={story.liked ? "Story-ის მოწონების გაუქმება" : "Story-ის მოწონება"} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-3xl transition-colors disabled:opacity-50 ${story.liked ? "text-red-400" : "text-white"}`}><span aria-hidden="true">{story.liked ? "♥" : "♡"}</span></button>
           </div>
         ) : !currentUserId ? <Link href="/login?next=%2F" className="mt-3 text-center text-sm font-bold underline">პასუხისთვის გაიარე ავტორიზაცია</Link> : null}
