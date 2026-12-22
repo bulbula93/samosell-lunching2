@@ -2,6 +2,7 @@ import Link from "next/link"
 import { adminUserAction } from "@/app/admin/actions"
 import { requireAdminUser } from "@/lib/auth"
 import StatCard from "@/components/shared/StatCard"
+import OpenSupportChatButton from "@/components/admin/OpenSupportChatButton"
 
 const PAGE_SIZE = 250
 
@@ -235,6 +236,9 @@ export default async function AdminUsersPage({
                       >
                         მომხმარებლის რეპორტები
                       </Link>
+                      {!profile.is_admin && !isSelf ? (
+                        <OpenSupportChatButton userId={profile.id} className="ui-btn-secondary w-full text-center disabled:opacity-50" />
+                      ) : null}
                     </div>
 
                     <form action={adminUserAction} className="rounded-[1.2rem] border border-line bg-surface-alt p-4">

@@ -6,6 +6,7 @@ import { updateChatVisibilityAction } from "@/app/dashboard/chats/actions"
 import ChatCommercePanel, { type ChatOfferSummary } from "@/components/chat/ChatCommercePanel"
 import ChatReviewCard from "@/components/chat/ChatReviewCard"
 import ChatThreadClient from "@/components/chat/ChatThreadClient"
+import OpenSupportChatButton from "@/components/admin/OpenSupportChatButton"
 import SamoSellSupportAvatar from "@/components/chat/SamoSellSupportAvatar"
 import BlockUserForm from "@/components/moderation/BlockUserForm"
 import Avatar from "@/components/shared/Avatar"
@@ -63,7 +64,7 @@ export default async function ChatThreadPage({
     console.error("Chat notification read state update failed.", { chatId })
   }
 
-  const [messagesResult, listingStateResult, offersResult, blockResult] = await Promise.all([
+  const [messagesResult, listingStateResult, offersResult, blockResult, viewerProfileResult] = await Promise.all([
     supabase
       .from("messages")
       .select("id, chat_id, sender_id, body, created_at, message_type, story_id")
@@ -92,6 +93,9 @@ export default async function ChatThreadPage({
       .eq("blocker_id", user.id)
       .eq("blocked_id", typedThread.counterparty_id)
       .maybeSingle(),
+    typedThread.chat_type === "support"
+      ? Promise.resolve({ data: null, error: null })
+      : supabase.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
   ])
 
   if (messagesResult.error) throw new Error("CHAT_MESSAGES_QUERY_FAILED", { cause: messagesResult.error })
@@ -113,6 +117,9 @@ export default async function ChatThreadPage({
   const listingIsPublic = listingStatus === "active"
   const role = typedThread.buyer_id === user.id ? "buyer" : "seller"
   const isBlocked = isSupportThread ? false : Boolean(blockResult.data)
+  // Admins writing from a personal chat appear under their own profile name.
+  // Offer the official SamoSell Help thread instead.
+  const showSupportSwitch = !isSupportThread && viewerProfileResult.data?.is_admin === true
   const mayReview = REVIEWS_ENABLED
     && typedThread.chat_type === "listing"
     && role === "buyer"
@@ -278,6 +285,18 @@ export default async function ChatThreadPage({
             </details>
           </div>
         </div>
+
+        {showSupportSwitch ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5">
+            <p className="min-w-0 flex-1 text-xs font-semibold text-amber-900">
+              ეს პირადი ჩატია: აქ დაწერილი მესიჯი შენი პროფილის სახელით მიდის.
+            </p>
+            <OpenSupportChatButton
+              userId={typedThread.counterparty_id}
+              className="rounded-full bg-brand px-3 py-2 text-xs font-bold text-white transition hover:opacity-90 disabled:opacity-50"
+            />
+          </div>
+        ) : null}
 
         {typedThread.chat_type === "listing" ? (
           <div className="mt-3 flex items-center gap-3 rounded-xl bg-surface-alt px-3 py-2.5">
