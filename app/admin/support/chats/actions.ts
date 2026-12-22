@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { redirect } from "next/navigation"
 import { requireAdminUser } from "@/lib/auth"
 import { isChatUuid, validateChatMessageBody, CHAT_MESSAGE_PAGE_SIZE } from "@/lib/chats"
 import {
@@ -312,4 +313,37 @@ export async function loadOlderAdminSupportMessagesAction(
     messages: rows.slice(0, CHAT_MESSAGE_PAGE_SIZE).reverse(),
     hasMore,
   }
+}
+
+export type OpenSupportChatState = { message: string }
+
+function openSupportChatErrorMessage(raw?: string | null) {
+  const value = String(raw ?? "").toLowerCase()
+  if (value.includes("not_authenticated")) return "სესია დასრულებულია. ხელახლა შედი ანგარიშში."
+  if (value.includes("not_authorized")) return "Support Inbox-ზე წვდომა არ გაქვს."
+  if (value.includes("support_user_invalid")) return "ამ მომხმარებელს SamoSell Help-ად ვერ მისწერ."
+  if (value.includes("admin_open_support_chat")) return "ეს ფუნქცია ბაზაში ჯერ ჩართული არ არის."
+  return "SamoSell Help ჩატი ვერ გაიხსნა. სცადე ხელახლა."
+}
+
+/**
+ * Opens the user's official SamoSell Help thread, creating an empty one when
+ * the account has none, and takes the admin to the support reply page.
+ */
+export async function openSupportChatForUserAction(
+  _previous: OpenSupportChatState,
+  formData: FormData,
+): Promise<OpenSupportChatState> {
+  const userId = formData.get("userId")
+  if (!isChatUuid(userId)) return { message: "მომხმარებელი ვერ მოიძებნა." }
+
+  const { supabase } = await requireAdminUser("/admin/support/chats")
+  const { data, error } = await supabase.rpc("admin_open_support_chat", { p_user_id: userId })
+  if (error || !isChatUuid(data)) {
+    if (error) console.error("[admin-support] open support chat failed", error.message)
+    return { message: openSupportChatErrorMessage(error?.message) }
+  }
+
+  revalidatePath("/admin/support/chats")
+  redirect(`/admin/support/chats/${data}`)
 }
