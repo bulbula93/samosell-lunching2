@@ -7,6 +7,7 @@ import { getMarketplaceNavigationItems } from "@/components/layout/SiteHeader"
 import { getActiveAdRotation, getActiveAdsForPlacements } from "@/lib/ad-data"
 import { getPublicHomePageData } from "@/lib/home-page"
 import { absoluteUrl, buildHomeStructuredData, serializeJsonLd } from "@/lib/seo"
+import { DEFAULT_SHARE_IMAGE } from "@/lib/share-image"
 import { SITE_NAME } from "@/lib/site"
 
 // Was 60s: every regeneration costs ~0.3s of CPU, so a busy homepage re-rendered up to
@@ -20,13 +21,6 @@ const HOME_TITLE = "ახალი და მეორადი ტანსა
 const HOME_DESCRIPTION = "იყიდე და გაყიდე ახალი და მეორადი ტანსაცმელი, ფეხსაცმელი, ჩანთები და სუნამოები მთელ საქართველოში. განცხადება უფასოა, საკომისიო — 0%."
 
 const HOME_SHARE_TITLE = `${SITE_NAME} — ტანსაცმლის ონლაინ ბაზარი`
-const HOME_SHARE_IMAGE = {
-  url: absoluteUrl("/brand/samosell-wardrobe.png"),
-  width: 1200,
-  height: 630,
-  type: "image/png",
-  alt: "SamoSell — იყიდე და გაყიდე. საკიდზე ჩამოკიდებული ტანსაცმელი.",
-}
 
 export const metadata: Metadata = {
   title: HOME_TITLE,
@@ -37,13 +31,13 @@ export const metadata: Metadata = {
     description: HOME_DESCRIPTION,
     url: absoluteUrl("/"),
     type: "website",
-    images: [HOME_SHARE_IMAGE],
+    images: [DEFAULT_SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: HOME_SHARE_TITLE,
     description: HOME_DESCRIPTION,
-    images: [HOME_SHARE_IMAGE],
+    images: [DEFAULT_SHARE_IMAGE],
   },
 }
 

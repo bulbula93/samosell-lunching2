@@ -11,6 +11,7 @@ import { conditionLabel, listingPriceLabel } from "@/lib/listings"
 import { getSafeImageSource } from "@/lib/media"
 import { fetchSellerReviewData } from "@/lib/reviews"
 import { absoluteUrl, truncateDescription } from "@/lib/seo"
+import { DEFAULT_SHARE_IMAGE } from "@/lib/share-image"
 import { buildListingCardDescription } from "@/lib/share-post"
 import { SITE_DESCRIPTION_KA, SITE_NAME } from "@/lib/site"
 import { hasStorePhone } from "@/lib/store-phone-server"
@@ -159,7 +160,7 @@ export function buildReasons(
 
 function getMetadataImage(value?: string | null) {
   const safe = getSafeImageSource(value)
-  if (!safe) return absoluteUrl("/listing-og-fallback.png")
+  if (!safe) return DEFAULT_SHARE_IMAGE.url
   return safe.startsWith("/") ? absoluteUrl(safe) : safe
 }
 

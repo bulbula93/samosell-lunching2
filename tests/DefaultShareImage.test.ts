@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { metadata as rootMetadata } from "@/app/layout"
+import { metadata as homeMetadata } from "@/app/page"
 import { buildCatalogMetadata } from "@/lib/catalog-seo"
 import { SEO_GUIDES, buildSeoGuideMetadata } from "@/lib/seo-guides"
 import { DEFAULT_SHARE_IMAGE, DEFAULT_SHARE_IMAGE_PATH } from "@/lib/share-image"
@@ -24,6 +25,8 @@ describe("default share image", () => {
   it("is the fallback for pages without their own image", () => {
     expect(imagesOf(rootMetadata.openGraph)).toEqual([DEFAULT_SHARE_IMAGE])
     expect(imagesOf(rootMetadata.twitter)).toEqual([DEFAULT_SHARE_IMAGE])
+    expect(imagesOf(homeMetadata.openGraph)).toEqual([DEFAULT_SHARE_IMAGE])
+    expect(imagesOf(homeMetadata.twitter)).toEqual([DEFAULT_SHARE_IMAGE])
     const catalog = buildCatalogMetadata()
     expect(imagesOf(catalog.openGraph)).toEqual([DEFAULT_SHARE_IMAGE])
     expect(imagesOf(catalog.twitter)).toEqual([DEFAULT_SHARE_IMAGE])
