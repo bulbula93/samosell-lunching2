@@ -1,14 +1,13 @@
 import type { Metadata } from "next"
 import SiteHeader from "@/components/layout/SiteHeader"
 import { SITE_NAME } from "@/lib/site"
+import { buildPageMetadata } from "@/lib/page-metadata"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "კონფიდენციალურობის პოლიტიკა",
   description: `${SITE_NAME}-ის კონფიდენციალურობის პოლიტიკა.`,
-  alternates: {
-    canonical: "/privacy-policy",
-  },
-}
+  path: "/privacy-policy",
+})
 
 export default function PrivacyPolicyPage() {
   return (

@@ -4,14 +4,13 @@ import SiteHeader from "@/components/layout/SiteHeader"
 import SupportContactCard from "@/components/support/SupportContactCard"
 import { LEGAL_OPERATOR_NAME, SITE_NAME, getSupportConfig } from "@/lib/site"
 import { createClient } from "@/lib/supabase/server"
+import { buildPageMetadata } from "@/lib/page-metadata"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "დახმარება და კონტაქტი",
   description: `${SITE_NAME}-ის დახმარებისა და კონტაქტის გვერდი.`,
-  alternates: {
-    canonical: "/contact",
-  },
-}
+  path: "/contact",
+})
 
 export default async function ContactPage() {
   const support = getSupportConfig()

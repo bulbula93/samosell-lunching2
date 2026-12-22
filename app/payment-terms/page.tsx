@@ -3,12 +3,13 @@ import Link from "next/link"
 import SiteHeader from "@/components/layout/SiteHeader"
 import PaymentMethodMarks from "@/components/payments/PaymentMethodMarks"
 import { LEGAL_OPERATOR_NAME, SITE_NAME, getSupportConfig } from "@/lib/site"
+import { buildPageMetadata } from "@/lib/page-metadata"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "გადახდის პირობები",
   description: `${SITE_NAME}-ის ციფრული სარეკლამო მომსახურებების გადახდის პირობები`,
-  alternates: { canonical: "/payment-terms" },
-}
+  path: "/payment-terms",
+})
 
 const services = [
   {

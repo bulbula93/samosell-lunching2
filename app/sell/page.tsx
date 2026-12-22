@@ -3,12 +3,13 @@ import { Suspense } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import SiteHeader from "@/components/layout/SiteHeader"
+import { buildPageMetadata } from "@/lib/page-metadata"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "გაყიდე ნივთები უფასოდ",
   description: "გადაუღე ფოტო, მიუთითე ფასი და განათავსე უფასოდ SamoSell-ზე.",
-  alternates: { canonical: "/sell" },
-}
+  path: "/sell",
+})
 
 export default function SellPage() {
   return (
