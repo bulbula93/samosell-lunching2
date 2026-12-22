@@ -97,6 +97,51 @@ export async function adminListingAction(formData: FormData) {
   )
 }
 
+const BULK_HIDE_MAX = 100
+
+/** Hide every selected listing through the same audited, admin-only RPC as the single-listing button. */
+export async function adminBulkHideListingsAction(formData: FormData) {
+  const ids = [...new Set(formData.getAll("listingIds").map(String))]
+  const filters = new URLSearchParams()
+  const q = String(formData.get("q") || "").trim().slice(0, 80)
+  const status = String(formData.get("status") || "")
+  if (q) filters.set("q", q)
+  if (/^[a-z_]{1,20}$/.test(status) && status !== "all") filters.set("status", status)
+  const adminPath = filters.size ? `/admin/listings?${filters}` : "/admin/listings"
+
+  if (!ids.length || ids.length > BULK_HIDE_MAX || !ids.every(isUuid)) {
+    redirect(withFlash(adminPath, "მონიშნე მინიმუმ ერთი განცხადება (მაქსიმუმ 100).", "error"))
+  }
+
+  const { supabase } = await requireAdminUser("/dashboard")
+  let hidden = 0
+  let firstError = ""
+  for (const id of ids) {
+    const { error } = await supabase.rpc("admin_manage_listing", {
+      p_listing_id: id,
+      p_action: "hide",
+      p_note: "",
+    })
+    if (error) firstError ||= adminErrorMessage(error.message)
+    else hidden += 1
+  }
+
+  if (hidden) {
+    invalidatePublicMarketplace()
+    revalidatePath("/")
+    revalidatePath("/catalog")
+    revalidatePath("/admin")
+    revalidatePath("/admin/listings")
+    revalidatePath("/admin/audit")
+  }
+
+  redirect(
+    firstError
+      ? withFlash(adminPath, `დაიმალა ${hidden}, ვერ დაიმალა ${ids.length - hidden}. ${firstError}`, "error")
+      : withFlash(adminPath, `დაიმალა ${hidden} განცხადება.`),
+  )
+}
+
 const LISTING_GENDERS = ["women", "men", "unisex", "kids"] as const
 
 /** Move a listing to the correct section (category) and gender — audited, admin-only (RPC re-checks). */

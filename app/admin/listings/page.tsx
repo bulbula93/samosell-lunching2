@@ -1,9 +1,14 @@
 import Link from "next/link"
 import { adminListingAction, adminReclassifyListingAction } from "@/app/admin/actions"
 import { requireAdminUser } from "@/lib/auth"
+import BulkHideListings from "@/components/admin/BulkHideListings"
 import StatCard from "@/components/shared/StatCard"
 
 const PAGE_SIZE = 100
+
+function isHideable(status: string) {
+  return status === "active" || status === "reserved"
+}
 
 const GENDER_OPTIONS = [
   { value: "women", label: "ქალი" },
@@ -178,6 +183,12 @@ export default async function AdminListingsPage({
         </div>
       ) : null}
 
+      <BulkHideListings
+        key={listings.map((item) => `${item.id}:${item.status}`).join()}
+        q={q}
+        status={status}
+        selectableCount={listings.filter((item) => isHideable(item.status)).length}
+      >
       <section className="mt-6 space-y-4">
         {listings.length ? (
           listings.map((listing) => {
@@ -185,7 +196,7 @@ export default async function AdminListingsPage({
             const sellerName =
               seller?.full_name || seller?.username || "უცნობი გამყიდველი"
             const currency = listing.currency === "GEL" ? "₾" : listing.currency
-            const canHide = listing.status === "active" || listing.status === "reserved"
+            const canHide = isHideable(listing.status)
             const canRestore = listing.status === "archived"
 
             return (
@@ -193,6 +204,20 @@ export default async function AdminListingsPage({
                 <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {canHide ? (
+                        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 pr-2 text-sm font-semibold text-text">
+                          <input
+                            type="checkbox"
+                            name="listingIds"
+                            value={listing.id}
+                            form="admin-bulk-hide"
+                            data-vip={Boolean(listing.is_vip)}
+                            aria-label={`მონიშვნა: ${listing.title}`}
+                            className="size-5 accent-[#0b5d52]"
+                          />
+                          მონიშვნა
+                        </label>
+                      ) : null}
                       <span className="ui-pill !px-3 !py-1 text-xs">
                         {statusLabel(listing.status)}
                       </span>
@@ -323,6 +348,7 @@ export default async function AdminListingsPage({
           </div>
         )}
       </section>
+      </BulkHideListings>
     </main>
   )
 }
