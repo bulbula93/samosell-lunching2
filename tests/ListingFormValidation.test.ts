@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest"
 import {
-  LISTING_TITLE_WORDS_ERROR,
-  countListingTitleWords,
+  LISTING_TITLE_PLACEHOLDER,
   detectListingImageMimeType,
-  listingTitleHelper,
   validateListingInput,
 } from "@/lib/listing-form"
 import { validateImageFile } from "@/lib/listings"
 
 const validInput = {
-  title: "შავი ტყავის ქურთუკი",
+  title: "ტყავის ქურთუკი",
   description: "კარგ მდგომარეობაშია და დეფექტი არ აქვს.",
   price: "120.50",
   categoryId: 1,
@@ -26,42 +24,9 @@ const validInput = {
 }
 
 describe("listing form validation", () => {
-  it.each([
-    ["ზარას შავი ჯინსი, M ზომა", 5],
-    ["Zara-ს ტყავის ქურთუკი", 3],
-    ["ზარა,შავი,ჯინსი", 3],
-    ["კაბა - -", 1],
-    ["  ტანსაცმელს  ", 1],
-    ["", 0],
-  ])("counts title words in %j as %i", (title, words) => {
-    expect(countListingTitleWords(title)).toBe(words)
-  })
-
-  it.each(["ტანსაცმელს", "კაბა", "შავი კაბა", "ბეწვი , ,"])(
-    "rejects a short new title %j with a clear Georgian hint",
-    (title) => {
-      const result = validateListingInput({ ...validInput, title })
-      expect(result).toEqual({ ok: false, fieldErrors: { title: LISTING_TITLE_WORDS_ERROR } })
-      expect(LISTING_TITLE_WORDS_ERROR).toContain("მინიმუმ 3 სიტყვა")
-    }
-  )
-
-  it("accepts a descriptive title with brand, colour, item and size", () => {
-    const result = validateListingInput({ ...validInput, title: "ზარას შავი ჯინსი, M ზომა" })
-    expect(result).toMatchObject({ ok: true, data: { title: "ზარას შავი ჯინსი, M ზომა" } })
-  })
-
-  it("lets an old listing keep its short title unchanged, but not change it to another short one", () => {
-    expect(validateListingInput({ ...validInput, title: " კაბა " }, { title: "კაბა" })).toMatchObject({ ok: true })
-    expect(validateListingInput({ ...validInput, title: "ბეწვი" }, { title: "კაბა" })).toMatchObject({
-      ok: false,
-      fieldErrors: { title: LISTING_TITLE_WORDS_ERROR },
-    })
-    expect(validateListingInput({ ...validInput, title: "წითელი მოკლე კაბა" }, { title: "კაბა" })).toMatchObject({ ok: true })
-  })
-
-  it("shows live word and character counts under the title field", () => {
-    expect(listingTitleHelper("შავი ჯინსი")).toBe("ბრენდი, ფერი, ნივთი და ზომა · 2 სიტყვა (მინ. 3) · 10/120 სიმბოლო")
+  it("accepts a short one-word title; the field only suggests a fuller one", () => {
+    expect(validateListingInput({ ...validInput, title: "კაბა" })).toMatchObject({ ok: true, data: { title: "კაბა" } })
+    expect(LISTING_TITLE_PLACEHOLDER).toBe("მაგ: შავი მოკლე კაბა")
   })
 
   it.each(["", "სხვა", " სხვა "])("accepts optional/other brand %s without custom brand creation", (customBrand) => {

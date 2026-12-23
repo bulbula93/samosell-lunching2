@@ -4,11 +4,12 @@ import { GEORGIA_CITIES, LISTING_COLORS, isAllowedListingAttribute, standardAttr
 
 export const OTHER_BRAND_LABEL = "სხვა"
 
+/** Example shown in the title field. Only a suggestion: any title of 3+ characters is accepted. */
+export const LISTING_TITLE_PLACEHOLDER = "მაგ: შავი მოკლე კაბა"
+
 export const LISTING_TEXT_LIMITS = {
   titleMin: 3,
   titleMax: 120,
-  /** New titles need brand/colour/item/size-like detail, e.g. "ზარას შავი ჯინსი, M ზომა". */
-  titleMinWords: 3,
   descriptionMin: 10,
   descriptionMax: 3_000,
   colorMax: 60,
@@ -110,37 +111,10 @@ function normalizePrice(value: string) {
   return canonical
 }
 
-/** Example shown in the title field of the create and edit forms. */
-export const LISTING_TITLE_PLACEHOLDER = "მაგ: ზარას შავი ჯინსი, M ზომა"
-
-export const LISTING_TITLE_WORDS_ERROR =
-  `სათაური ძალიან მოკლეა. დაწერე მინიმუმ ${LISTING_TEXT_LIMITS.titleMinWords} სიტყვა: ბრენდი, ფერი, ნივთი ან ზომა, მაგ: „ზარას შავი ჯინსი, M ზომა“.`
-
-/**
- * Counts words in a listing title. Words are split on spaces and simple
- * separators (, ; / |); a token counts only if it holds a letter or a digit,
- * so "-" or "," alone are not words. "Zara-ს" is one word.
- */
-export function countListingTitleWords(value: string) {
-  return value
-    .trim()
-    .split(/[\s,;/|]+/u)
-    .filter((token) => /[\p{L}\p{N}]/u.test(token)).length
-}
-
-/** Hint under the title field: what to write, plus live word and character counts. */
-export function listingTitleHelper(value: string) {
-  const words = countListingTitleWords(value)
-  const chars = textLength(value)
-  return `ბრენდი, ფერი, ნივთი და ზომა · ${words} სიტყვა (მინ. ${LISTING_TEXT_LIMITS.titleMinWords}) · ${chars}/${LISTING_TEXT_LIMITS.titleMax} სიმბოლო`
-}
-
 /** Values the listing already has; they may be kept unchanged even if they are not standard. */
 export type ExistingListingAttributes = {
   color?: string | null
   city?: string | null
-  /** An old listing may keep its short title as long as it is not changed. */
-  title?: string | null
 }
 
 export function validateListingInput(
@@ -157,11 +131,6 @@ export function validateListingInput(
 
   if (titleLength < LISTING_TEXT_LIMITS.titleMin || titleLength > LISTING_TEXT_LIMITS.titleMax) {
     fieldErrors.title = `სათაური უნდა შეიცავდეს ${LISTING_TEXT_LIMITS.titleMin}–${LISTING_TEXT_LIMITS.titleMax} სიმბოლოს.`
-  } else if (
-    countListingTitleWords(title) < LISTING_TEXT_LIMITS.titleMinWords &&
-    title !== (existing.title ?? "").trim()
-  ) {
-    fieldErrors.title = LISTING_TITLE_WORDS_ERROR
   }
 
   if (

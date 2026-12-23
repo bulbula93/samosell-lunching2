@@ -22,7 +22,7 @@ const paths = ["377f3329-6c04-4c40-8f33-873ab3ee4f76", "577f3329-6c04-4c40-8f33-
   .map((id) => `${ownerId}/${listingId}/${id}.jpg`)
 const publicUrl = (path: string) => `https://storage.test/storage/v1/object/public/listing-images/${path}`
 const form = {
-  title: "შავი ტყავის ქურთუკი", description: "კარგ მდგომარეობაშია და დეფექტი არ აქვს.",
+  title: "ტყავის ქურთუკი", description: "კარგ მდგომარეობაშია და დეფექტი არ აქვს.",
   price: "120.50", categoryId: 1, brandId: "", sizeId: "", condition: "good", saleType: "sell",
   gender: "unisex", color: "", material: "", city: "თბილისი", sellerPhone: "+995 555 12 34 56", publishNow: true,
 }
