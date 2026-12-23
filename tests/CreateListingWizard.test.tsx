@@ -30,7 +30,7 @@ async function fillWizard(user: ReturnType<typeof userEvent.setup>) {
   await user.upload(screen.getByLabelText("განცხადების სურათების არჩევა"),
     new File([new Uint8Array([0xff, 0xd8, 0xff])], "item.jpg", { type: "image/jpeg" }))
   await user.click(screen.getByRole("button", { name: "გაგრძელება →" }))
-  await user.type(screen.getByLabelText(/^რას ყიდი/), "ტყავის ქურთუკი")
+  await user.type(screen.getByLabelText(/^რას ყიდი/), "შავი ტყავის ქურთუკი")
   await user.selectOptions(screen.getByLabelText(/^კატეგორია/), "1")
   await user.type(screen.getByLabelText(/^აღწერა/), "კარგ მდგომარეობაშია და დეფექტი არ აქვს.")
   await user.click(screen.getByRole("button", { name: "გაგრძელება →" }))
@@ -116,7 +116,7 @@ describe("CreateListingWizard", () => {
     await user.click(screen.getByRole("button", { name: "გაგრძელება →" }))
 
     expect(screen.getByRole("heading", { name: "2. რა ნივთს ყიდი?" })).toBeInTheDocument()
-    await user.type(screen.getByLabelText(/^რას ყიდი/), "ტყავის ქურთუკი")
+    await user.type(screen.getByLabelText(/^რას ყიდი/), "შავი ტყავის ქურთუკი")
     await user.selectOptions(screen.getByLabelText(/^კატეგორია/), "1")
     await user.type(
       screen.getByLabelText(/^აღწერა/),
