@@ -607,7 +607,7 @@ export async function saveListingAction(input: SaveListingInput): Promise<SaveLi
     return { ok: false, code: "invalid", message: "მოთხოვნის მონაცემები არასწორია." }
   }
 
-  // Edit: an old listing may keep its non-standard colour/city and its short title unchanged.
+  // Edit: an old listing may keep its non-standard colour/city unchanged.
   let ownedForValidation: OwnedListing | null = null
   if (input.mode === "edit") {
     try {
@@ -623,7 +623,6 @@ export async function saveListingAction(input: SaveListingInput): Promise<SaveLi
   const validation = validateListingInput(input.form, {
     color: ownedForValidation?.color,
     city: ownedForValidation?.city,
-    title: ownedForValidation?.title,
   })
   if (!validation.ok) {
     return {

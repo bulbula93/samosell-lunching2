@@ -19,7 +19,6 @@ import {
   LISTING_IMAGE_ACCEPT,
   LISTING_TEXT_LIMITS,
   LISTING_TITLE_PLACEHOLDER,
-  listingTitleHelper,
   type ListingFieldErrors,
   type ListingFormInput,
   validateListingInput,
@@ -516,11 +515,7 @@ export default function CreateListingForm({
       return
     }
 
-    const validation = validateListingInput(formInput, {
-      color: initialData.color,
-      city: initialData.city,
-      title: isEdit ? initialData.title : null,
-    })
+    const validation = validateListingInput(formInput, { color: initialData.color, city: initialData.city })
     if (!validation.ok || images.length === 0) {
       setFieldErrors({
         ...(validation.ok ? {} : validation.fieldErrors),
@@ -832,7 +827,7 @@ export default function CreateListingForm({
             required
             maxLength={LISTING_TEXT_LIMITS.titleMax}
             placeholder={LISTING_TITLE_PLACEHOLDER}
-            helper={listingTitleHelper(title)}
+            helper={`${Array.from(title).length}/${LISTING_TEXT_LIMITS.titleMax} სიმბოლო`}
           />
 
           <div className="space-y-1.5">

@@ -46,7 +46,7 @@ const uploadedImagePath = `${ownerId}/${listingId}/${imageId}.jpg`
 const uploadedImages = [{ kind: "uploaded" as const, path: uploadedImagePath }]
 
 const validForm = {
-  title: "შავი ტყავის ქურთუკი",
+  title: "ტყავის ქურთუკი",
   description: "კარგ მდგომარეობაშია და დეფექტი არ აქვს.",
   price: "120.50",
   categoryId: 1,
@@ -291,14 +291,14 @@ describe("listing form server actions", () => {
     const result = await saveListingAction({
       mode: "edit",
       listingId,
-      form: { ...validForm, title: "განახლებული შავი სათაური", publishNow: false },
+      form: { ...validForm, title: "განახლებული სათაური", publishNow: false },
       images: [{ kind: "existing", id: imageId }],
     })
 
     expect(listingSelectCalls).toBe(1)
     expect(result).toMatchObject({ ok: true, status: "sold" })
     expect(updatedPayload).toMatchObject({
-      title: "განახლებული შავი სათაური",
+      title: "განახლებული სათაური",
       slug: ownedListing.slug,
       status: "sold",
       published_at: ownedListing.published_at,
@@ -330,29 +330,6 @@ describe("listing form server actions", () => {
         price: expect.any(String),
         condition: expect.any(String),
       }),
-    })
-    expect(from).not.toHaveBeenCalled()
-  })
-
-  it("rejects a one-word new title on the server before any mutation", async () => {
-    const from = vi.fn()
-    mocks.createClient.mockResolvedValue({
-      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: ownerId } }, error: null }) },
-      from,
-      storage: storageStub(),
-    })
-
-    const result = await saveListingAction({
-      mode: "create",
-      listingId,
-      form: { ...validForm, title: "ტანსაცმელს" },
-      images: [],
-    })
-
-    expect(result).toMatchObject({
-      ok: false,
-      code: "invalid",
-      fieldErrors: { title: expect.stringContaining("მინიმუმ 3 სიტყვა") },
     })
     expect(from).not.toHaveBeenCalled()
   })
