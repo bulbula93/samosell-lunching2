@@ -26,6 +26,8 @@ import {
   LISTING_GENDERS,
   LISTING_IMAGE_ACCEPT,
   LISTING_TEXT_LIMITS,
+  LISTING_TITLE_PLACEHOLDER,
+  listingTitleHelper,
   type ListingFieldErrors,
   type ListingFormInput,
   validateListingInput,
@@ -1165,8 +1167,8 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
                   error={fieldErrors.title}
                   required
                   maxLength={LISTING_TEXT_LIMITS.titleMax}
-                  placeholder="მაგ: Zara-ს ტყავის ქურთუკი"
-                  helper={`${Array.from(title).length}/${LISTING_TEXT_LIMITS.titleMax} სიმბოლო`}
+                  placeholder={LISTING_TITLE_PLACEHOLDER}
+                  helper={listingTitleHelper(title)}
                 />
               </div>
               <SelectField

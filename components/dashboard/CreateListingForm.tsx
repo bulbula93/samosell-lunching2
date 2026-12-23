@@ -18,6 +18,8 @@ import {
   LISTING_GENDERS,
   LISTING_IMAGE_ACCEPT,
   LISTING_TEXT_LIMITS,
+  LISTING_TITLE_PLACEHOLDER,
+  listingTitleHelper,
   type ListingFieldErrors,
   type ListingFormInput,
   validateListingInput,
@@ -514,7 +516,11 @@ export default function CreateListingForm({
       return
     }
 
-    const validation = validateListingInput(formInput, { color: initialData.color, city: initialData.city })
+    const validation = validateListingInput(formInput, {
+      color: initialData.color,
+      city: initialData.city,
+      title: isEdit ? initialData.title : null,
+    })
     if (!validation.ok || images.length === 0) {
       setFieldErrors({
         ...(validation.ok ? {} : validation.fieldErrors),
@@ -825,8 +831,8 @@ export default function CreateListingForm({
             error={fieldErrors.title}
             required
             maxLength={LISTING_TEXT_LIMITS.titleMax}
-            placeholder="მაგ: Zara-ს ტყავის ქურთუკი"
-            helper={`${Array.from(title).length}/${LISTING_TEXT_LIMITS.titleMax} სიმბოლო`}
+            placeholder={LISTING_TITLE_PLACEHOLDER}
+            helper={listingTitleHelper(title)}
           />
 
           <div className="space-y-1.5">

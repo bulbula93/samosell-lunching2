@@ -44,7 +44,7 @@ function listingImageFile(name = "listing.jpg") {
 }
 
 async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText(/^სათაური/), "ტყავის ქურთუკი")
+  await user.type(screen.getByLabelText(/^სათაური/), "შავი ტყავის ქურთუკი")
   await user.type(screen.getByLabelText(/^აღწერა/), "კარგ მდგომარეობაშია და დეფექტი არ აქვს.")
   await user.type(screen.getByRole("textbox", { name: /^ფასი/ }), "120.50")
   await user.selectOptions(screen.getByLabelText(/^კატეგორია/), "1")
@@ -132,7 +132,7 @@ describe("CreateListingForm", () => {
       expect.objectContaining({
         mode: "create",
         form: expect.objectContaining({
-          title: "ტყავის ქურთუკი",
+          title: "შავი ტყავის ქურთუკი",
           sellerPhone: "+995 555 12 34 56",
           publishNow: true,
         }),
@@ -185,7 +185,7 @@ describe("CreateListingForm", () => {
     await user.click(screen.getByRole("button", { name: "გამოქვეყნება" }))
 
     expect(await screen.findByText(/სურათის ატვირთვა ვერ დასრულდა/)).toBeInTheDocument()
-    expect(screen.getByLabelText(/^სათაური/)).toHaveValue("ტყავის ქურთუკი")
+    expect(screen.getByLabelText(/^სათაური/)).toHaveValue("შავი ტყავის ქურთუკი")
     expect(mocks.abort).toHaveBeenCalledWith(listingId, [firstPath])
     expect(mocks.save).not.toHaveBeenCalled()
   })

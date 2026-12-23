@@ -31,7 +31,7 @@ const read = (...parts: string[]) => readFileSync(join(process.cwd(), ...parts),
 
 function formInput(overrides: Partial<ListingFormInput> = {}): ListingFormInput {
   return {
-    title: "კლასიკური შარვალი",
+    title: "კლასიკური შავი შარვალი",
     description: "კარგ მდგომარეობაშია, ორჯერ მეცვა.",
     price: "40",
     categoryId: 1,
