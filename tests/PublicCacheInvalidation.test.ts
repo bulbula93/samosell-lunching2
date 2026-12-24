@@ -11,7 +11,7 @@ beforeEach(() => { vi.resetAllMocks() })
 describe("public data invalidation", () => {
   it("immediately expires public data and the cached homepage together", () => {
     invalidatePublicMarketplace()
-    expect(mocks.tag.mock.calls).toEqual(["home-public-data", "public-listings", "public-sellers"].map((tag) => [tag, { expire: 0 }]))
+    expect(mocks.tag.mock.calls).toEqual(["home-public-data", "public-listings", "public-sellers", "seo-sitemap-inventory"].map((tag) => [tag, { expire: 0 }]))
     expect(mocks.path).toHaveBeenCalledWith("/")
   })
   it("does not allow an anonymous caller to purge the public cache", async () => {
