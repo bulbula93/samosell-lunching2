@@ -90,3 +90,39 @@ describe("SEO sitemap outage resistance", () => {
     }
   })
 })
+
+describe("SEO sitemap lists only addresses the pages answer", () => {
+  const urls = async () => (await sitemap()).map((row) => row.url)
+
+  it("keeps a seller username exactly as stored, including an edge space", async () => {
+    const oldSellers = mocks.sellers
+    try {
+      mocks.sellers = [
+        { seller_username: "ნინო ", published_at: "2026-12-01T00:00:00Z" },
+        { seller_username: "   ", published_at: "2026-12-01T00:00:00Z" },
+      ]
+      const result = await urls()
+      expect(result).toContain(`https://samosell.ge/seller/${encodeURIComponent("ნინო ")}`)
+      expect(result).not.toContain(`https://samosell.ge/seller/${encodeURIComponent("ნინო")}`)
+      expect(result.filter((url) => url.startsWith("https://samosell.ge/seller/"))).toHaveLength(1)
+    } finally {
+      mocks.sellers = oldSellers
+    }
+  })
+
+  it("leaves out listing slugs that the listing page rejects", async () => {
+    const oldListings = mocks.listings
+    try {
+      mocks.listings = [
+        { slug: "valid-slug-1a2b3c4d", updated_at: "2026-12-01T00:00:00Z" },
+        { slug: "has space", updated_at: "2026-12-01T00:00:00Z" },
+        { slug: "trailing-", updated_at: "2026-12-01T00:00:00Z" },
+        { slug: `a${"b".repeat(160)}`, updated_at: "2026-12-01T00:00:00Z" },
+      ]
+      const listingUrls = (await urls()).filter((url) => url.includes("/listing/"))
+      expect(listingUrls).toEqual(["https://samosell.ge/listing/valid-slug-1a2b3c4d"])
+    } finally {
+      mocks.listings = oldListings
+    }
+  })
+})

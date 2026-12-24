@@ -16,10 +16,10 @@ import { buildListingCardDescription } from "@/lib/share-post"
 import { SITE_DESCRIPTION_KA, SITE_NAME } from "@/lib/site"
 import { hasStorePhone } from "@/lib/store-phone-server"
 import { createClient } from "@/lib/supabase/server"
+import { isValidListingSlug } from "@/lib/listing-slug"
 import type { CatalogListing, ListingImage } from "@/types/marketplace"
 import type { SellerReviewData } from "@/types/review"
 
-const LISTING_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i
 const OWNER_VISIBLE_STATUSES = new Set(["active", "reserved", "sold"])
 
 export const listingSelect =
@@ -87,9 +87,7 @@ export type ListingPageData = {
   reviewData: SellerReviewData
 }
 
-export function isValidListingSlug(value: string) {
-  return value.length > 0 && value.length <= 160 && LISTING_SLUG_PATTERN.test(value)
-}
+export { isValidListingSlug }
 
 export function canRenderListingStatus(
   status: string | null | undefined,

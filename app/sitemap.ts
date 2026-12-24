@@ -6,6 +6,7 @@ import { createPublicServerClient } from "@/lib/supabase/public-server"
 import { withQueryTimeout } from "@/lib/supabase/query-timeout"
 import lastKnownGood from "@/lib/seo-sitemap-snapshot.json"
 import { getIndexableLandingPaths } from "@/lib/catalog-landing-server"
+import { isValidListingSlug } from "@/lib/listing-slug"
 
 // Never freeze the sitemap at build time. Cache only the validated DB inventory;
 // Next keeps the previous cached value if its background refresh throws.
@@ -57,7 +58,8 @@ function validDate(value: string | null | undefined): Date | undefined {
 
 function inventoryEntries(siteUrl: string, inventory: SitemapInventory): MetadataRoute.Sitemap {
   const listingEntries: MetadataRoute.Sitemap = inventory.listings
-    .filter((row): row is ListingEntry & { slug: string } => Boolean(row.slug))
+    // The listing page answers 404 for any slug it rejects, so never list one.
+    .filter((row): row is ListingEntry & { slug: string } => Boolean(row.slug && isValidListingSlug(row.slug)))
     .map((row) => ({
       url: `${siteUrl}/listing/${encodeURIComponent(row.slug)}`,
       ...(validDate(row.updated_at) ? { lastModified: validDate(row.updated_at) } : {}),
@@ -67,8 +69,11 @@ function inventoryEntries(siteUrl: string, inventory: SitemapInventory): Metadat
 
   const latestBySeller = new Map<string, string | null>()
   for (const row of inventory.sellers) {
-    const username = row.seller_username?.trim()
-    if (!username) continue
+    // Keep the username exactly as stored. The seller page matches it exactly
+    // (lib/seller-username.ts does not trim), so a trimmed URL for a username
+    // that ends in a space answered 404.
+    const username = row.seller_username
+    if (!username || !username.trim()) continue
     const previous = latestBySeller.get(username)
     if (!previous || (row.published_at && row.published_at > previous)) {
       latestBySeller.set(username, row.published_at)
@@ -127,7 +132,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     inventory = await getCachedInventory()
   } catch (error) {
     console.warn("seo_sitemap_using_last_known_good", error instanceof Error ? error.message : "unknown")
-    // The snapshot is public active listing/seller URLs captured on 2026-10-10.
+    // The snapshot is public active listing/seller URLs captured on 2026-10-10,
+    // with entries that no longer exist removed on 2026-12-24.
     // Refresh it after major listing removals; do not treat a transient DB outage
     // as proof that active URLs should be deleted from the sitemap.
     inventory = lastKnownGood
