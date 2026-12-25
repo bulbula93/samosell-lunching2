@@ -21,11 +21,11 @@ export async function requireAdminUser(nextPath = "/dashboard") {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("is_admin")
+    .select("is_admin,is_suspended")
     .eq("id", user.id)
     .maybeSingle()
 
-  if (!profile?.is_admin) {
+  if (!profile?.is_admin || profile.is_suspended !== false) {
     redirect(nextPath)
   }
 
