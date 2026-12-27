@@ -376,6 +376,13 @@ export async function updateListingStatusAction(
         message: "გამოქვეყნებამდე პროფილში შეავსე მოქმედი საკონტაქტო ტელეფონი.",
       }
     }
+    if (updateError.message.includes("seller_suspended_cannot_publish")) {
+      return {
+        ok: false,
+        code: "invalid",
+        message: "ანგარიში შეჩერებულია, ამიტომ განცხადებას ვერ გამოაქვეყნებ. დაგვიკავშირდი დახმარების ჩატში.",
+      }
+    }
     if (
       updateError.message.includes("sold_buyer_required") ||
       updateError.message.includes("invalid_sold_buyer")
