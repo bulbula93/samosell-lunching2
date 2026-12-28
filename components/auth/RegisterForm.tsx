@@ -181,7 +181,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
           type="text"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
-          className="h-12 w-full rounded-2xl border border-neutral-300 px-4 outline-none"
+          className="h-12 w-full rounded-2xl border border-neutral-300 px-4 outline-none transition focus:border-brand focus:ring-4 focus:ring-brand-soft"
           placeholder={sellerType === "store" ? "ჩემი მაღაზია" : "გიორგი"}
         />
       </div>
@@ -193,7 +193,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          className="h-12 w-full rounded-2xl border border-neutral-300 px-4 outline-none"
+          className="h-12 w-full rounded-2xl border border-neutral-300 px-4 outline-none transition focus:border-brand focus:ring-4 focus:ring-brand-soft"
           placeholder="zuka_style"
         />
       </div>
@@ -207,7 +207,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="h-12 w-full rounded-2xl border border-neutral-300 px-4 outline-none"
+          className="h-12 w-full rounded-2xl border border-neutral-300 px-4 outline-none transition focus:border-brand focus:ring-4 focus:ring-brand-soft"
           placeholder="you@example.com"
         />
       </div>
@@ -222,7 +222,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
           minLength={6}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="h-12 w-full rounded-2xl border border-neutral-300 px-4 outline-none"
+          className="h-12 w-full rounded-2xl border border-neutral-300 px-4 outline-none transition focus:border-brand focus:ring-4 focus:ring-brand-soft"
           placeholder="მინიმუმ 6 სიმბოლო"
         />
       </div>
@@ -239,7 +239,7 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
           onChange={(e) => setPasswordConfirm(e.target.value)}
           aria-invalid={passwordMismatch}
           aria-describedby={passwordMismatch ? "register-password-confirm-hint" : undefined}
-          className={`h-12 w-full rounded-2xl border px-4 outline-none ${passwordMismatch ? "border-red-400" : "border-neutral-300"}`}
+          className={`h-12 w-full rounded-2xl border px-4 outline-none transition focus:ring-4 focus:ring-brand-soft ${passwordMismatch ? "border-red-400" : "border-neutral-300 focus:border-brand"}`}
           placeholder="ჩაწერე იგივე პაროლი"
         />
         {passwordMismatch ? (

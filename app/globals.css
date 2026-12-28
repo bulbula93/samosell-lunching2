@@ -103,9 +103,26 @@ body {
   color: #172321;
 }
 
-:focus-visible {
-  outline: 3px solid #f7b26a;
-  outline-offset: 3px;
+/*
+ * Keyboard focus ring. It lives in the base layer so that a field's own outline-none / focus styles
+ * (utilities and .ui-* components) win over it. Unlayered, it beat every utility and drew an orange
+ * square box inside rounded inputs on every click.
+ * Text fields show focus on mouse clicks too, so they get a quiet brand-green ring that follows their
+ * own rounded shape instead of the orange offset ring that buttons and links keep.
+ */
+@layer base {
+  :focus-visible {
+    outline: 3px solid #f7b26a;
+    outline-offset: 3px;
+  }
+
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"]):focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [contenteditable]:not([contenteditable="false"]):focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 0;
+  }
 }
 
 

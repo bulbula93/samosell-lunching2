@@ -199,7 +199,7 @@ export default function HeroListingCarousel({ items: initialItems }: HeroListing
           setPausedByInteraction(false)
         }
       }}
-      className="relative h-full w-full overflow-visible focus-visible:outline-none"
+      className="relative h-full w-full overflow-visible"
       style={{ perspective: "1200px" }}
     >
       <p className="sr-only" aria-live="polite">აქტიური VIP MAX განცხადება: {activeItem.title}</p>

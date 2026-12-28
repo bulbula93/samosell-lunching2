@@ -80,7 +80,7 @@ export default function SupportContactCard({
                 value={userEmail}
                 readOnly
                 aria-readonly="true"
-                className="h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-600 outline-none"
+                className="h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-600 outline-none transition focus:border-neutral-400"
               />
             </label>
 
