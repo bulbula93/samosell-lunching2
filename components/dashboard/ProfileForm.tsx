@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation"
 import Avatar from "@/components/shared/Avatar"
 import SmartImage from "@/components/shared/SmartImage"
 import { extractStoragePathFromPublicUrl, humanizeSupabaseError } from "@/lib/listings"
+import { isUsernameTakenError, USERNAME_TAKEN_MESSAGE } from "@/lib/username-availability"
 import { getSellerVisualAvatar, sellerTypeLabel } from "@/lib/profiles"
 import StoreHeroMockup from "@/components/stores/StoreHeroMockup"
 import { normalizeStoreHero, STORE_HERO_LIMITS, type StoreHeroContent } from "@/lib/store-hero"
@@ -446,7 +447,9 @@ export default function ProfileForm({ userId, initialProfile, modeSnapshots = {}
       }
       const fallbackMessage = submitError && typeof submitError === "object" && "message" in submitError
         ? String(submitError.message) : "პროფილის შენახვა ვერ მოხერხდა — სცადე ხელახლა"
-      setError(fallbackMessage.includes("seller_phone_required_for_active_listings") ? PHONE_IN_USE : humanizeSupabaseError(fallbackMessage))
+      setError(fallbackMessage.includes("seller_phone_required_for_active_listings")
+        ? PHONE_IN_USE
+        : isUsernameTakenError(fallbackMessage) ? USERNAME_TAKEN_MESSAGE : humanizeSupabaseError(fallbackMessage))
       setLoading(false)
       return
     }

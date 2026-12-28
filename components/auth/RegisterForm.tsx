@@ -10,6 +10,7 @@ import { wantsListingChat } from "@/lib/resume-chat"
 import { getRegistrationContinuePath, isStoreSetupPath } from "@/lib/store-onboarding"
 import { isReadOnlyPreview } from "@/lib/preview-read-only"
 import { isWeakPasswordError, WEAK_PASSWORD_MESSAGE } from "@/lib/auth-errors"
+import { usernameCaseInsensitivePattern } from "@/lib/username-availability"
 
 const USERNAME_TAKEN = "ეს მომხმარებლის სახელი დაკავებულია. აირჩიე სხვა, ან ველი ცარიელი დატოვე. თუ უკვე დარეგისტრირდი, შედი ანგარიშში."
 
@@ -32,10 +33,11 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
   const continuePath = getRegistrationContinuePath(sellerType, nextPath)
 
   // Only a hint for the visitor: the database constraint stays the authority, so
-  // a failed lookup must never block registration.
+  // a failed lookup must never block registration. Letter case is ignored, so
+  // "Melo" counts as taken when "melo" exists.
   async function isUsernameTaken(value: string) {
     try {
-      const { data } = await supabase.from("profiles").select("id").eq("username", value).limit(1)
+      const { data } = await supabase.from("profiles").select("id").ilike("username", usernameCaseInsensitivePattern(value)).limit(1)
       return Array.isArray(data) && data.length > 0
     } catch {
       return false
