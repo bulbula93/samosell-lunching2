@@ -3,7 +3,7 @@ import Link from "next/link"
 import HomeVipRail from "@/components/home/HomeVipRail"
 import MarketplaceProductCard from "@/components/listings/MarketplaceProductCard"
 import { ka } from "@/lib/i18n/ka"
-import { HOME_SECTION_CARD_LIMIT } from "@/lib/home-sections"
+import { HOME_LATEST_CARD_LIMIT, HOME_SECTION_CARD_LIMIT } from "@/lib/home-sections"
 import type { CatalogListing } from "@/types/marketplace"
 
 export default function HomeProductsSection({
@@ -16,7 +16,7 @@ export default function HomeProductsSection({
   items: CatalogListing[]
   favoriteIds: string[]
   /**
-   * "grid": 2 columns on phones, 3–5 on larger screens.
+   * "grid": 2 columns on phones, 3 from `sm`, 4 from `lg`; up to 12 cards so rows stay full.
    * "horizontal": swipeable rail of large cards on every screen (VIP rail).
    * "rail": swipeable compact rail on phones (2+ cards visible), regular grid from `sm` up.
    */
@@ -27,7 +27,7 @@ export default function HomeProductsSection({
 }) {
   if (items.length === 0) return null
 
-  const cards = items.slice(0, HOME_SECTION_CARD_LIMIT).map((item) => {
+  const cards = items.slice(0, layout === "grid" ? HOME_LATEST_CARD_LIMIT : HOME_SECTION_CARD_LIMIT).map((item) => {
     const card = <MarketplaceProductCard key={`${title}-${item.id}`} item={item} currentPath="/" homeGrid={layout === "grid"} isFavorited={favoriteIds.includes(item.id)} />
     return promotionOnly
       ? <PromotionExpiry key={`${title}-${item.id}`} until={item.vip_until}>{card}</PromotionExpiry>

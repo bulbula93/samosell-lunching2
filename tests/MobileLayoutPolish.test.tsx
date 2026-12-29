@@ -31,10 +31,11 @@ describe("mobile layout polish", () => {
     expect(rail.children).toHaveLength(10)
   })
 
-  it("latest grid shows six cards on phones and the rest from sm up", () => {
-    const { container } = render(<HomeProductsSection title="ბოლოს" href="/catalog" items={items} favoriteIds={[]} mobileLimit={6} />)
-    expect(container.querySelectorAll("article")).toHaveLength(10)
-    expect(container.querySelectorAll(".hidden.sm\\:block article")).toHaveLength(4)
+  it("latest grid shows six cards on phones and full rows (12) from sm up", () => {
+    const pool = Array.from({ length: 14 }, (_, index) => makeListing({ id: `g-${index}`, slug: `g-${index}` }))
+    const { container } = render(<HomeProductsSection title="ბოლოს" href="/catalog" items={pool} favoriteIds={[]} mobileLimit={6} />)
+    expect(container.querySelectorAll("article")).toHaveLength(12)
+    expect(container.querySelectorAll(".hidden.sm\\:block article")).toHaveLength(6)
   })
 
   it("secondary home sections use the rail and latest is capped on phones", () => {

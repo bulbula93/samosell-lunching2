@@ -193,9 +193,9 @@ describe("#3 homepage", () => {
     const pool = [vip, ...Array.from({ length: 12 }, (_, i) => makeListing({ id: `n-${i}` }))]
     const latest = latestWithoutVisibleVip(pool, [vip])
     expect(latest.map((item) => item.id)).not.toContain("vip-1")
-    expect(latest).toHaveLength(10)
+    expect(latest).toHaveLength(12)
     expect(latest[0].id).toBe("n-0")
-    expect(latest[9].id).toBe("n-9")
+    expect(latest[11].id).toBe("n-11")
   })
 
   it("an active paid banner is still rendered", () => {
