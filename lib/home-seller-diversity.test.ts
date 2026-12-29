@@ -9,9 +9,9 @@ function cards(...names: string[]) {
 
 describe("homepage seller diversity", () => {
   it("reaches beyond a 50-item upload burst on mobile and desktop", () => {
-    const pool = cards(...Array(50).fill("A"), ..."BCDEFGHIJ")
+    const pool = cards(...Array(50).fill("A"), ..."BCDEFGHIJK")
     const latest = latestWithoutVisibleVip(latestCandidates(pool, []), [])
-    assert.equal(latest.length, 10)
+    assert.equal(latest.length, 12)
     assert.equal(new Set(latest.slice(0, 5).map(x => x.seller_username)).size, 5)
     assert.deepEqual(latest.filter(x => x.seller_username === "A").map(x => x.id), ["0", "1"])
     assert.equal(pool[1].id, "1")
@@ -36,8 +36,8 @@ describe("homepage seller diversity", () => {
     const pool = cards(..."ABCDEFGHIJKLMNOPQRSTUVWXYZ")
     const vip = pool.slice(0, 12)
     const cached = latestCandidates(pool, vip)
-    assert.equal(cached.length, 22)
-    assert.deepEqual(latestWithoutVisibleVip(cached, vip), pool.slice(10, 20))
-    assert.deepEqual(latestWithoutVisibleVip(cached, vip.slice(1)), [pool[0], ...pool.slice(11, 20)])
+    assert.equal(cached.length, 24)
+    assert.deepEqual(latestWithoutVisibleVip(cached, vip), pool.slice(10, 22))
+    assert.deepEqual(latestWithoutVisibleVip(cached, vip.slice(1)), [pool[0], ...pool.slice(11, 22)])
   })
 })

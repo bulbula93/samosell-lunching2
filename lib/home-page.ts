@@ -274,7 +274,7 @@ const getCachedPublicHomePageData = unstable_cache(
       activeCount: usable.count ?? rows.length,
     }
   }),
-  ["home-public-data-v10"],
+  ["home-public-data-v11"],
   {
     // Must not be shorter than app/page.tsx revalidate: Next regenerates a page at the
     // SHORTEST data-cache window it reads. Freshness comes from tag invalidation.

@@ -2,6 +2,8 @@ import type { CatalogListing } from "@/types/marketplace"
 
 /** Cards rendered per homepage product section (HomeProductsSection). */
 export const HOME_SECTION_CARD_LIMIT = 10
+/** "Latest" is a 2/3/4-column grid: 12 fills whole rows at every width, 10 left two empty cells on desktop. */
+export const HOME_LATEST_CARD_LIMIT = 12
 
 type Card = Pick<CatalogListing, "id" | "seller_id" | "seller_username">
 
@@ -43,7 +45,7 @@ export function diverseCards<T extends Card>(pool: readonly T[], limit = HOME_SE
 /** Keep all possible VIPs for expiry checks, plus a full organic selection. */
 export function latestCandidates(pool: readonly CatalogListing[], vipItems: readonly CatalogListing[]) {
   const keep = new Set(vipItems.map(item => item.id))
-  const organic = diverseCards(pool.filter(item => !keep.has(item.id)))
+  const organic = diverseCards(pool.filter(item => !keep.has(item.id)), HOME_LATEST_CARD_LIMIT)
   for (const item of organic) keep.add(item.id)
   return pool.filter(item => keep.has(item.id))
 }
@@ -51,7 +53,7 @@ export function latestCandidates(pool: readonly CatalogListing[], vipItems: read
 export function latestWithoutVisibleVip(
   pool: readonly CatalogListing[],
   vipItems: readonly CatalogListing[],
-  limit = HOME_SECTION_CARD_LIMIT,
+  limit = HOME_LATEST_CARD_LIMIT,
 ) {
   const shownVipIds = new Set(vipItems.slice(0, HOME_SECTION_CARD_LIMIT).map((item) => item.id))
   return diverseCards(pool.filter(item => !shownVipIds.has(item.id)), limit)
