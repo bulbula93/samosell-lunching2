@@ -2,6 +2,8 @@ import type { CatalogListing } from "@/types/marketplace"
 
 /** Cards rendered per homepage product section (HomeProductsSection). */
 export const HOME_SECTION_CARD_LIMIT = 10
+/** Desktop rails have five columns: a sparser vintage row looks broken, so the section waits for a full one. */
+export const HOME_VINTAGE_MIN_CARDS = 5
 /** "Latest" is a 2/3/4-column grid: 12 fills whole rows at every width, 10 left two empty cells on desktop. */
 export const HOME_LATEST_CARD_LIMIT = 12
 

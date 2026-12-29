@@ -8,6 +8,7 @@ import HomeMySizesSection from "@/components/home/HomeMySizesSection"
 import HomeProductsSection from "@/components/home/HomeProductsSection"
 import HomePromoBanner from "@/components/home/HomePromoBanner"
 import HomeSearchHeroSection from "@/components/home/HomeSearchHeroSection"
+import { HOME_VINTAGE_MIN_CARDS } from "@/lib/home-sections"
 import { ka } from "@/lib/i18n/ka"
 import type { PublicHomePageData } from "@/lib/home-page"
 import type { AdRecord, AdsByPlacement } from "@/lib/ads"
@@ -22,5 +23,6 @@ export default function HomePageContent({data,heroAds=[],midAds={},catalogUnavai
  {/* Only paid banners render here; the seller-facing banner offer lives in /dashboard/listings. */}<HomePromoBanner bannerItems={data.bannerItems}/>
  <HomeProductsSection title={ka.home.popular} description="შერჩეულია რჩეულებისა და ნახვების რაოდენობის მიხედვით" href="/catalog?sort=popular" items={data.popularItems} favoriteIds={[]} layout="rail"/>
  {data.affordableItems.length >= 4 ? <HomeProductsSection title={ka.home.affordable} description="ტანსაცმელი 100 ლარამდე" href="/catalog?sort=price_asc&max_price=99" items={data.affordableItems} favoriteIds={[]} layout="rail"/> : null}
- <HomeProductsSection title={ka.home.vintage} href="/catalog/vintage" items={data.vintageItems} favoriteIds={[]} layout="rail"/><HomeCollectionsSection brands={data.popularBrands}/><HomeHowItWorks/></>
+ {data.vintageItems.length >= HOME_VINTAGE_MIN_CARDS ? <HomeProductsSection title={ka.home.vintage} href="/catalog/vintage" items={data.vintageItems} favoriteIds={[]} layout="rail"/> : null}
+ <HomeCollectionsSection brands={data.popularBrands}/><HomeHowItWorks/></>
 }

@@ -189,6 +189,13 @@ describe("HomePageContent", () => {
     expect(screen.queryByText(/ოფიციალური არხები გამოქვეყნდება/i)).not.toBeInTheDocument()
   })
 
+  it.each([[4, false], [5, true]])("with %i vintage listings the section is shown: %s", (count, shown) => {
+    const data = makeHomeData()
+    data.vintageItems = Array.from({ length: count }, (_, index) => makeListing({ id: `v-${index}`, slug: `v-${index}` }))
+    render(<HomePageContent data={data} />)
+    expect(Boolean(screen.queryByRole("heading", { name: ka.home.vintage }))).toBe(shown)
+  })
+
   it("does not invent product sections when their data source is empty", () => {
     const data = makeHomeData()
     data.vipItems = []
