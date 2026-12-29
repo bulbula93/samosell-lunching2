@@ -11,12 +11,12 @@ import { buildServerCatalogMetadata } from "@/lib/catalog-seo-server"
 
 describe("pagination SEO bounds", () => {
   it("indexes existing pages with their own canonical", async () => {
-    countResponse.count = 49
+    countResponse.count = 61
     countResponse.error = null
     expect(await buildServerCatalogMetadata({ category: "women", page: "3" })).toMatchObject({ alternates: { canonical: "https://samosell.ge/catalog/women?page=3" }, robots: { index: true, follow: true } })
   })
   it("noindexes empty out-of-range pages and consolidates to the category root", async () => {
-    countResponse.count = 24
+    countResponse.count = 30
     expect(await buildServerCatalogMetadata({ category: "women", page: "2" })).toMatchObject({ alternates: { canonical: "https://samosell.ge/catalog/women" }, robots: { index: false, follow: true } })
   })
   it("noindexes unverified pages during a public read failure", async () => {

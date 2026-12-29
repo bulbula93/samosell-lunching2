@@ -61,7 +61,8 @@ export type CatalogDatabaseFilters = {
   itemKeywords: string[]
 }
 
-export const PAGE_SIZE = 24
+/** Fills whole rows at 2, 3 and 5 columns (CatalogResultsGrid); only the 4-column tablet/laptop width keeps two empty cells. */
+export const PAGE_SIZE = 30
 export const CATALOG_SORT_VALUES = [
   "relevance",
   "latest",
