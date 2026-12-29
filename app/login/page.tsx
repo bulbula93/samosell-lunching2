@@ -53,11 +53,12 @@ export default async function LoginPage({
     >
       <LoginForm
         nextPath={next}
+        confirmationLinkFailed={authError === "email_link_invalid"}
         initialError={
           authError === "oauth_callback_failed"
             ? "სოციალური ავტორიზაცია ვერ დასრულდა. თავიდან სცადე."
             : authError === "email_link_invalid"
-              ? "დადასტურების ბმული არასწორია ან ვადაგასულია. სცადე შესვლა ან თავიდან დარეგისტრირდი."
+              ? "დადასტურების ბმული აღარ მუშაობს: ვადა გაუვიდა ან უფრო ახალი წერილი გამოიგზავნა. თუ უკვე დაადასტურე, უბრალოდ შედი."
               : ""
         }
         initialSuccess={

@@ -57,10 +57,14 @@ export default function LoginForm({
   nextPath,
   initialError,
   initialSuccess,
+  confirmationLinkFailed = false,
 }: {
   nextPath?: string
   initialError?: string
   initialSuccess?: string
+  // The visitor arrived from a confirmation link that no longer works
+  // (expired, replaced by a newer email, or already used).
+  confirmationLinkFailed?: boolean
 }) {
   const supabase = createClient()
 
@@ -71,6 +75,10 @@ export default function LoginForm({
   const [success] = useState(initialSuccess || "")
   const [loading, setLoading] = useState(false)
   const [unconfirmedEmail, setUnconfirmedEmail] = useState("")
+  // After a failed confirmation link, offer a new email for the address typed
+  // here, without asking for the password first.
+  const typedEmail = email.trim()
+  const resendEmail = unconfirmedEmail || (confirmationLinkFailed && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typedEmail) ? typedEmail : "")
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -171,10 +179,14 @@ export default function LoginForm({
             {error}
           </div>
         ) : null}
-        {unconfirmedEmail ? (
+        {resendEmail ? (
           <div className="rounded-2xl border border-line bg-white p-4 text-text">
-            <ResendConfirmation key={unconfirmedEmail} email={unconfirmedEmail} nextPath={getSafeAuthRedirectPath(nextPath)} />
+            <ResendConfirmation key={resendEmail} email={resendEmail} nextPath={getSafeAuthRedirectPath(nextPath)} />
           </div>
+        ) : confirmationLinkFailed ? (
+          <p className="rounded-2xl border border-line bg-white p-4 text-sm leading-6 text-text">
+            ჩაწერე ზემოთ ელფოსტა, რომლითაც დარეგისტრირდი, და ახალ ბმულს აქვე გამოგიგზავნით.
+          </p>
         ) : null}
 
         <button
