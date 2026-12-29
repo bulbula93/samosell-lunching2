@@ -10,6 +10,7 @@ import { wantsListingChat } from "@/lib/resume-chat"
 import { getRegistrationContinuePath, isStoreSetupPath } from "@/lib/store-onboarding"
 import { isReadOnlyPreview } from "@/lib/preview-read-only"
 import { isWeakPasswordError, WEAK_PASSWORD_MESSAGE } from "@/lib/auth-errors"
+import { suggestEmailFix } from "@/lib/email-typo"
 
 const USERNAME_TAKEN = "ეს მომხმარებლის სახელი დაკავებულია. აირჩიე სხვა, ან ველი ცარიელი დატოვე. თუ უკვე დარეგისტრირდი, შედი ანგარიშში."
 
@@ -28,6 +29,10 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
   const [success, setSuccess] = useState("")
   const [sentTo, setSentTo] = useState("")
   const [loading, setLoading] = useState(false)
+  // The address the visitor chose to keep after the typo hint, so a second
+  // press registers it as typed.
+  const [keptEmail, setKeptEmail] = useState("")
+  const emailFix = suggestEmailFix(email)
   const wantsToMessage = wantsListingChat(nextPath)
   const continuePath = getRegistrationContinuePath(sellerType, nextPath)
 
@@ -51,6 +56,13 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
     }
     if (password !== passwordConfirm) {
       setError("პაროლები არ ემთხვევა. ჩაწერე ორივე ველში ერთი და იგივე პაროლი.")
+      return
+    }
+    // A mistyped provider (gmai.com, gamil.com) gets a confirmation email that
+    // never arrives. Stop once and ask; a second press keeps the address.
+    if (emailFix && keptEmail !== email.trim()) {
+      setKeptEmail(email.trim())
+      setError(`ელფოსტა გადაამოწმე: იქნებ ${emailFix} გულისხმობდი? თუ მისამართი სწორია, კიდევ ერთხელ დააჭირე რეგისტრაციას.`)
       return
     }
     setLoading(true)
@@ -209,7 +221,17 @@ export default function RegisterForm({ nextPath }: { nextPath?: string }) {
           onChange={(e) => setEmail(e.target.value)}
           className="h-12 w-full rounded-2xl border border-neutral-300 px-4 outline-none"
           placeholder="you@example.com"
+          aria-describedby={emailFix ? "register-email-hint" : undefined}
         />
+        {emailFix ? (
+          <p id="register-email-hint" className="mt-2 text-xs leading-5 text-brand">
+            იქნებ გულისხმობდი <strong className="break-all">{emailFix}</strong>?{" "}
+            <button type="button" onClick={() => { setEmail(emailFix); setError("") }}
+              className="min-h-8 font-bold underline underline-offset-4">
+              გაასწორე
+            </button>
+          </p>
+        ) : null}
       </div>
 
       <div>
