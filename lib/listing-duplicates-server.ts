@@ -1,6 +1,7 @@
 import "server-only"
 
 import { unstable_cache } from "next/cache"
+import { after } from "next/server"
 import {
   duplicateCandidateGroups,
   resolveDuplicateCanonicals,
@@ -143,6 +144,15 @@ export async function getDuplicateListingCanonicals(options: { waitMs?: number }
     return {}
   }
   if (!options.waitMs) return pending
+
+  // On a cache miss Next registers the cache write only after the lookup
+  // finishes, so keep the lookup alive past the response in case this page
+  // stops waiting first.
+  try {
+    after(() => pending)
+  } catch {
+    // Outside a request (tests, scripts) there is nothing to extend.
+  }
 
   let timer: ReturnType<typeof setTimeout> | undefined
   const deadline = new Promise<Record<string, string>>((resolve) => {

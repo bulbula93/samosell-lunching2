@@ -10,6 +10,8 @@ const rows = [
 
 vi.mock("server-only", () => ({}))
 const cacheOptions = vi.hoisted(() => [] as unknown[])
+const afterCalls = vi.hoisted(() => [] as Array<() => unknown>)
+vi.mock("next/server", () => ({ after: (task: () => unknown) => { afterCalls.push(task) } }))
 vi.mock("next/cache", () => ({
   unstable_cache: (fn: () => Promise<unknown>, _key: unknown, options: unknown) => { cacheOptions.push(options); return fn },
 }))
@@ -50,6 +52,9 @@ describe("duplicate canonicals under a stalled storage request", () => {
     await expect(getDuplicateListingCanonicals({ waitMs: 10 })).resolves.toEqual({})
     expect(Date.now() - started).toBeLessThan(45)
     expect(warn).toHaveBeenCalledWith("listing_duplicate_canonicals_slow", 10)
+    // The unfinished lookup is handed to the request's background work.
+    expect(afterCalls).toHaveLength(1)
+    await expect(afterCalls[0]()).resolves.toEqual({})
   })
 
   it("refreshes on a timer only, so a listing change never forces a blocking recompute", () => {
