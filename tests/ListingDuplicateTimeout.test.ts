@@ -9,7 +9,12 @@ const rows = [
 ]
 
 vi.mock("server-only", () => ({}))
-vi.mock("next/cache", () => ({ unstable_cache: (fn: () => Promise<unknown>) => fn }))
+const cacheOptions = vi.hoisted(() => [] as unknown[])
+const afterCalls = vi.hoisted(() => [] as Array<() => unknown>)
+vi.mock("next/server", () => ({ after: (task: () => unknown) => { afterCalls.push(task) } }))
+vi.mock("next/cache", () => ({
+  unstable_cache: (fn: () => Promise<unknown>, _key: unknown, options: unknown) => { cacheOptions.push(options); return fn },
+}))
 vi.mock("@/lib/supabase/query-timeout", async (original) => {
   const actual = await original<typeof import("@/lib/supabase/query-timeout")>()
   return { ...actual, withQueryTimeout: (query: Parameters<typeof actual.withQueryTimeout>[0]) => actual.withQueryTimeout(query, 50) }
@@ -38,5 +43,21 @@ describe("duplicate canonicals under a stalled storage request", () => {
     const { getDuplicateListingCanonicals } = await import("@/lib/listing-duplicates-server")
     await expect(getDuplicateListingCanonicals()).resolves.toEqual({})
     expect(warn).toHaveBeenCalledWith("listing_duplicate_canonicals_unavailable", expect.any(String))
+  })
+
+  it("lets a listing page stop waiting long before the lookup's own deadline", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const { getDuplicateListingCanonicals } = await import("@/lib/listing-duplicates-server")
+    const started = Date.now()
+    await expect(getDuplicateListingCanonicals({ waitMs: 10 })).resolves.toEqual({})
+    expect(Date.now() - started).toBeLessThan(45)
+    expect(warn).toHaveBeenCalledWith("listing_duplicate_canonicals_slow", 10)
+    // The unfinished lookup is handed to the request's background work.
+    expect(afterCalls).toHaveLength(1)
+    await expect(afterCalls[0]()).resolves.toEqual({})
+  })
+
+  it("refreshes on a timer only, so a listing change never forces a blocking recompute", () => {
+    expect(cacheOptions).toEqual([{ revalidate: 900 }])
   })
 })
