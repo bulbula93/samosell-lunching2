@@ -123,11 +123,34 @@ describe("readListingPhotoHashes", () => {
     const list = vi.fn(async (path: string) => path.endsWith("/a")
       ? { data: [{ name: "1.jpg", metadata: { eTag: "\"e97c\"" } }, { name: "2.jpg", metadata: null }], error: null }
       : { data: null, error: new Error("denied") })
+    const shown = new Map([["a", new Set(["1.jpg", "2.jpg"])], ["b", new Set(["3.jpg"])], ["c", new Set(["4.jpg"])]])
     const hashes = await readListingPhotoHashes({ storage: { from: () => ({ list }) } }, [
       { id: "a", seller_id: seller }, { id: "b", seller_id: seller }, { id: "c", seller_id: null },
-    ])
+    ], shown)
     expect(list).toHaveBeenCalledWith(`${seller}/a`, { limit: 100 })
     expect(list).toHaveBeenCalledTimes(2)
     expect([...hashes]).toEqual([["a", new Set(["\"e97c\""])]])
+  })
+})
+
+describe("current photos only", () => {
+  it("ignores files left in a listing folder that the listing no longer shows", async () => {
+    const { readListingPhotoHashes, currentPhotoFileNames } = await import("@/lib/listing-duplicates-server")
+    const base = `https://x.supabase.co/storage/v1/object/public/listing-images/${seller}`
+    const shown = currentPhotoFileNames([
+      { listing_id: "a", image_url: `${base}/a/kept.jpg` },
+      { listing_id: "a", image_url: `${base}/other/foreign.jpg` },
+      { listing_id: "b", image_url: "https://elsewhere.example/b.jpg" },
+    ])
+    expect([...shown]).toEqual([["a", new Set(["kept.jpg"])]])
+    const list = vi.fn(async () => ({
+      data: [{ name: "kept.jpg", metadata: { eTag: "kept" } }, { name: "abandoned.jpg", metadata: { eTag: "old" } }],
+      error: null,
+    }))
+    const hashes = await readListingPhotoHashes({ storage: { from: () => ({ list }) } }, [
+      { id: "a", seller_id: seller }, { id: "b", seller_id: seller },
+    ], shown)
+    expect([...hashes]).toEqual([["a", new Set(["kept"])]])
+    expect(list).toHaveBeenCalledTimes(1)
   })
 })
