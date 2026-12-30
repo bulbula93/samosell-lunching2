@@ -112,19 +112,48 @@ async function loadDuplicateCanonicals(): Promise<Record<string, string>> {
 // Created on first use, so modules that import this one load without Next's cache.
 let readCachedCanonicals: (() => Promise<Record<string, string>>) | undefined
 
+function cachedCanonicals() {
+  // Time-based only: a tag would be expired by every listing change
+  // (invalidatePublicMarketplace), and the next visitor would then wait for
+  // a full recompute. A canonical that lags by up to 15 minutes is harmless.
+  // One budget covers all three lookups, so a slow Supabase cannot stack them.
+  readCachedCanonicals ??= unstable_cache(
+    () => withQueryTimeout(() => loadDuplicateCanonicals()),
+    ["listing-duplicate-canonicals-v2"],
+    { revalidate: 900 },
+  )
+  return readCachedCanonicals()
+}
+
 /**
  * Slug of a duplicate listing -> slug of the older listing it copies.
  * Empty when the lookup fails, so pages keep their own canonical.
+ * With `waitMs`, gives up after that long; the lookup still finishes in the
+ * background and fills the cache for later requests.
  */
-export async function getDuplicateListingCanonicals(): Promise<Record<string, string>> {
+export async function getDuplicateListingCanonicals(options: { waitMs?: number } = {}): Promise<Record<string, string>> {
+  let pending: Promise<Record<string, string>>
   try {
-    readCachedCanonicals ??= unstable_cache(loadDuplicateCanonicals, ["listing-duplicate-canonicals-v1"], {
-      revalidate: 900,
-      tags: ["seo-sitemap-inventory", "public-listings"],
+    pending = cachedCanonicals().catch((error: unknown) => {
+      console.warn("listing_duplicate_canonicals_unavailable", error instanceof Error ? error.message : "unknown")
+      return {}
     })
-    return await readCachedCanonicals()
   } catch (error) {
     console.warn("listing_duplicate_canonicals_unavailable", error instanceof Error ? error.message : "unknown")
     return {}
+  }
+  if (!options.waitMs) return pending
+
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<Record<string, string>>((resolve) => {
+    timer = setTimeout(() => {
+      console.warn("listing_duplicate_canonicals_slow", options.waitMs)
+      resolve({})
+    }, options.waitMs)
+  })
+  try {
+    return await Promise.race([pending, deadline])
+  } finally {
+    clearTimeout(timer)
   }
 }

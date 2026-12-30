@@ -219,6 +219,8 @@ function buildListingSeoTitle(listing: CatalogListing) {
   return `${descriptiveTitle} — ${listingPriceLabel(listing.price, listing.currency, listing.sale_type)}`
 }
 
+const LISTING_CANONICAL_WAIT_MS = 1000
+
 export async function generateListingMetadata(slug: string): Promise<Metadata | null> {
   const listing = await fetchMetadataListing(slug)
   if (!listing || !OWNER_VISIBLE_STATUSES.has(String(listing.status ?? ""))) return null
@@ -242,7 +244,10 @@ export async function generateListingMetadata(slug: string): Promise<Metadata | 
   const path = `/listing/${listing.slug}`
   // A seller's repost of an older listing (same item, same photo) names the
   // older page as canonical, so search engines index one page per item.
-  const duplicateCanonicals = listing.status === "active" ? await getDuplicateListingCanonicals() : {}
+  // A page never waits long for this SEO hint; it keeps its own canonical instead.
+  const duplicateCanonicals = listing.status === "active"
+    ? await getDuplicateListingCanonicals({ waitMs: LISTING_CANONICAL_WAIT_MS })
+    : {}
   const duplicateOf = Object.hasOwn(duplicateCanonicals, listing.slug)
     ? duplicateCanonicals[listing.slug]
     : undefined
