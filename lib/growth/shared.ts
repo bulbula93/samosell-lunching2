@@ -58,7 +58,7 @@ export function growthPeriod(period: string, now = new Date()) {
 }
 
 export const PUBLISH_FAILURE_STAGES = ["prepare", "upload", "save", "unknown"] as const
-export const PUBLISH_FAILURE_CODES = ["unauthorized", "not_found", "invalid", "rate_limited", "server_error", "upload_error", "missing_plan", "transport_error", "exception"] as const
+export const PUBLISH_FAILURE_CODES = ["unauthorized", "not_found", "invalid", "rate_limited", "server_error", "upload_error", "missing_plan", "transport_error", "exception", "duplicate"] as const
 export type PublishFailureStage = typeof PUBLISH_FAILURE_STAGES[number]
 export type PublishFailureCode = typeof PUBLISH_FAILURE_CODES[number]
 export type PublishFailure = {

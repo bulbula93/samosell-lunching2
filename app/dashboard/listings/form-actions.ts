@@ -12,6 +12,7 @@ import { NON_STANDARD_BRAND_MESSAGE, looksLikeNonBrandText, standardBrandName } 
 import { sizeGroupAllowedForListing } from "@/lib/marketplace-options"
 import { notifyAdminNewListing } from "@/lib/admin-activity-email"
 import type { ListingMeasurements } from "@/lib/listing-measurements"
+import { findOwnDuplicateListing, type OwnDuplicate } from "@/lib/listing-duplicates"
 import {
   detectListingImageMimeType,
   EDITABLE_LISTING_STATUSES,
@@ -65,6 +66,8 @@ export type SaveListingInput = {
   form: ListingFormInput
   images: ListingImageOrderItem[]
   growthEditId?: string
+  /** The seller saw the duplicate warning and says this is a separate item. */
+  confirmDuplicate?: boolean
 }
 
 export type SaveListingResult =
@@ -74,6 +77,12 @@ export type SaveListingResult =
       code: "unauthorized" | "not_found" | "invalid" | "rate_limited" | "server_error"
       message: string
       fieldErrors?: ListingFieldErrors
+    }
+  | {
+      ok: false
+      code: "duplicate"
+      message: string
+      duplicate: OwnDuplicate
     }
 
 type OwnedListing = {
@@ -596,6 +605,12 @@ export async function abortListingUploadsAction(listingId: string, paths: string
   return { protected: false, cleanupDeferred: true }
 }
 
+function duplicateListingMessage(duplicate: OwnDuplicate) {
+  const place = duplicate.status === "draft" ? "დრაფტებში" : "განცხადებებში"
+  return `ეს ნივთი უკვე გაქვს ${place}: „${duplicate.title}“ იგივე ფასითა და ზომით. ` +
+    "ჯობს, ძველი განცხადება შეცვალო. თუ ეს სხვა ერთეულია, აირჩიე „მაინც დამატება“."
+}
+
 export async function saveListingAction(input: SaveListingInput): Promise<SaveListingResult> {
   const context = await getAuthenticatedContext()
   if (!context) {
@@ -730,6 +745,25 @@ export async function saveListingAction(input: SaveListingInput): Promise<SaveLi
         code: "invalid",
         message: "შეამოწმე არჩეული პარამეტრები.",
         fieldErrors: lookupErrors,
+      }
+    }
+
+    if (input.mode === "create" && input.confirmDuplicate !== true) {
+      const duplicate = await findOwnDuplicateListing(supabase, {
+        sellerId: user.id,
+        excludeListingId: input.listingId,
+        title: validation.data.title,
+        price: validation.data.price,
+        sizeId: validation.data.sizeId || null,
+        categoryId: validation.data.categoryId,
+      })
+      if (duplicate) {
+        return {
+          ok: false,
+          code: "duplicate",
+          message: duplicateListingMessage(duplicate),
+          duplicate,
+        }
       }
     }
 

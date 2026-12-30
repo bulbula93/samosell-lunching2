@@ -17,6 +17,7 @@ import { SITE_DESCRIPTION_KA, SITE_NAME } from "@/lib/site"
 import { hasStorePhone } from "@/lib/store-phone-server"
 import { createClient } from "@/lib/supabase/server"
 import { isValidListingSlug } from "@/lib/listing-slug"
+import { getDuplicateListingCanonicals } from "@/lib/listing-duplicates-server"
 import type { CatalogListing, ListingImage } from "@/types/marketplace"
 import type { SellerReviewData } from "@/types/review"
 
@@ -239,7 +240,15 @@ export async function generateListingMetadata(slug: string): Promise<Metadata | 
     listing.description,
   ) || description
   const path = `/listing/${listing.slug}`
-  const canonicalUrl = absoluteUrl(path)
+  // A seller's repost of an older listing (same item, same photo) names the
+  // older page as canonical, so search engines index one page per item.
+  const duplicateCanonicals = listing.status === "active" ? await getDuplicateListingCanonicals() : {}
+  const duplicateOf = Object.hasOwn(duplicateCanonicals, listing.slug)
+    ? duplicateCanonicals[listing.slug]
+    : undefined
+  const canonicalUrl = absoluteUrl(
+    duplicateOf && isValidListingSlug(duplicateOf) ? `/listing/${duplicateOf}` : path,
+  )
   const imageUrl = getMetadataImage(listing.cover_image_url)
 
   return {

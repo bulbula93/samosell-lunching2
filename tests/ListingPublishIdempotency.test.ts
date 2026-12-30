@@ -4,12 +4,16 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { abortListingUploadsAction, prepareListingUploadsAction, saveListingAction, type SaveListingInput } from "@/app/dashboard/listings/form-actions"
 import { isUuid } from "@/lib/listing-form"
 
-const mocks = vi.hoisted(() => ({ client: vi.fn(), rateLimit: vi.fn(), notify: vi.fn(), outcome: vi.fn(), revalidate: vi.fn() }))
+const mocks = vi.hoisted(() => ({ client: vi.fn(), rateLimit: vi.fn(), notify: vi.fn(), outcome: vi.fn(), revalidate: vi.fn(), duplicate: vi.fn() }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.client }))
 vi.mock("@/lib/rate-limit", () => ({ enforceRateLimit: mocks.rateLimit, enforceListingCreateLimit: mocks.rateLimit }))
 vi.mock("@/lib/admin-activity-email", () => ({ notifyAdminNewListing: mocks.notify }))
 vi.mock("@/lib/growth/server", () => ({ recordListingOutcome: mocks.outcome }))
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }))
+vi.mock("@/lib/listing-duplicates", async (original) => ({
+  ...await original<typeof import("@/lib/listing-duplicates")>(),
+  findOwnDuplicateListing: mocks.duplicate,
+}))
 vi.mock("@/lib/listings", async (original) => ({
   ...await original<typeof import("@/lib/listings")>(),
   generateUniqueListingSlug: vi.fn(async () => "test-listing"),
@@ -140,6 +144,7 @@ beforeEach(async () => {
   mocks.notify.mockResolvedValue(undefined)
   mocks.outcome.mockResolvedValue(undefined)
   mocks.revalidate.mockReturnValue(undefined)
+  mocks.duplicate.mockResolvedValue(null)
   await database.exec("truncate listing_images, listings")
 })
 afterAll(async () => { await database?.close() })
@@ -273,6 +278,32 @@ describe("listing publication idempotency with PostgreSQL", () => {
     expect(await counts()).toEqual({ listings: 1, images: 2 })
     expect(files.size).toBe(2)
     expect(remove).not.toHaveBeenCalled()
+  })
+
+  it("warns about the seller's own look-alike listing before writing anything", async () => {
+    const existing = { id: foreignId, slug: "zara", title: "zara-ს ტყავის ქურთუკი", status: "active" }
+    mocks.duplicate.mockResolvedValue(existing)
+    const result = await saveListingAction(input())
+    expect(result).toMatchObject({ ok: false, code: "duplicate", duplicate: existing })
+    expect(result.ok ? "" : result.message).toContain("მაინც დამატება")
+    expect(mocks.duplicate).toHaveBeenCalledWith(expect.anything(), {
+      sellerId: ownerId, excludeListingId: listingId, title: form.title, price: form.price, sizeId: null, categoryId: 1,
+    })
+    expect(await counts()).toEqual({ listings: 0, images: 0 })
+    expect(writes).not.toHaveBeenCalledWith("listings", "insert")
+    expect(files.size).toBe(2)
+
+    expect(await saveListingAction({ ...input(), confirmDuplicate: true })).toMatchObject({ ok: true, listingId })
+    expect(mocks.duplicate).toHaveBeenCalledTimes(1)
+    expect(await counts()).toEqual({ listings: 1, images: 2 })
+  })
+
+  it("does not check for duplicates when a committed create is replayed", async () => {
+    expect(await saveListingAction(input())).toMatchObject({ ok: true })
+    mocks.duplicate.mockClear()
+    mocks.duplicate.mockResolvedValue({ id: foreignId, slug: "x", title: "x", status: "active" })
+    expect(await saveListingAction(input())).toMatchObject({ ok: true, listingId })
+    expect(mocks.duplicate).not.toHaveBeenCalled()
   })
 
   it("honors the client attempt ID on repeated preparation, including a lost first response", async () => {

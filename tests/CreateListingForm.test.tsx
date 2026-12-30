@@ -141,6 +141,33 @@ describe("CreateListingForm", () => {
     expect(mocks.push).toHaveBeenCalledWith("/listing/tyavis-kurtuki")
   })
 
+  it("warns about the seller's own look-alike listing and publishes only after confirmation", async () => {
+    const user = userEvent.setup()
+    mocks.save.mockResolvedValueOnce({
+      ok: false,
+      code: "duplicate",
+      message: "ეს ნივთი უკვე გაქვს განცხადებებში: „ტყავის ქურთუკი“ იგივე ფასითა და ზომით.",
+      duplicate: { id: "477f3329-6c04-4c40-8f33-873ab3ee4f76", slug: "tyavis-kurtuki", title: "ტყავის ქურთუკი", status: "active" },
+    })
+    render(<CreateListingForm {...props} />)
+    await fillValidForm(user)
+    await user.upload(screen.getByLabelText("განცხადების სურათების არჩევა"), listingImageFile())
+
+    await user.click(screen.getByRole("button", { name: "გამოქვეყნება" }))
+
+    expect(await screen.findByText(/ეს ნივთი უკვე გაქვს განცხადებებში/)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "ძველი განცხადების შეცვლა" }))
+      .toHaveAttribute("href", "/dashboard/listings/477f3329-6c04-4c40-8f33-873ab3ee4f76/edit")
+    expect(mocks.save.mock.calls[0][0]).not.toHaveProperty("confirmDuplicate")
+    expect(mocks.push).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole("button", { name: "მაინც დამატება" }))
+
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2))
+    expect(mocks.save.mock.calls[1][0]).toMatchObject({ mode: "create", confirmDuplicate: true })
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/listing/tyavis-kurtuki"))
+  })
+
   it("requires at least one image before preparing or saving a listing", async () => {
     const user = userEvent.setup()
     render(<CreateListingForm {...props} />)

@@ -7,6 +7,7 @@ import { withQueryTimeout } from "@/lib/supabase/query-timeout"
 import lastKnownGood from "@/lib/seo-sitemap-snapshot.json"
 import { getIndexableLandingPaths } from "@/lib/catalog-landing-server"
 import { isValidListingSlug } from "@/lib/listing-slug"
+import { getDuplicateListingCanonicals } from "@/lib/listing-duplicates-server"
 
 // Never freeze the sitemap at build time. Cache only the validated DB inventory;
 // Next keeps the previous cached value if its background refresh throws.
@@ -56,10 +57,16 @@ function validDate(value: string | null | undefined): Date | undefined {
   return Number.isFinite(date.getTime()) ? date : undefined
 }
 
-function inventoryEntries(siteUrl: string, inventory: SitemapInventory): MetadataRoute.Sitemap {
+function inventoryEntries(
+  siteUrl: string,
+  inventory: SitemapInventory,
+  duplicateCanonicals: Record<string, string> = {},
+): MetadataRoute.Sitemap {
   const listingEntries: MetadataRoute.Sitemap = inventory.listings
     // The listing page answers 404 for any slug it rejects, so never list one.
     .filter((row): row is ListingEntry & { slug: string } => Boolean(row.slug && isValidListingSlug(row.slug)))
+    // A repost of the seller's older listing points its canonical there.
+    .filter((row) => !Object.hasOwn(duplicateCanonicals, row.slug))
     .map((row) => ({
       url: `${siteUrl}/listing/${encodeURIComponent(row.slug)}`,
       ...(validDate(row.updated_at) ? { lastModified: validDate(row.updated_at) } : {}),
@@ -139,8 +146,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     inventory = lastKnownGood
   }
 
+  const duplicateCanonicals = await getDuplicateListingCanonicals()
+
   const seen = new Set<string>()
-  return [...routes, ...landingRoutes, ...inventoryEntries(siteUrl, inventory)].filter((entry) => {
+  return [...routes, ...landingRoutes, ...inventoryEntries(siteUrl, inventory, duplicateCanonicals)].filter((entry) => {
     if (seen.has(entry.url)) return false
     seen.add(entry.url)
     return true

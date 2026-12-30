@@ -22,6 +22,8 @@ import {
   saveListingAction,
   type SaveListingInput,
 } from "@/app/dashboard/listings/form-actions"
+import DuplicateListingNotice from "@/components/dashboard/DuplicateListingNotice"
+import type { OwnDuplicate } from "@/lib/listing-duplicates"
 import {
   LISTING_GENDERS,
   LISTING_IMAGE_ACCEPT,
@@ -284,6 +286,8 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
   const submittingRef = useRef(false)
   const createAttemptIdRef = useRef<string | null>(null)
   const pendingCreateRef = useRef<SaveListingInput | null>(null)
+  const confirmDuplicateRef = useRef(false)
+  const [duplicateNotice, setDuplicateNotice] = useState<OwnDuplicate | null>(null)
   const imagesRef = useRef<EditableImage[]>([])
   const draggingImageIdRef = useRef("")
 
@@ -708,6 +712,7 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
     setLoading(true)
     setFieldErrors({})
     setFormError("")
+    setDuplicateNotice(null)
     setProgressText("მონაცემები მოწმდება…")
     setProgressPercent(5)
     setUploadedImageCount(0)
@@ -793,9 +798,18 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
         pendingCreateRef.current = saveInput
       }
       failure.stage = "save"
-      const result = await saveListingAction(saveInput)
+      const confirmDuplicate = confirmDuplicateRef.current
+      confirmDuplicateRef.current = false
+      const result = await saveListingAction(confirmDuplicate ? { ...saveInput, confirmDuplicate: true } : saveInput)
 
       if (!result.ok) {
+        if (result.code === "duplicate") {
+          classify("duplicate")
+          // Uploads are cleaned up below; a confirmed retry uploads again.
+          pendingCreateRef.current = null
+          setDuplicateNotice(result.duplicate)
+          throw new Error(result.message)
+        }
         classify(result.code, result.fieldErrors ? { field: Object.keys(result.fieldErrors)[0] } : {})
         if (result.code === "invalid") pendingCreateRef.current = null
         if (result.fieldErrors) {
@@ -1020,6 +1034,13 @@ export default function CreateListingWizard({ categories, brands, sizes, initial
             <p className="font-black">{validationStepLabel(step)}</p>
           </div>
           <p className="mt-2">{formError}</p>
+          {duplicateNotice ? (
+            <DuplicateListingNotice
+              duplicate={duplicateNotice}
+              disabled={loading}
+              onConfirm={() => { confirmDuplicateRef.current = true }}
+            />
+          ) : null}
         </div>
       ) : null}
 
