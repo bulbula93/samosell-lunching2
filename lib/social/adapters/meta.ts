@@ -13,7 +13,7 @@
  * return values, audit details or logs.
  */
 import { createHash, createHmac } from "node:crypto"
-import { renderCaption } from "../agents/creative"
+import { linkForPlatform, renderCaption } from "../agents/creative"
 import type { ContentType, ExecutionMode, SocialPlatform } from "../types"
 
 export class PublishError extends Error {
@@ -246,7 +246,7 @@ export class FacebookLiveAdapter implements PublishAdapter {
       ids.forEach((id, i) => { params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: id }) })
       result = await client.call("POST", `${page}/feed`, params, true)
     } else {
-      result = await client.call("POST", `${page}/feed`, { message, ...(input.linkUrl ? { link: input.linkUrl } : {}) }, true)
+      result = await client.call("POST", `${page}/feed`, { message, ...(input.linkUrl ? { link: linkForPlatform(input.linkUrl, "facebook")! } : {}) }, true)
     }
     if (typeof result.id !== "string" || !ID.test(result.id)) throw new PublishError("unknown_outcome", false)
     return { externalPostId: result.id }

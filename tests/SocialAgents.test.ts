@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { draftAdPlan } from "@/lib/social/agents/ads-planner"
 import { summarizeMetrics } from "@/lib/social/agents/analytics"
 import { draftCommunityReply } from "@/lib/social/agents/community"
-import { createDraft, renderCaption } from "@/lib/social/agents/creative"
+import { createDraft, linkForPlatform, renderCaption } from "@/lib/social/agents/creative"
 import { checkQuality } from "@/lib/social/agents/quality"
 import { buildWeeklyPlan, mondayOf } from "@/lib/social/agents/strategy"
 import { SIMULATION_LISTINGS } from "@/lib/social/simulation"
@@ -67,7 +67,19 @@ describe("Creative + Quality agents", () => {
   it("Instagram caption has no link; Facebook caption gets the link", () => {
     const d = createDraft(plan[0])
     expect(renderCaption(d, "instagram")).not.toContain("https://")
-    expect(renderCaption(d, "facebook")).toContain(d.linkUrl!)
+    expect(renderCaption(d, "facebook")).toContain(linkForPlatform(d.linkUrl, "facebook")!)
+  })
+  it("names the platform in utm_source and keeps the post's utm_content", () => {
+    const d = createDraft(plan[0])
+    const fb = new URL(linkForPlatform(d.linkUrl, "facebook")!)
+    expect(fb.searchParams.get("utm_source")).toBe("facebook")
+    expect(fb.searchParams.get("utm_campaign")).toBe("agent_os")
+    expect(fb.searchParams.get("utm_content")).toBe(new URL(d.linkUrl!).searchParams.get("utm_content"))
+    expect(fb.pathname).toBe(new URL(d.linkUrl!).pathname)
+    expect(renderCaption(d, "facebook")).not.toContain("utm_source=social")
+    expect(linkForPlatform("https://samosell.ge/?utm_source=meta&utm_campaign=x", "facebook")).toBe("https://samosell.ge/?utm_source=meta&utm_campaign=x")
+    expect(linkForPlatform("https://example.com/?utm_source=social", "facebook")).toBe("https://example.com/?utm_source=social")
+    expect(linkForPlatform(null, "facebook")).toBeNull()
   })
   it("blocks personal data, false claims, foreign links, too many hashtags and bad media", () => {
     const base = createDraft(plan[1])
