@@ -24,21 +24,16 @@ type StorageListClient = {
   }
 }
 
-/** Photo hashes (storage eTags) per listing, read from the listing's own folder. */
-export async function readListingPhotoHashes(
-  client: StorageListClient,
-  listings: Array<Pick<CanonicalCandidate, "id" | "seller_id">>,
-  /** File names each listing shows now; other files in its folder are ignored. */
-  currentFiles: Map<string, Set<string>>,
-): Promise<Map<string, Set<string>>> {
-  const hashes = new Map<string, Set<string>>()
-  await Promise.all(listings.map(async (listing) => {
-    const shown = currentFiles.get(listing.id)
-    if (!listing.seller_id || !shown || shown.size === 0) return
+/** Reads the photo hashes of one listing folder, for the file names it shows. Throws on failure. */
+export type FolderHashReader = (sellerId: string, listingId: string, names: string[]) => Promise<string[]>
+
+export function storageFolderReader(client: StorageListClient): FolderHashReader {
+  return async (sellerId, listingId, names) => {
     const { data, error } = await client.storage
       .from(LISTING_IMAGES_BUCKET)
-      .list(`${listing.seller_id}/${listing.id}`, { limit: 100 })
-    if (error || !Array.isArray(data)) return
+      .list(`${sellerId}/${listingId}`, { limit: 100 })
+    if (error || !Array.isArray(data)) throw new Error("listing_photo_folder_unavailable")
+    const shown = new Set(names)
     const tags = new Set<string>()
     for (const file of data) {
       // Uploads abandoned after a failed or cancelled save can stay in the folder.
@@ -46,9 +41,46 @@ export async function readListingPhotoHashes(
       const tag = file.metadata?.eTag
       if (typeof tag === "string" && tag.trim()) tags.add(tag.trim())
     }
-    if (tags.size > 0) hashes.set(listing.id, tags)
+    return [...tags].sort()
+  }
+}
+
+/** Photo hashes (storage eTags) per listing, for the photos each listing shows now. */
+export async function readListingPhotoHashes(
+  listings: Array<Pick<CanonicalCandidate, "id" | "seller_id">>,
+  /** File names each listing shows now; other files in its folder are ignored. */
+  currentFiles: Map<string, Set<string>>,
+  readFolder: FolderHashReader,
+): Promise<Map<string, Set<string>>> {
+  const hashes = new Map<string, Set<string>>()
+  await Promise.all(listings.map(async (listing) => {
+    const shown = currentFiles.get(listing.id)
+    if (!listing.seller_id || !shown || shown.size === 0) return
+    let tags: string[]
+    try {
+      tags = await readFolder(listing.seller_id, listing.id, [...shown].sort())
+    } catch {
+      return
+    }
+    if (tags.length > 0) hashes.set(listing.id, new Set(tags))
   }))
   return hashes
+}
+
+// A stored photo never changes under its file name, so a folder's hashes for a
+// given set of names stay valid; reading them again on every refresh only
+// loads Supabase Storage. Failures throw and are not cached.
+const PHOTO_HASH_TTL_SECONDS = 7 * 24 * 60 * 60
+let readCachedFolderHashes: FolderHashReader | undefined
+
+function cachedFolderHashes(sellerId: string, listingId: string, names: string[]) {
+  readCachedFolderHashes ??= unstable_cache(
+    (seller: string, listing: string, files: string[]) =>
+      storageFolderReader(createAdminClient() as unknown as StorageListClient)(seller, listing, files),
+    ["listing-photo-hashes-v1"],
+    { revalidate: PHOTO_HASH_TTL_SECONDS },
+  )
+  return readCachedFolderHashes(sellerId, listingId, names)
 }
 
 /** Storage file names of the photos each listing currently shows. */
@@ -83,7 +115,10 @@ async function readCurrentPhotoFiles(listingIds: string[]) {
   return currentPhotoFileNames(result.data as Array<{ listing_id: string | null; image_url: string | null }>)
 }
 
-async function loadDuplicateCanonicals(): Promise<Record<string, string>> {
+type CanonicalInputs = { groups: CanonicalCandidate[][]; files: Record<string, string[]> }
+
+/** The two database reads: duplicate candidates and the photos they show now. */
+async function loadCanonicalInputs(): Promise<CanonicalInputs> {
   const result = await withQueryTimeout(
     createPublicServerClient().from("listings")
       .select("id, slug, seller_id, title, price, size_id, category_id, created_at")
@@ -94,65 +129,97 @@ async function loadDuplicateCanonicals(): Promise<Record<string, string>> {
   if (result.error || !Array.isArray(result.data)) throw new Error("listing_duplicates_unavailable")
 
   const groups = duplicateCandidateGroups(result.data as CanonicalCandidate[])
-  if (groups.length === 0) return {}
+  if (groups.length === 0) return { groups: [], files: {} }
 
-  const candidates = groups.flat()
-  const currentFiles = await readCurrentPhotoFiles(candidates.map((listing) => listing.id))
-
-  // Public visitors cannot list storage folders, so read only the photo
-  // metadata of the few candidate listings with the service role. The deadline
-  // keeps a stalled storage request from holding the sitemap or a listing page.
-  const hashes = await withQueryTimeout(() => readListingPhotoHashes(
-    createAdminClient() as unknown as StorageListClient,
-    candidates,
-    currentFiles,
-  ))
-  return Object.fromEntries(resolveDuplicateCanonicals(groups, hashes))
+  const currentFiles = await readCurrentPhotoFiles(groups.flat().map((listing) => listing.id))
+  const files = Object.fromEntries([...currentFiles].map(([id, names]) => [id, [...names].sort()]))
+  return { groups, files }
 }
 
 // Created on first use, so modules that import this one load without Next's cache.
-let readCachedCanonicals: (() => Promise<Record<string, string>>) | undefined
+let readCachedInputs: (() => Promise<CanonicalInputs>) | undefined
 
-function cachedCanonicals() {
+function cachedInputs() {
   // Time-based only: a tag would be expired by every listing change
   // (invalidatePublicMarketplace), and the next visitor would then wait for
-  // a full recompute. A canonical that lags by up to 15 minutes is harmless.
-  // One budget covers all three lookups, so a slow Supabase cannot stack them.
-  readCachedCanonicals ??= unstable_cache(
-    () => withQueryTimeout(() => loadDuplicateCanonicals()),
-    ["listing-duplicate-canonicals-v2"],
-    { revalidate: 900 },
+  // a fresh read. A canonical that lags by up to an hour is harmless.
+  readCachedInputs ??= unstable_cache(
+    () => withQueryTimeout(() => loadCanonicalInputs()),
+    ["listing-duplicate-inputs-v1"],
+    { revalidate: 3600 },
   )
-  return readCachedCanonicals()
+  return readCachedInputs()
+}
+
+async function computeCanonicals(): Promise<Record<string, string>> {
+  const { groups, files } = await cachedInputs()
+  if (groups.length === 0) return {}
+  const currentFiles = new Map(Object.entries(files).map(([id, names]) => [id, new Set(names)]))
+
+  // Read photo hashes here, outside every unstable_cache callback: Next skips
+  // cache reads for an unstable_cache nested in another one, which would list
+  // every Storage folder again. Public visitors cannot list storage folders,
+  // so the folder reads use the service role. The deadline keeps a stalled
+  // storage request from holding the sitemap or a listing page.
+  const hashes = await withQueryTimeout(() => readListingPhotoHashes(groups.flat(), currentFiles, cachedFolderHashes))
+  return Object.fromEntries(resolveDuplicateCanonicals(groups, hashes))
+}
+
+// Each function instance keeps the result for a few minutes, so a listing
+// view does not read one cache entry per candidate folder.
+const MEMO_TTL_MS = 5 * 60 * 1000
+const RETRY_AFTER_FAILURE_MS = 60 * 1000
+let memo: { value: Record<string, string>; expires: number } | undefined
+let inflight: Promise<Record<string, string>> | undefined
+
+function refreshCanonicals(): Promise<Record<string, string>> {
+  inflight ??= computeCanonicals()
+    .then((value) => {
+      memo = { value, expires: Date.now() + MEMO_TTL_MS }
+      return value
+    })
+    .catch((error: unknown) => {
+      console.warn("listing_duplicate_canonicals_unavailable", error instanceof Error ? error.message : "unknown")
+      const value = memo?.value ?? {}
+      memo = { value, expires: Date.now() + RETRY_AFTER_FAILURE_MS }
+      return value
+    })
+    .finally(() => {
+      inflight = undefined
+    })
+  return inflight
+}
+
+function keepAlive(task: Promise<unknown>) {
+  // On Vercel, work still running after the response needs after(); without
+  // it the refresh may stop before its cache writes land.
+  try {
+    after(() => task)
+  } catch {
+    // Outside a request (tests, scripts) there is nothing to extend.
+  }
 }
 
 /**
  * Slug of a duplicate listing -> slug of the older listing it copies.
  * Empty when the lookup fails, so pages keep their own canonical.
  * With `waitMs`, gives up after that long; the lookup still finishes in the
- * background and fills the cache for later requests.
+ * background and fills the caches for later requests.
  */
 export async function getDuplicateListingCanonicals(options: { waitMs?: number } = {}): Promise<Record<string, string>> {
+  if (memo && memo.expires > Date.now()) return memo.value
+
   let pending: Promise<Record<string, string>>
   try {
-    pending = cachedCanonicals().catch((error: unknown) => {
-      console.warn("listing_duplicate_canonicals_unavailable", error instanceof Error ? error.message : "unknown")
-      return {}
-    })
+    pending = refreshCanonicals()
   } catch (error) {
     console.warn("listing_duplicate_canonicals_unavailable", error instanceof Error ? error.message : "unknown")
     return {}
   }
+  keepAlive(pending)
+  // An older result serves while the refresh runs.
+  if (memo) return memo.value
   if (!options.waitMs) return pending
-
-  // On a cache miss Next registers the cache write only after the lookup
-  // finishes, so keep the lookup alive past the response in case this page
-  // stops waiting first.
-  try {
-    after(() => pending)
-  } catch {
-    // Outside a request (tests, scripts) there is nothing to extend.
-  }
 
   let timer: ReturnType<typeof setTimeout> | undefined
   const deadline = new Promise<Record<string, string>>((resolve) => {
