@@ -119,14 +119,14 @@ describe("canonical pages for reposted listings", () => {
 
 describe("readListingPhotoHashes", () => {
   it("reads storage eTags per listing folder and skips failed folders", async () => {
-    const { readListingPhotoHashes } = await import("@/lib/listing-duplicates-server")
+    const { readListingPhotoHashes, storageFolderReader } = await import("@/lib/listing-duplicates-server")
     const list = vi.fn(async (path: string) => path.endsWith("/a")
       ? { data: [{ name: "1.jpg", metadata: { eTag: "\"e97c\"" } }, { name: "2.jpg", metadata: null }], error: null }
       : { data: null, error: new Error("denied") })
     const shown = new Map([["a", new Set(["1.jpg", "2.jpg"])], ["b", new Set(["3.jpg"])], ["c", new Set(["4.jpg"])]])
-    const hashes = await readListingPhotoHashes({ storage: { from: () => ({ list }) } }, [
+    const hashes = await readListingPhotoHashes([
       { id: "a", seller_id: seller }, { id: "b", seller_id: seller }, { id: "c", seller_id: null },
-    ], shown)
+    ], shown, storageFolderReader({ storage: { from: () => ({ list }) } }))
     expect(list).toHaveBeenCalledWith(`${seller}/a`, { limit: 100 })
     expect(list).toHaveBeenCalledTimes(2)
     expect([...hashes]).toEqual([["a", new Set(["\"e97c\""])]])
@@ -135,7 +135,7 @@ describe("readListingPhotoHashes", () => {
 
 describe("current photos only", () => {
   it("ignores files left in a listing folder that the listing no longer shows", async () => {
-    const { readListingPhotoHashes, currentPhotoFileNames } = await import("@/lib/listing-duplicates-server")
+    const { readListingPhotoHashes, currentPhotoFileNames, storageFolderReader } = await import("@/lib/listing-duplicates-server")
     const base = `https://x.supabase.co/storage/v1/object/public/listing-images/${seller}`
     const shown = currentPhotoFileNames([
       { listing_id: "a", image_url: `${base}/a/kept.jpg` },
@@ -147,10 +147,25 @@ describe("current photos only", () => {
       data: [{ name: "kept.jpg", metadata: { eTag: "kept" } }, { name: "abandoned.jpg", metadata: { eTag: "old" } }],
       error: null,
     }))
-    const hashes = await readListingPhotoHashes({ storage: { from: () => ({ list }) } }, [
+    const hashes = await readListingPhotoHashes([
       { id: "a", seller_id: seller }, { id: "b", seller_id: seller },
-    ], shown)
+    ], shown, storageFolderReader({ storage: { from: () => ({ list }) } }))
     expect([...hashes]).toEqual([["a", new Set(["kept"])]])
     expect(list).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("folder reader", () => {
+  it("throws on a failed folder so a failure is never cached as no photos", async () => {
+    const { storageFolderReader } = await import("@/lib/listing-duplicates-server")
+    const read = storageFolderReader({ storage: { from: () => ({ list: async () => ({ data: null, error: new Error("slow") }) }) } })
+    await expect(read(seller, "a", ["1.jpg"])).rejects.toThrow("listing_photo_folder_unavailable")
+  })
+
+  it("asks for a folder with its file names sorted, so the cache key is stable", async () => {
+    const { readListingPhotoHashes } = await import("@/lib/listing-duplicates-server")
+    const readFolder = vi.fn(async () => ["x"])
+    await readListingPhotoHashes([{ id: "a", seller_id: seller }], new Map([["a", new Set(["b.jpg", "a.jpg"])]]), readFolder)
+    expect(readFolder).toHaveBeenCalledWith(seller, "a", ["a.jpg", "b.jpg"])
   })
 })

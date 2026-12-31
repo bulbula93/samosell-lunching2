@@ -24,21 +24,16 @@ type StorageListClient = {
   }
 }
 
-/** Photo hashes (storage eTags) per listing, read from the listing's own folder. */
-export async function readListingPhotoHashes(
-  client: StorageListClient,
-  listings: Array<Pick<CanonicalCandidate, "id" | "seller_id">>,
-  /** File names each listing shows now; other files in its folder are ignored. */
-  currentFiles: Map<string, Set<string>>,
-): Promise<Map<string, Set<string>>> {
-  const hashes = new Map<string, Set<string>>()
-  await Promise.all(listings.map(async (listing) => {
-    const shown = currentFiles.get(listing.id)
-    if (!listing.seller_id || !shown || shown.size === 0) return
+/** Reads the photo hashes of one listing folder, for the file names it shows. Throws on failure. */
+export type FolderHashReader = (sellerId: string, listingId: string, names: string[]) => Promise<string[]>
+
+export function storageFolderReader(client: StorageListClient): FolderHashReader {
+  return async (sellerId, listingId, names) => {
     const { data, error } = await client.storage
       .from(LISTING_IMAGES_BUCKET)
-      .list(`${listing.seller_id}/${listing.id}`, { limit: 100 })
-    if (error || !Array.isArray(data)) return
+      .list(`${sellerId}/${listingId}`, { limit: 100 })
+    if (error || !Array.isArray(data)) throw new Error("listing_photo_folder_unavailable")
+    const shown = new Set(names)
     const tags = new Set<string>()
     for (const file of data) {
       // Uploads abandoned after a failed or cancelled save can stay in the folder.
@@ -46,9 +41,46 @@ export async function readListingPhotoHashes(
       const tag = file.metadata?.eTag
       if (typeof tag === "string" && tag.trim()) tags.add(tag.trim())
     }
-    if (tags.size > 0) hashes.set(listing.id, tags)
+    return [...tags].sort()
+  }
+}
+
+/** Photo hashes (storage eTags) per listing, for the photos each listing shows now. */
+export async function readListingPhotoHashes(
+  listings: Array<Pick<CanonicalCandidate, "id" | "seller_id">>,
+  /** File names each listing shows now; other files in its folder are ignored. */
+  currentFiles: Map<string, Set<string>>,
+  readFolder: FolderHashReader,
+): Promise<Map<string, Set<string>>> {
+  const hashes = new Map<string, Set<string>>()
+  await Promise.all(listings.map(async (listing) => {
+    const shown = currentFiles.get(listing.id)
+    if (!listing.seller_id || !shown || shown.size === 0) return
+    let tags: string[]
+    try {
+      tags = await readFolder(listing.seller_id, listing.id, [...shown].sort())
+    } catch {
+      return
+    }
+    if (tags.length > 0) hashes.set(listing.id, new Set(tags))
   }))
   return hashes
+}
+
+// A stored photo never changes under its file name, so a folder's hashes for a
+// given set of names stay valid; reading them again on every refresh only
+// loads Supabase Storage. Failures throw and are not cached.
+const PHOTO_HASH_TTL_SECONDS = 7 * 24 * 60 * 60
+let readCachedFolderHashes: FolderHashReader | undefined
+
+function cachedFolderHashes(sellerId: string, listingId: string, names: string[]) {
+  readCachedFolderHashes ??= unstable_cache(
+    (seller: string, listing: string, files: string[]) =>
+      storageFolderReader(createAdminClient() as unknown as StorageListClient)(seller, listing, files),
+    ["listing-photo-hashes-v1"],
+    { revalidate: PHOTO_HASH_TTL_SECONDS },
+  )
+  return readCachedFolderHashes(sellerId, listingId, names)
 }
 
 /** Storage file names of the photos each listing currently shows. */
@@ -102,11 +134,7 @@ async function loadDuplicateCanonicals(): Promise<Record<string, string>> {
   // Public visitors cannot list storage folders, so read only the photo
   // metadata of the few candidate listings with the service role. The deadline
   // keeps a stalled storage request from holding the sitemap or a listing page.
-  const hashes = await withQueryTimeout(() => readListingPhotoHashes(
-    createAdminClient() as unknown as StorageListClient,
-    candidates,
-    currentFiles,
-  ))
+  const hashes = await withQueryTimeout(() => readListingPhotoHashes(candidates, currentFiles, cachedFolderHashes))
   return Object.fromEntries(resolveDuplicateCanonicals(groups, hashes))
 }
 
@@ -116,12 +144,12 @@ let readCachedCanonicals: (() => Promise<Record<string, string>>) | undefined
 function cachedCanonicals() {
   // Time-based only: a tag would be expired by every listing change
   // (invalidatePublicMarketplace), and the next visitor would then wait for
-  // a full recompute. A canonical that lags by up to 15 minutes is harmless.
+  // a full recompute. A canonical that lags by up to an hour is harmless.
   // One budget covers all three lookups, so a slow Supabase cannot stack them.
   readCachedCanonicals ??= unstable_cache(
     () => withQueryTimeout(() => loadDuplicateCanonicals()),
-    ["listing-duplicate-canonicals-v2"],
-    { revalidate: 900 },
+    ["listing-duplicate-canonicals-v3"],
+    { revalidate: 3600 },
   )
   return readCachedCanonicals()
 }

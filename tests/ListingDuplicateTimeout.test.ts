@@ -58,6 +58,8 @@ describe("duplicate canonicals under a stalled storage request", () => {
   })
 
   it("refreshes on a timer only, so a listing change never forces a blocking recompute", () => {
-    expect(cacheOptions).toEqual([{ revalidate: 900 }])
+    // The canonical map hourly; each folder's photo hashes for a week.
+    expect(cacheOptions).toEqual(expect.arrayContaining([{ revalidate: 3600 }, { revalidate: 604800 }]))
+    expect(cacheOptions.every((options) => !(options as { tags?: unknown }).tags)).toBe(true)
   })
 })
