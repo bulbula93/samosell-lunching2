@@ -179,10 +179,26 @@ export function createStoryDraft(feed: { idempotencyKey: string; pillar: Pillar;
   }
 }
 
+/**
+ * One stored link serves every platform of a post, so it says utm_source=social. At publish time the
+ * network that shows it is named instead (utm_source=facebook), so site visits are split by platform.
+ * Any other link (already specific, foreign or malformed) is returned unchanged.
+ */
+export function linkForPlatform(url: string | null, platform: SocialPlatform): string | null {
+  if (!url) return null
+  try {
+    const u = new URL(url)
+    if (u.origin !== SITE_ORIGIN || u.searchParams.get("utm_source") !== "social") return url
+    u.searchParams.set("utm_source", platform)
+    return u.toString()
+  } catch { return url }
+}
+
 /** Platform rendering differs: Instagram captions cannot carry clickable links; Facebook can. */
 export function renderCaption(draft: Pick<CreativeDraft, "caption" | "hashtags" | "linkUrl">, platform: SocialPlatform) {
   const tags = draft.hashtags.map(t => `#${t}`).join(" ")
   if (platform === "instagram") return [draft.caption, "", tags].join("\n").trim()
-  const caption = draft.caption.replace("🔗 ბმული პროფილშია", draft.linkUrl ? `🔗 ${draft.linkUrl}` : "").trim()
+  const link = linkForPlatform(draft.linkUrl, platform)
+  const caption = draft.caption.replace("🔗 ბმული პროფილშია", link ? `🔗 ${link}` : "").trim()
   return [caption, "", tags].join("\n").trim()
 }
