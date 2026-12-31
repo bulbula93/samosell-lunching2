@@ -332,6 +332,7 @@ export default async function CatalogView({ params = {} }: { params?: CatalogPag
         p_page: page,
         p_result_count: totalCount,
         p_listing_ids: listings.map((item) => item.id),
+        p_page_size: PAGE_SIZE,
       })
 
       if (analyticsError || recorded !== true) {
