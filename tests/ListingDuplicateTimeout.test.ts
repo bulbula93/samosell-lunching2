@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const seller = "d3013bc2-3f15-4515-8deb-cd391f527e17"
 const base = `https://x.supabase.co/storage/v1/object/public/listing-images/${seller}`
@@ -37,6 +37,13 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({ storage: { from: () => ({ list: () => new Promise(() => {}) }) } }),
 }))
 
+beforeEach(() => {
+  // A fresh module is a fresh function instance, with no remembered result.
+  vi.resetModules()
+  vi.restoreAllMocks()
+  afterCalls.length = 0
+})
+
 describe("duplicate canonicals under a stalled storage request", () => {
   it("gives up after the deadline and keeps every page's own canonical", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
@@ -55,6 +62,15 @@ describe("duplicate canonicals under a stalled storage request", () => {
     // The unfinished lookup is handed to the request's background work.
     expect(afterCalls).toHaveLength(1)
     await expect(afterCalls[0]()).resolves.toEqual({})
+  })
+
+  it("serves the remembered result without a new lookup for a few minutes", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    const { getDuplicateListingCanonicals } = await import("@/lib/listing-duplicates-server")
+    await getDuplicateListingCanonicals()
+    afterCalls.length = 0
+    await expect(getDuplicateListingCanonicals({ waitMs: 10 })).resolves.toEqual({})
+    expect(afterCalls).toHaveLength(0)
   })
 
   it("refreshes on a timer only, so a listing change never forces a blocking recompute", () => {
