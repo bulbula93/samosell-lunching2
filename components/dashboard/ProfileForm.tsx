@@ -12,6 +12,7 @@ import { getSellerVisualAvatar, sellerTypeLabel } from "@/lib/profiles"
 import StoreHeroMockup from "@/components/stores/StoreHeroMockup"
 import { normalizeStoreHero, STORE_HERO_LIMITS, type StoreHeroContent } from "@/lib/store-hero"
 import { createClient } from "@/lib/supabase/client"
+import { prepareListingImageForUpload } from "@/lib/listing-image-compression"
 import { isValidSellerPhone, normalizeSellerPhone, SELLER_PHONE_MAX_LENGTH } from "@/lib/phone"
 import { isTikTokLiveActive, normalizeTikTokUsername } from "@/lib/tiktok"
 import StoreSetupEditor, { type StoreSetupValues } from "@/components/stores/StoreSetupEditor"
@@ -42,9 +43,9 @@ const sellerTypeOptions = [
   { value: "store", label: "მაღაზია", helper: "ბრენდის, შოურუმის ან ონლაინ მაღაზიის პროფილი." },
 ] as const
 
-// Module-level so the timestamp is never read during render.
+// Immutable upload path: never overwrite an already cached object.
 function buildUploadPath(userId: string, suffix: string, file: File) {
-  return `${userId}/${Date.now()}-${suffix}.${getFileExtension(file)}`
+  return `${userId}/${crypto.randomUUID()}-${suffix}.${getFileExtension(file)}`
 }
 
 const AVATAR_BUCKET = "avatars"
@@ -251,10 +252,13 @@ export default function ProfileForm({ userId, initialProfile, modeSnapshots = {}
 
   async function uploadPublicImage(bucket: string, file: File, suffix: string) {
     const supabase = createClient()
-    const filePath = buildUploadPath(userId, suffix, file)
-    const { error: uploadError } = await supabase.storage.from(bucket).upload(filePath, file, {
-      cacheControl: "3600",
-      upsert: true,
+    const maxDimension = suffix === "avatar" ? 256 : suffix === "store-logo" ? 512 : 1600
+    const prepared = await prepareListingImageForUpload(file, { maxDimension, quality: 0.82, minBytesToCompress: 0 })
+    const filePath = buildUploadPath(userId, suffix, prepared)
+    const { error: uploadError } = await supabase.storage.from(bucket).upload(filePath, prepared, {
+      contentType: prepared.type,
+      cacheControl: "31536000",
+      upsert: false,
     })
     if (uploadError) throw uploadError
     const { data: publicUrlData } = supabase.storage.from(bucket).getPublicUrl(filePath)

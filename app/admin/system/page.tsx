@@ -135,6 +135,7 @@ export default async function AdminSystemPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
+            <Link href="/admin/infrastructure" className="ui-btn-secondary">Infrastructure Monitor (Local)</Link>
             <Link href="/admin/payments" className="ui-btn-primary">
               Flitt გადახდები
             </Link>

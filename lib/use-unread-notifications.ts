@@ -35,6 +35,9 @@ function createStore(userId: string, initial: Counts) {
   }
   const refresh = async () => {
     if (cancelled || !visible() || running) return
+    // A focus-triggered refresh also consumes a queued event refresh.
+    window.clearTimeout(eventTimer)
+    eventTimer = undefined
     running = true
     dirty = false
     lastRefresh = Date.now()
