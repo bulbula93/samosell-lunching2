@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { growthWritesEnabled } from "@/lib/growth/server"
 import { deliverMetaEvents } from "@/lib/growth/meta-server"
+import { collectMetaMatchContext } from "@/lib/growth/meta-match"
 import { parseContext, safePath, routeGroup, sanitizePublishFailure, uuid } from "@/lib/growth/shared"
 
 const headers = { "Cache-Control": "private, no-store" }
@@ -30,7 +31,14 @@ export async function POST(request: Request) {
   try {
     const { data, error } = await createAdminClient().rpc("ingest_growth_browser_event", { p_event: { ...context, event_name: body.event_name, event_id: body.event_id, user_id: user?.id ?? null, path, route_group: routeGroup(path), device_class: ["mobile", "tablet", "desktop"].includes(String(body.device_class)) ? body.device_class : "desktop", marketing_consent: consent.marketing === true, consent_updated_at: consent.updatedAt, ...(body.event_name === "listing_publish_failed" ? { failure: sanitizePublishFailure(body.failure) } : {}) } })
     if (error) return Response.json({ error: "tracking_unavailable" }, { status: error.code === "P0001" ? 429 : 503, headers })
-    after(() => deliverMetaEvents(user?.id).catch(() => undefined))
+    const matchContext = body.event_name === "page_view" || body.event_name === "listing_started"
+      ? collectMetaMatchContext(request, {
+          eventId: String(body.event_id), eventName: body.event_name,
+          anonymousId: context.anonymous_id, userId: user?.id ?? null,
+        }, user?.email_confirmed_at ? user.email : undefined)
+      : undefined
+    const userId = user?.id
+    after(() => deliverMetaEvents(userId, matchContext).catch(() => undefined))
     return Response.json({ conversions: data ?? [] }, { headers })
   } catch { return Response.json({ error: "tracking_unavailable" }, { status: 503, headers }) }
 }

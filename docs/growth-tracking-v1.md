@@ -160,3 +160,10 @@ schema application, enabling Growth, merge and deployment each await owner appro
 
 No production merge, deployment, schema/data/config mutation, live payment, secret edit,
 or external messaging was performed during this task.
+
+
+## Draft: request-scoped Meta match-quality improvement (2026-12-16)
+
+Disabled by default via server-only `META_CAPI_MATCH_KEYS_ENABLED`. Do not enable until privacy review, isolated QA and owner release approval. On consented PageView and StartListing requests, validated existing _fbp/_fbc cookies, a real same-origin referrer fbclid, validated Vercel client IP, bounded user agent and SHA-256 verified authenticated email can be used for the exact matching event. No new cookies, database columns, extra provider calls or raw email logging. A missing cookie or click identifier stays missing. Match context never attaches to another event, user or visitor. The existing authoritative event IDs and CAPI delivery lease remain unchanged.
+
+Limitations: old/retried events without the same request context keep the minimal external-ID-only payload; server-originated registration/publication/payment events are not enriched in this first phase. A click lost before consent or navigation may not be recovered, and a browser ID not yet set is omitted. Do not interpret this as complete deduplication QA or a guaranteed EMQ score. No historical replay. Confirm Vercel header provenance, consent wording/withdrawal, Meta test event acceptance and matching, and CI before activation. Roll back by keeping/removing the flag or reverting this isolated commit; no database migration required.
