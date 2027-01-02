@@ -1,10 +1,31 @@
 export const PUBLIC_QUERY_TIMEOUT_MS = 15000
 
+/**
+ * Where the deadline was detected:
+ * - "deadline": the timer fired while the request was in flight;
+ * - "late-response": a response arrived after the budget was already spent;
+ * - "pre-launch": execution resumed after the budget before the request started.
+ * "late-response" and "pre-launch" mean the function was paused (e.g. frozen
+ * after the response was sent), not that the database was slow.
+ */
+export type QueryTimeoutPhase = "deadline" | "late-response" | "pre-launch"
+
+/** Coarse buckets keep the log message stable enough to group in Vercel. */
+export function elapsedBucket(elapsedMs: number, timeoutMs: number) {
+  if (elapsedMs < timeoutMs + 5_000) return "under-20s"
+  if (elapsedMs < 60_000) return "20-60s"
+  return "over-60s"
+}
+
 export class QueryTimeoutError extends Error {
   readonly code = "query_timeout"
 
-  constructor(readonly timeoutMs: number) {
-    super(`Public query exceeded ${timeoutMs}ms`)
+  constructor(
+    readonly timeoutMs: number,
+    readonly phase: QueryTimeoutPhase = "deadline",
+    readonly elapsedMs: number = timeoutMs,
+  ) {
+    super(`Public query exceeded ${timeoutMs}ms [${phase}, elapsed ${elapsedBucket(elapsedMs, timeoutMs)}]`)
     this.name = "TimeoutError"
   }
 }
@@ -16,21 +37,21 @@ export async function withQueryTimeout<T>(
 ): Promise<T> {
   const controller = new AbortController()
   const startedAt = Date.now()
-  const timeoutError = new QueryTimeoutError(timeoutMs)
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const deadline = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
-        reject(timeoutError)
+        reject(new QueryTimeoutError(timeoutMs, "deadline", Date.now() - startedAt))
         controller.abort()
       }, timeoutMs)
     })
     const request = Promise.resolve().then(() => {
       // Execution may resume after suspension before its deadline timer runs.
       // Do not launch a new network request with an already exhausted budget.
-      if (Date.now() - startedAt >= timeoutMs) {
+      const elapsed = Date.now() - startedAt
+      if (elapsed >= timeoutMs) {
         controller.abort()
-        throw timeoutError
+        throw new QueryTimeoutError(timeoutMs, "pre-launch", elapsed)
       }
       return typeof query === "function"
         ? query(controller.signal)
@@ -38,9 +59,10 @@ export async function withQueryTimeout<T>(
     }).then((value) => {
       // A suspended function/event loop can resume with the response callback
       // ahead of its timer. Do not accept that late response as within budget.
-      if (Date.now() - startedAt >= timeoutMs) {
+      const elapsed = Date.now() - startedAt
+      if (elapsed >= timeoutMs) {
         controller.abort()
-        throw timeoutError
+        throw new QueryTimeoutError(timeoutMs, "late-response", elapsed)
       }
       return value
     })

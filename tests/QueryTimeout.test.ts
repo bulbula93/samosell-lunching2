@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { QueryTimeoutError, withQueryTimeout, withQueryTimeoutResult } from "@/lib/supabase/query-timeout"
+import { QueryTimeoutError, elapsedBucket, withQueryTimeout, withQueryTimeoutResult } from "@/lib/supabase/query-timeout"
 
 describe("PostgREST query deadline", () => {
   afterEach(() => vi.useRealTimers())
@@ -90,5 +90,32 @@ describe("PostgREST query deadline", () => {
       return Promise.reject(new Error("upstream failure"))
     } })).rejects.toThrow("upstream failure")
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it("records where the deadline was detected so a paused function is distinguishable from a slow database", async () => {
+    vi.useFakeTimers()
+    const inFlight = withQueryTimeout(() => new Promise<never>(() => {}), 15000)
+    const inFlightRejected = expect(inFlight).rejects.toMatchObject({ phase: "deadline", message: "Public query exceeded 15000ms [deadline, elapsed under-20s]" })
+    await vi.advanceTimersByTimeAsync(15000)
+    await inFlightRejected
+
+    const late = withQueryTimeout(async () => {
+      vi.setSystemTime(Date.now() + 40_000)
+      return { data: ["late"] }
+    }, 15000)
+    await expect(late).rejects.toMatchObject({ phase: "late-response", message: "Public query exceeded 15000ms [late-response, elapsed 20-60s]" })
+
+    const resumed = withQueryTimeout(vi.fn().mockResolvedValue({ data: [] }), 15000)
+    vi.setSystemTime(Date.now() + 327_000)
+    await expect(resumed).rejects.toMatchObject({ phase: "pre-launch", message: "Public query exceeded 15000ms [pre-launch, elapsed over-60s]" })
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it("keeps elapsed buckets coarse", () => {
+    expect(elapsedBucket(15000, 15000)).toBe("under-20s")
+    expect(elapsedBucket(19999, 15000)).toBe("under-20s")
+    expect(elapsedBucket(20000, 15000)).toBe("20-60s")
+    expect(elapsedBucket(60000, 15000)).toBe("over-60s")
+    expect(new QueryTimeoutError(7000).message).toBe("Public query exceeded 7000ms [deadline, elapsed under-20s]")
   })
 })
